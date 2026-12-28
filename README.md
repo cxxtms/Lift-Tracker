@@ -125,7 +125,7 @@ Without them, `assembleRelease` produces unsigned APKs.
 
 [`.github/workflows/release.yml`](.github/workflows/release.yml) runs the unit tests and builds signed release APKs for the phone and the watch:
 
-- On a push to `main` that changes `versionName` in `app/app/build.gradle.kts`, it tags `v<version>` and publishes a GitHub release (skipped when that tag already exists).
+- On a push to `main` that changes `app/version.properties` (the version of both apps), it tags `v<version>` and publishes a GitHub release (skipped when that tag already exists).
 - Pushing a `v*` tag does the same for that tag.
 - Pull requests and manual runs build the APKs as workflow artifacts.
 

@@ -1,7 +1,7 @@
 name: Build & Release APK
 
 # Releases are published automatically:
-#  - push to main that changes versionName in app/app/build.gradle.kts → builds, tags v<version>
+#  - push to main that changes app/version.properties → builds, tags v<version>
 #    and publishes the release (skipped when that tag already exists);
 #  - pushing a v* tag yourself does the same for that tag.
 # Release notes come from release-notes/<version>.md when present, else GitHub's generated notes.
@@ -11,7 +11,7 @@ on:
     branches:
       - main
     paths:
-      - 'app/app/build.gradle.kts'
+      - 'app/version.properties'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -108,7 +108,11 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
-            VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n 1 | sed -E 's/.*versionName = "([^"]+)".*/\1/')
+            VERSION=$(sed -n 's/^versionName=//p' version.properties)
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::No usable version: '$VERSION' (expected versionName=x.y.z in app/version.properties)."
+            exit 1
           fi
 
           # Decide whether to publish a GitHub release.

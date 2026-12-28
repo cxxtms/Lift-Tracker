@@ -286,7 +286,7 @@ object TrainingContext {
                         }
                         appendLine("; equipment: ${def.equipment.displayName}")
                     }
-                    val inRoutines = data.routineTemplates.filter { r -> r.exercises.any { it.exerciseId == item.id } }
+                    val inRoutines = data.routineTemplates.filter { r -> r.exercises.any { ex -> ex.options.any { it.exerciseId == item.id } } }
                     if (inRoutines.isNotEmpty()) appendLine("Used in routines: ${inRoutines.joinToString(", ") { it.title }}")
                     appendLine("Logged performances, newest first:")
                     append(performancesOf(listOf(item.id to item.title), data.history, unit, zone, 10))

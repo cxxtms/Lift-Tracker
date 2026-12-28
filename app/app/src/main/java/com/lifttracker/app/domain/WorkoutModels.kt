@@ -387,8 +387,46 @@ data class WorkoutExerciseEntry(
     /** Rest after each set of this exercise; 0 turns the rest timer off for it. */
     val restTimerSeconds: Int = 90,
     val sets: List<WorkoutSetEntry>,
-    val measure: ExerciseMeasure = ExerciseMeasure.WEIGHT_REPS
-)
+    val measure: ExerciseMeasure = ExerciseMeasure.WEIGHT_REPS,
+    /**
+     * The exercises that can be done in this one's place, each with its own sets, rest and tracking,
+     * in the routine's order without this one. They have no alternatives themselves.
+     */
+    val alternatives: List<WorkoutExerciseEntry> = emptyList(),
+    /** This exercise's place among [options]; 0 is the routine's own exercise. */
+    val optionIndex: Int = 0
+) {
+    /** Every exercise to choose from in the routine's order, this one included. */
+    val options: List<WorkoutExerciseEntry>
+        get() {
+            val self = copy(alternatives = emptyList(), optionIndex = 0)
+            return alternatives.toMutableList().apply { add(optionIndex.coerceIn(0, size), self) }
+        }
+
+    /** False once a set is done: the logged sets belong to the exercise they were done with. */
+    val canSwitchOption: Boolean
+        get() = alternatives.isNotEmpty() && sets.none { it.completed }
+
+    /** The same place in the workout with option [index] chosen; the others keep their sets. */
+    fun showingOption(index: Int): WorkoutExerciseEntry {
+        val all = options
+        if (index !in all.indices) return this
+        return all[index].copy(id = id, alternatives = all.filterIndexed { i, _ -> i != index }, optionIndex = index)
+    }
+
+    /** Adds [entry] as the last option and shows it. */
+    fun withOption(entry: WorkoutExerciseEntry): WorkoutExerciseEntry =
+        copy(alternatives = alternatives + entry.copy(alternatives = emptyList(), optionIndex = 0))
+            .showingOption(alternatives.size + 1)
+
+    /** Drops option [index]; the only option stays. */
+    fun withoutOption(index: Int): WorkoutExerciseEntry {
+        val left = options.filterIndexed { i, _ -> i != index }
+        if (left.isEmpty() || left.size == options.size) return this
+        val shown = (if (index < optionIndex) optionIndex - 1 else optionIndex).coerceIn(0, left.lastIndex)
+        return left[shown].copy(id = id, alternatives = left.filterIndexed { i, _ -> i != shown }, optionIndex = shown)
+    }
+}
 
 data class WorkoutSession(
     val id: String,
@@ -473,13 +511,41 @@ data class RoutineTemplateExercise(
     val restSeconds: Int,
     val repType: RepType = RepType.REPS,
     val sets: List<WorkoutSetEntry> = emptyList(),
-    val measure: ExerciseMeasure = ExerciseMeasure.WEIGHT_REPS
+    val measure: ExerciseMeasure = ExerciseMeasure.WEIGHT_REPS,
+    /** Exercises that can be done in this one's place, each with its own plan. They have none themselves. */
+    val alternatives: List<RoutineTemplateExercise> = emptyList()
 ) {
+    /** This exercise, then its alternatives. */
+    val options: List<RoutineTemplateExercise>
+        get() = listOf(copy(alternatives = emptyList())) + alternatives
+
     /** [sets], or the sets its targets stand for when none are listed. */
     val plannedSets: List<WorkoutSetEntry>
         get() = sets.ifEmpty {
             (1..targetSets).map { WorkoutSetEntry("target_$it", it, weightKg = targetWeightKg, reps = targetReps, repType = repType) }
         }
+}
+
+/**
+ * These exercises with the alternatives they have in [previous], for a changed routine from a source
+ * that knows nothing of alternatives (the AI, a workout logged earlier). An alternative that became the
+ * main exercise keeps the others, the old main one included. Alternatives given here are kept as they are.
+ */
+fun List<RoutineTemplateExercise>.keepingAlternativesOf(previous: List<RoutineTemplateExercise>): List<RoutineTemplateExercise> {
+    val left = previous.filter { it.alternatives.isNotEmpty() }.toMutableList()
+    val mainIds = map { it.exerciseId }.toSet()
+    val previousMainIds = previous.map { it.exerciseId }.toSet()
+    return map { ex ->
+        val match = left.firstOrNull { it.exerciseId == ex.exerciseId }
+            ?: left.firstOrNull { old -> old.exerciseId !in mainIds && old.alternatives.any { it.exerciseId == ex.exerciseId } }
+            ?: return@map ex
+        left.remove(match)
+        if (ex.alternatives.isNotEmpty()) return@map ex
+        // One that now has a place of its own would be in the routine twice.
+        ex.copy(alternatives = match.options.filter {
+            it.exerciseId != ex.exerciseId && (it.exerciseId !in mainIds || it.exerciseId in previousMainIds)
+        })
+    }
 }
 
 data class RoutineTemplate(

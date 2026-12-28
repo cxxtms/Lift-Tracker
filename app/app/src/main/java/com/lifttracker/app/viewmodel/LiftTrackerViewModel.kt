@@ -68,6 +68,7 @@ import com.lifttracker.app.domain.WorkoutExerciseEntry
 import com.lifttracker.app.domain.WorkoutMechanics
 import com.lifttracker.app.domain.WorkoutSession
 import com.lifttracker.app.domain.WorkoutSetEntry
+import com.lifttracker.app.domain.keepingAlternativesOf
 import com.lifttracker.app.export.ExerciseResolver
 import com.lifttracker.app.export.ExportFormat
 import com.lifttracker.app.export.ResolvedExercise
@@ -732,7 +733,7 @@ class LiftTrackerViewModel : ViewModel() {
             ids.putIfAbsent(title, id)
         }
         // A planned exercise counts like a few logged ones: it is about to be trained.
-        routines.forEach { r -> r.exercises.forEach { count(it.exerciseId, it.exerciseTitle, 3) } }
+        routines.forEach { r -> r.exercises.flatMap { it.options }.forEach { count(it.exerciseId, it.exerciseTitle, 3) } }
         workoutHistory.forEach { w -> w.exercises.forEach { count(it.exerciseId, it.exerciseTitle, 1) } }
         customExercises.forEach { count(it.id, it.title, 1) }
         return uses.entries.sortedByDescending { it.value }
@@ -1316,13 +1317,19 @@ class LiftTrackerViewModel : ViewModel() {
     private fun renameExerciseEverywhere(exerciseId: String, title: String) {
         var routinesChanged = false
         routines.forEachIndexed { i, r ->
-            if (r.exercises.any { it.exerciseId == exerciseId && it.exerciseTitle != title }) {
-                routines[i] = r.copy(exercises = r.exercises.map { if (it.exerciseId == exerciseId) it.copy(exerciseTitle = title) else it })
+            if (r.exercises.any { ex -> ex.options.any { it.exerciseId == exerciseId && it.exerciseTitle != title } }) {
+                fun renamed(ex: RoutineTemplateExercise) = if (ex.exerciseId == exerciseId) ex.copy(exerciseTitle = title) else ex
+                routines[i] = r.copy(exercises = r.exercises.map { renamed(it).copy(alternatives = it.alternatives.map(::renamed)) })
                 routinesChanged = true
             }
         }
         if (routinesChanged) onRoutinesChanged()
-        activeExercises.forEachIndexed { i, e -> if (e.exerciseId == exerciseId) activeExercises[i] = e.copy(exerciseTitle = title) }
+        fun renamed(ex: WorkoutExerciseEntry) = if (ex.exerciseId == exerciseId) ex.copy(exerciseTitle = title) else ex
+        activeExercises.forEachIndexed { i, e ->
+            if (e.options.any { it.exerciseId == exerciseId }) {
+                activeExercises[i] = renamed(e).copy(alternatives = e.alternatives.map(::renamed))
+            }
+        }
         markWorkoutDraftChanged()
     }
 
@@ -1778,7 +1785,7 @@ class LiftTrackerViewModel : ViewModel() {
         val title: String,
         val folder: String,
         val notes: String,
-        val exercises: List<RoutineDraftExerciseSnapshot>
+        val exercises: List<List<RoutineDraftExerciseSnapshot>>
     )
 
     private var routineEditorInitialSnapshot: RoutineDraftSnapshot? = null
@@ -1787,7 +1794,8 @@ class LiftTrackerViewModel : ViewModel() {
         title = routineEditorTitle.trim(),
         folder = routineEditorFolder.trim(),
         notes = routineEditorNotes.trim(),
-        exercises = routineEditorExercises.map { ex ->
+        // In the routine's order, so only looking at another option is no change.
+        exercises = routineEditorExercises.map { entry -> entry.options.map { ex ->
             RoutineDraftExerciseSnapshot(
                 exerciseId = ex.exerciseId,
                 exerciseTitle = ex.exerciseTitle,
@@ -1804,7 +1812,7 @@ class LiftTrackerViewModel : ViewModel() {
                     )
                 }
             )
-        }
+        } }
     )
 
     fun hasUnsavedRoutineDraftChanges(): Boolean =
@@ -1828,45 +1836,40 @@ class LiftTrackerViewModel : ViewModel() {
         routineEditorFolder = routine.folderName
         routineEditorNotes = routine.notes
         routineEditorExercises.clear()
+        val now = System.currentTimeMillis()
         routine.exercises.forEachIndexed { idx, rEx ->
-            val sets = if (rEx.sets.isNotEmpty()) {
-                rEx.sets.mapIndexed { sIdx, s ->
-                    s.copy(
-                        id = "rt_edit_s_${idx}_${sIdx + 1}",
-                        setNumber = sIdx + 1,
-                        completed = false
-                    )
-                }
-            } else {
-                (1..rEx.targetSets.coerceAtLeast(1)).map { sNum ->
-                    WorkoutSetEntry(
-                        id = "rt_edit_s_${idx}_$sNum",
-                        setNumber = sNum,
-                        setType = SetType.NORMAL,
-                        repType = rEx.repType,
-                        previousText = "—",
-                        weightKg = rEx.targetWeightKg,
-                        reps = rEx.targetReps,
-                        rpe = null,
-                        completed = false
-                    )
-                }
-            }
-            routineEditorExercises.add(
+            val options = rEx.options.mapIndexed { option, ex ->
+                val key = if (option == 0) "$idx" else "${idx}a$option"
                 WorkoutExerciseEntry(
-                    id = "rt_edit_ex_${idx}_${System.currentTimeMillis()}",
-                    exerciseId = rEx.exerciseId,
-                    exerciseTitle = rEx.exerciseTitle,
+                    id = "rt_edit_ex_${key}_$now",
+                    exerciseId = ex.exerciseId,
+                    exerciseTitle = ex.exerciseTitle,
                     notes = "",
-                    restTimerSeconds = rEx.restSeconds,
-                    sets = sets,
-                    measure = rEx.measure
+                    restTimerSeconds = ex.restSeconds,
+                    sets = editableSetsOf(ex, "rt_edit_s_$key"),
+                    measure = ex.measure
                 )
-            )
+            }
+            routineEditorExercises.add(options.first().copy(alternatives = options.drop(1)))
         }
         routineEditorInitialSnapshot = currentRoutineDraftSnapshot()
         isRoutineEditorLayerOpen = true
     }
+
+    private fun editableSetsOf(ex: RoutineTemplateExercise, idPrefix: String): List<WorkoutSetEntry> =
+        if (ex.sets.isNotEmpty()) {
+            ex.sets.mapIndexed { index, s -> s.copy(id = "${idPrefix}_${index + 1}", setNumber = index + 1, completed = false) }
+        } else {
+            (1..ex.targetSets.coerceAtLeast(1)).map { number ->
+                WorkoutSetEntry(
+                    id = "${idPrefix}_$number",
+                    setNumber = number,
+                    repType = ex.repType,
+                    weightKg = ex.targetWeightKg,
+                    reps = ex.targetReps
+                )
+            }
+        }
 
     fun requestCloseRoutineEditorLayer() {
         if (hasUnsavedRoutineDraftChanges()) {
@@ -2042,20 +2045,7 @@ class LiftTrackerViewModel : ViewModel() {
     fun saveRoutineDraft(): Boolean {
         val cleanTitle = routineEditorTitle.trim()
         if (cleanTitle.isEmpty()) return false
-        val templateExercises = routineEditorExercises.map { ex ->
-            val refSet = ex.sets.firstOrNull { it.setType != SetType.WARMUP } ?: ex.sets.firstOrNull()
-            RoutineTemplateExercise(
-                exerciseId = ex.exerciseId,
-                exerciseTitle = ex.exerciseTitle,
-                targetSets = ex.sets.size.coerceAtLeast(1),
-                targetReps = refSet?.reps ?: 8,
-                targetWeightKg = refSet?.weightKg ?: 60.0,
-                restSeconds = ex.restTimerSeconds,
-                repType = refSet?.repType ?: RepType.REPS,
-                sets = ex.sets.mapIndexed { idx, s -> s.copy(setNumber = idx + 1) },
-                measure = ex.measure
-            )
-        }
+        val templateExercises = templateExercisesFrom(routineEditorExercises)
         val cleanFolder = routineEditorFolder.trim()
         val existingId = editingRoutineId
         if (existingId != null) {
@@ -2237,22 +2227,27 @@ class LiftTrackerViewModel : ViewModel() {
 
     /** Routine exercises (targets and every set, none completed) built from logged workout exercises. */
     private fun templateExercisesFrom(entries: List<WorkoutExerciseEntry>): List<RoutineTemplateExercise> =
-        entries.map { ex ->
-            val refSet = ex.sets.firstOrNull { it.setType != SetType.WARMUP } ?: ex.sets.firstOrNull()
-            RoutineTemplateExercise(
-                exerciseId = ex.exerciseId,
-                exerciseTitle = ex.exerciseTitle,
-                targetSets = ex.sets.size.coerceAtLeast(1),
-                targetReps = refSet?.reps ?: 8,
-                targetWeightKg = refSet?.weightKg ?: 60.0,
-                restSeconds = ex.restTimerSeconds,
-                repType = refSet?.repType ?: RepType.REPS,
-                sets = ex.sets.mapIndexed { idx, s ->
-                    s.copy(setNumber = idx + 1, rpe = null, completed = false, completedAtEpochMs = 0L)
-                },
-                measure = ex.measure
-            )
+        entries.map { entry ->
+            val options = entry.options.map(::templateExerciseFrom)
+            options.first().copy(alternatives = options.drop(1))
         }
+
+    private fun templateExerciseFrom(ex: WorkoutExerciseEntry): RoutineTemplateExercise {
+        val refSet = ex.sets.firstOrNull { it.setType != SetType.WARMUP } ?: ex.sets.firstOrNull()
+        return RoutineTemplateExercise(
+            exerciseId = ex.exerciseId,
+            exerciseTitle = ex.exerciseTitle,
+            targetSets = ex.sets.size.coerceAtLeast(1),
+            targetReps = refSet?.reps ?: 8,
+            targetWeightKg = refSet?.weightKg ?: 60.0,
+            restSeconds = ex.restTimerSeconds,
+            repType = refSet?.repType ?: RepType.REPS,
+            sets = ex.sets.mapIndexed { idx, s ->
+                s.copy(setNumber = idx + 1, rpe = null, completed = false, completedAtEpochMs = 0L)
+            },
+            measure = ex.measure
+        )
+    }
 
     /** The routine the running workout was started from, while it still exists. */
     val activeSourceRoutine: RoutineTemplate?
@@ -2274,7 +2269,9 @@ class LiftTrackerViewModel : ViewModel() {
         if (entries.isEmpty()) return null
         val idx = routines.indexOfFirst { it.id == routineId }
         if (idx < 0) return null
-        val updated = routines[idx].copy(exercises = templateExercisesFrom(entries))
+        val updated = routines[idx].copy(
+            exercises = templateExercisesFrom(entries).keepingAlternativesOf(routines[idx].exercises)
+        )
         routines[idx] = updated
         onRoutinesChanged()
         return updated
@@ -2567,21 +2564,79 @@ class LiftTrackerViewModel : ViewModel() {
 
     fun replaceActiveExercise(exerciseIndex: Int, def: ExerciseDefinition) {
         val ex = activeExercises.getOrNull(exerciseIndex) ?: return
+        val option = ex.options.indexOfFirst { it.exerciseId == def.id }
+        if (option >= 0 && ex.canSwitchOption) {
+            showActiveExerciseOption(exerciseIndex, option)
+            return
+        }
         // The new exercise keeps the set ids; an untick on the old exercise must not carry over.
         ex.sets.forEach { undoneTicks.remove(it.id) }
         val replaced = ex.replacedWith(def)
-        activeExercises[exerciseIndex] = replaced.copy(
-            sets = ex.sets.zip(replaced.sets) { old, new -> if (old.completed) new else null }.let { kept ->
-                val fresh = replaced.sets.startingFromLastTime(def.id, def.title, replaced.measure)
-                kept.mapIndexed { i, done -> done ?: fresh[i] }
+        activeExercises[exerciseIndex] = if (option >= 0 && option != ex.optionIndex) {
+            // One of its alternatives, picked with sets already done: they trade places. The done sets
+            // move along, as with any replacement; the sets still to do are the alternative's own.
+            val options = ex.options.toMutableList()
+            val chosen = options[option]
+            val done = replaced.sets.filter { it.completed }
+            options[ex.optionIndex] = options[ex.optionIndex].let { old ->
+                old.copy(sets = old.sets.map { it.copy(id = "${it.id}_r", rpe = null, completed = false, completedAtEpochMs = 0L) })
             }
-        )
+            chosen.copy(
+                id = ex.id,
+                sets = (done + chosen.sets.drop(done.size)).mapIndexed { i, set -> set.copy(setNumber = i + 1) },
+                alternatives = options.filterIndexed { i, _ -> i != option },
+                optionIndex = option
+            )
+        } else {
+            replaced.copy(
+                sets = ex.sets.zip(replaced.sets) { old, new -> if (old.completed) new else null }.let { kept ->
+                    val fresh = replaced.sets.startingFromLastTime(def.id, def.title, replaced.measure)
+                    kept.mapIndexed { i, done -> done ?: fresh[i] }
+                }
+            )
+        }
         publishWearState()
     }
 
     fun replaceRoutineDraftExercise(exerciseIndex: Int, def: ExerciseDefinition) {
         val ex = routineEditorExercises.getOrNull(exerciseIndex) ?: return
         routineEditorExercises[exerciseIndex] = ex.replacedWith(def)
+    }
+
+    /** Shows option [option] of a routine's exercise in the running workout. Not once one of its sets is done. */
+    fun showActiveExerciseOption(exerciseIndex: Int, option: Int) {
+        val ex = activeExercises.getOrNull(exerciseIndex) ?: return
+        if (!ex.canSwitchOption || option == ex.optionIndex) return
+        forgetSets(ex.sets.map { it.id })
+        val shown = ex.showingOption(option)
+        activeExercises[exerciseIndex] = shown
+        if (activeExerciseIndex == exerciseIndex) activeSetIndex = activeSetIndex.coerceIn(0, shown.sets.lastIndex.coerceAtLeast(0))
+        publishWearState()
+    }
+
+    fun showRoutineDraftOption(exerciseIndex: Int, option: Int) {
+        val ex = routineEditorExercises.getOrNull(exerciseIndex) ?: return
+        routineEditorExercises[exerciseIndex] = ex.showingOption(option)
+    }
+
+    /**
+     * Adds [def] as an exercise to choose instead of the one at [exerciseIndex], and shows it. It takes
+     * over the sets and rest of the exercise shown, with the weights of the last time it was done.
+     */
+    fun addRoutineDraftOption(exerciseIndex: Int, def: ExerciseDefinition) {
+        val ex = routineEditorExercises.getOrNull(exerciseIndex) ?: return
+        if (ex.options.any { it.exerciseId == def.id }) return
+        val now = System.currentTimeMillis()
+        val replaced = ex.replacedWith(def)
+        val sets = replaced.sets.startingFromLastTime(def.id, def.title, replaced.measure)
+            .mapIndexed { index, set -> set.copy(id = "rt_draft_alt_${now}_${index + 1}", previousText = "—") }
+        routineEditorExercises[exerciseIndex] = ex.withOption(replaced.copy(sets = sets))
+    }
+
+    /** Takes the option shown at [exerciseIndex] out of the routine; the last one left stays. */
+    fun removeShownRoutineDraftOption(exerciseIndex: Int) {
+        val ex = routineEditorExercises.getOrNull(exerciseIndex) ?: return
+        routineEditorExercises[exerciseIndex] = ex.withoutOption(ex.optionIndex)
     }
 
     /** Edits one set of the active workout (duration, distance, …). */
@@ -2717,6 +2772,49 @@ class LiftTrackerViewModel : ViewModel() {
         return fromHeartRate ?: activeEstimatedCalories
     }
 
+    /** A routine's exercise ready to be logged; [key] makes its ids unique in the workout. */
+    private fun plannedEntry(rEx: RoutineTemplateExercise, key: String): WorkoutExerciseEntry {
+        val sets = if (rEx.sets.isNotEmpty()) {
+            rEx.sets.mapIndexed { sIdx, s ->
+                s.copy(
+                    id = "rt_s_${key}_${sIdx + 1}",
+                    setNumber = sIdx + 1,
+                    previousText = setSummary(s, rEx.measure),
+                    rpe = null,
+                    completed = false,
+                    completedAtEpochMs = 0L
+                )
+            }
+        } else {
+            (1..rEx.targetSets).map { sNum ->
+                WorkoutSetEntry(
+                    id = "rt_s_${key}_$sNum",
+                    setNumber = sNum,
+                    setType = SetType.NORMAL,
+                    repType = rEx.repType,
+                    previousText = "${WorkoutMechanics.formatWeightValue(rEx.targetWeightKg, weightUnit)}${weightUnit.label} × ${rEx.targetReps}",
+                    weightKg = rEx.targetWeightKg,
+                    reps = rEx.targetReps,
+                    rpe = null,
+                    completed = false
+                )
+            }
+        }
+        return WorkoutExerciseEntry(
+            id = "rt_we_$key",
+            exerciseId = rEx.exerciseId,
+            exerciseTitle = rEx.exerciseTitle,
+            notes = if (rEx.measure == ExerciseMeasure.WEIGHT_REPS) {
+                str(R.string.target_2, rEx.targetSets, rEx.targetReps, WorkoutMechanics.formatWeight(rEx.targetWeightKg, weightUnit))
+            } else {
+                ""
+            },
+            restTimerSeconds = rEx.restSeconds,
+            sets = sets.startingFromLastTime(rEx.exerciseId, rEx.exerciseTitle, rEx.measure),
+            measure = rEx.measure
+        )
+    }
+
     fun startRoutineAsWorkout(routine: RoutineTemplate) {
         activeRoutineId = routine.id
         activeWorkoutTitle = routine.title
@@ -2729,47 +2827,8 @@ class LiftTrackerViewModel : ViewModel() {
         workoutBannerMessage = null
         activeExercises.clear()
         routine.exercises.forEachIndexed { idx, rEx ->
-            val sets = if (rEx.sets.isNotEmpty()) {
-                rEx.sets.mapIndexed { sIdx, s ->
-                    s.copy(
-                        id = "rt_s_${idx}_${sIdx + 1}",
-                        setNumber = sIdx + 1,
-                        previousText = setSummary(s, rEx.measure),
-                        rpe = null,
-                        completed = false,
-                        completedAtEpochMs = 0L
-                    )
-                }
-            } else {
-                (1..rEx.targetSets).map { sNum ->
-                    WorkoutSetEntry(
-                        id = "rt_s_${idx}_$sNum",
-                        setNumber = sNum,
-                        setType = SetType.NORMAL,
-                        repType = rEx.repType,
-                        previousText = "${WorkoutMechanics.formatWeightValue(rEx.targetWeightKg, weightUnit)}${weightUnit.label} × ${rEx.targetReps}",
-                        weightKg = rEx.targetWeightKg,
-                        reps = rEx.targetReps,
-                        rpe = null,
-                        completed = false
-                    )
-                }
-            }
-            activeExercises.add(
-                WorkoutExerciseEntry(
-                    id = "rt_we_$idx",
-                    exerciseId = rEx.exerciseId,
-                    exerciseTitle = rEx.exerciseTitle,
-                    notes = if (rEx.measure == ExerciseMeasure.WEIGHT_REPS) {
-                        str(R.string.target_2, rEx.targetSets, rEx.targetReps, WorkoutMechanics.formatWeight(rEx.targetWeightKg, weightUnit))
-                    } else {
-                        ""
-                    },
-                    restTimerSeconds = rEx.restSeconds,
-                    sets = sets.startingFromLastTime(rEx.exerciseId, rEx.exerciseTitle, rEx.measure),
-                    measure = rEx.measure
-                )
-            )
+            val options = rEx.options.mapIndexed { option, ex -> plannedEntry(ex, if (option == 0) "$idx" else "${idx}a$option") }
+            activeExercises.add(options.first().copy(alternatives = options.drop(1)))
         }
         onWorkoutStarted()
         appContext?.let { RoutineShortcuts.reportUsed(it, routine.id) }
@@ -3361,7 +3420,7 @@ class LiftTrackerViewModel : ViewModel() {
             var title = routine.title
             var n = 2
             while (!takenTitles.add(title.lowercase(Locale.US))) title = "${routine.title} (${n++})"
-            routine.exercises.forEach { exerciseMeasureOverrides[it.exerciseId] = it.measure }
+            routine.exercises.flatMap { it.options }.forEach { exerciseMeasureOverrides[it.exerciseId] = it.measure }
             routine.copy(id = "${idPrefix}_${now}_$index", title = title)
         }
         routines.addAll(0, added)
@@ -3377,7 +3436,7 @@ class LiftTrackerViewModel : ViewModel() {
         val idx = routines.indexOfFirst { it.id == updated.id }
         if (idx < 0) return
         adoptCustomExercises(resolver)
-        updated.exercises.forEach { exerciseMeasureOverrides[it.exerciseId] = it.measure }
+        updated.exercises.flatMap { it.options }.forEach { exerciseMeasureOverrides[it.exerciseId] = it.measure }
         routines[idx] = updated
         persistExerciseCustomisation()
         onRoutinesChanged()

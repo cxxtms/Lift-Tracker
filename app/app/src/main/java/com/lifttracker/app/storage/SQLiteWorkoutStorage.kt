@@ -138,39 +138,44 @@ class SQLiteWorkoutStorage(private val context: Context) {
             json = workoutSessionToJson(session).toString()
         )
 
+        private fun exerciseToJson(ex: WorkoutExerciseEntry): JSONObject {
+            val setsArray = JSONArray()
+            for (s in ex.sets) {
+                val sObj = JSONObject().apply {
+                    put("id", s.id)
+                    put("setNumber", s.setNumber)
+                    put("setType", s.setType.name)
+                    put("repType", s.repType.name)
+                    put("previousText", s.previousText)
+                    put("weightKg", s.weightKg)
+                    put("reps", s.reps)
+                    if (s.rpe != null) put("rpe", s.rpe)
+                    put("completed", s.completed)
+                    if (s.durationSeconds > 0) put("durationSeconds", s.durationSeconds)
+                    if (s.distanceMeters > 0.0) put("distanceMeters", s.distanceMeters)
+                    if (s.completedAtEpochMs > 0L) put("completedAtEpochMs", s.completedAtEpochMs)
+                }
+                setsArray.put(sObj)
+            }
+            return JSONObject().apply {
+                put("id", ex.id)
+                put("exerciseId", ex.exerciseId)
+                put("exerciseTitle", ex.exerciseTitle)
+                put("notes", ex.notes)
+                put("restTimerSeconds", ex.restTimerSeconds)
+                put("measure", ex.measure.code)
+                put("sets", setsArray)
+                if (ex.alternatives.isNotEmpty()) {
+                    put("alternatives", JSONArray().apply { ex.alternatives.forEach { put(exerciseToJson(it)) } })
+                    put("optionIndex", ex.optionIndex)
+                }
+            }
+        }
+
         /** The JSON stored for [session]; also embedded in the running workout's draft. */
         fun workoutSessionToJson(session: WorkoutSession): JSONObject {
             val exercisesArray = JSONArray()
-            for (ex in session.exercises) {
-                val setsArray = JSONArray()
-                for (s in ex.sets) {
-                    val sObj = JSONObject().apply {
-                        put("id", s.id)
-                        put("setNumber", s.setNumber)
-                        put("setType", s.setType.name)
-                        put("repType", s.repType.name)
-                        put("previousText", s.previousText)
-                        put("weightKg", s.weightKg)
-                        put("reps", s.reps)
-                        if (s.rpe != null) put("rpe", s.rpe)
-                        put("completed", s.completed)
-                        if (s.durationSeconds > 0) put("durationSeconds", s.durationSeconds)
-                        if (s.distanceMeters > 0.0) put("distanceMeters", s.distanceMeters)
-                        if (s.completedAtEpochMs > 0L) put("completedAtEpochMs", s.completedAtEpochMs)
-                    }
-                    setsArray.put(sObj)
-                }
-                val exObj = JSONObject().apply {
-                    put("id", ex.id)
-                    put("exerciseId", ex.exerciseId)
-                    put("exerciseTitle", ex.exerciseTitle)
-                    put("notes", ex.notes)
-                    put("restTimerSeconds", ex.restTimerSeconds)
-                    put("measure", ex.measure.code)
-                    put("sets", setsArray)
-                }
-                exercisesArray.put(exObj)
-            }
+            session.exercises.forEach { exercisesArray.put(exerciseToJson(it)) }
             return JSONObject().apply {
                 put("id", session.id)
                 put("title", session.title)
@@ -238,49 +243,52 @@ class SQLiteWorkoutStorage(private val context: Context) {
             }
         }
 
+        private fun exerciseFromJson(exObj: JSONObject): WorkoutExerciseEntry {
+            val setsArray = exObj.optJSONArray("sets") ?: JSONArray()
+            val sets = mutableListOf<WorkoutSetEntry>()
+            for (j in 0 until setsArray.length()) {
+                val sObj = setsArray.getJSONObject(j)
+                val setType = SetType.entries.find { it.name == sObj.optString("setType") } ?: SetType.NORMAL
+                val repType = RepType.entries.find { it.name == sObj.optString("repType") } ?: RepType.REPS
+                val rpeVal = if (sObj.has("rpe") && !sObj.isNull("rpe")) sObj.optDouble("rpe") else null
+                sets.add(
+                    WorkoutSetEntry(
+                        id = sObj.optString("id"),
+                        setNumber = sObj.optInt("setNumber", j + 1),
+                        setType = setType,
+                        repType = repType,
+                        previousText = sObj.optString("previousText", "—"),
+                        weightKg = sObj.optDouble("weightKg", 0.0),
+                        reps = sObj.optInt("reps", 0),
+                        rpe = rpeVal,
+                        completed = sObj.optBoolean("completed", false),
+                        durationSeconds = sObj.optInt("durationSeconds", 0),
+                        distanceMeters = sObj.optDouble("distanceMeters", 0.0),
+                        completedAtEpochMs = sObj.optLong("completedAtEpochMs", 0L)
+                    )
+                )
+            }
+            val altArray = exObj.optJSONArray("alternatives") ?: JSONArray()
+            val alternatives = (0 until altArray.length()).map { exerciseFromJson(altArray.getJSONObject(it)) }
+            return WorkoutExerciseEntry(
+                id = exObj.optString("id"),
+                exerciseId = exObj.optString("exerciseId"),
+                exerciseTitle = exObj.optString("exerciseTitle"),
+                notes = exObj.optString("notes"),
+                restTimerSeconds = exObj.optInt("restTimerSeconds", 90),
+                sets = sets,
+                measure = ExerciseMeasure.fromCode(exObj.optString("measure")) ?: ExerciseMeasure.WEIGHT_REPS,
+                alternatives = alternatives,
+                optionIndex = exObj.optInt("optionIndex", 0).coerceIn(0, alternatives.size)
+            )
+        }
+
         /** Reads [workoutSessionToJson]'s output; [fallbackId] and [fallbackEndTime] fill in what's missing. */
         fun workoutSessionFromJson(root: JSONObject, fallbackId: String, fallbackEndTime: Long): WorkoutSession? {
             return runCatching {
                 val exArray = root.optJSONArray("exercises") ?: JSONArray()
                 val exercises = mutableListOf<WorkoutExerciseEntry>()
-                for (i in 0 until exArray.length()) {
-                    val exObj = exArray.getJSONObject(i)
-                    val setsArray = exObj.optJSONArray("sets") ?: JSONArray()
-                    val sets = mutableListOf<WorkoutSetEntry>()
-                    for (j in 0 until setsArray.length()) {
-                        val sObj = setsArray.getJSONObject(j)
-                        val setType = SetType.entries.find { it.name == sObj.optString("setType") } ?: SetType.NORMAL
-                        val repType = RepType.entries.find { it.name == sObj.optString("repType") } ?: RepType.REPS
-                        val rpeVal = if (sObj.has("rpe") && !sObj.isNull("rpe")) sObj.optDouble("rpe") else null
-                        sets.add(
-                            WorkoutSetEntry(
-                                id = sObj.optString("id"),
-                                setNumber = sObj.optInt("setNumber", j + 1),
-                                setType = setType,
-                                repType = repType,
-                                previousText = sObj.optString("previousText", "—"),
-                                weightKg = sObj.optDouble("weightKg", 0.0),
-                                reps = sObj.optInt("reps", 0),
-                                rpe = rpeVal,
-                                completed = sObj.optBoolean("completed", false),
-                                durationSeconds = sObj.optInt("durationSeconds", 0),
-                                distanceMeters = sObj.optDouble("distanceMeters", 0.0),
-                                completedAtEpochMs = sObj.optLong("completedAtEpochMs", 0L)
-                            )
-                        )
-                    }
-                    exercises.add(
-                        WorkoutExerciseEntry(
-                            id = exObj.optString("id"),
-                            exerciseId = exObj.optString("exerciseId"),
-                            exerciseTitle = exObj.optString("exerciseTitle"),
-                            notes = exObj.optString("notes"),
-                            restTimerSeconds = exObj.optInt("restTimerSeconds", 90),
-                            sets = sets,
-                            measure = ExerciseMeasure.fromCode(exObj.optString("measure")) ?: ExerciseMeasure.WEIGHT_REPS
-                        )
-                    )
-                }
+                for (i in 0 until exArray.length()) exercises.add(exerciseFromJson(exArray.getJSONObject(i)))
                 val heartRateSamples = heartRateSamplesFromJson(root.optJSONArray("heartRateSamples"))
                 WorkoutSession(
                     id = root.optString("id", fallbackId),

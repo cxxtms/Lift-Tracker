@@ -1376,4 +1376,14 @@
     <string name="coach_block_unreadable">The coach tried to add a note or change a routine, but that part of the reply couldn\'t be read, so it wasn\'t carried out. Ask again.</string>
     <string name="coach_note_empty_for_request">The coach\'s note is empty. What you write there is read with every request.</string>
     <string name="coach_note_read_for_request">The coach\'s note is read too (entries: %1$s).</string>
+    <string name="picker_similar_exercises">Similar exercises</string>
+    <string name="picker_other_exercises">Other exercises</string>
+    <string name="exercise_option_add">⇄ Add alternative</string>
+    <string name="exercise_option_pick">Alternative to %1$s</string>
+    <string name="exercise_option_remove">🗑 Remove This Alternative</string>
+    <string name="exercise_option_swipe">%1$s of %2$s · swipe to switch</string>
+    <string name="exercise_option_locked">%1$s of %2$s · untick the done sets to switch</string>
+    <string name="exercise_option_previous">Previous alternative</string>
+    <string name="exercise_option_next">Next alternative</string>
+    <string name="exercise_option_or">or %1$s</string>
 </resources>

@@ -1376,4 +1376,14 @@
     <string name="coach_block_unreadable">教练想添加笔记或修改计划，但回复中的这一部分无法读取，所以没有执行。请再问一次。</string>
     <string name="coach_note_empty_for_request">教练笔记是空的。写在那里的内容会随每次请求一起读取。</string>
     <string name="coach_note_read_for_request">也会读取教练笔记（共 %1$s 条）。</string>
+    <string name="picker_similar_exercises">相似动作</string>
+    <string name="picker_other_exercises">其他动作</string>
+    <string name="exercise_option_add">⇄ 添加备选动作</string>
+    <string name="exercise_option_pick">%1$s 的备选动作</string>
+    <string name="exercise_option_remove">🗑 移除当前备选</string>
+    <string name="exercise_option_swipe">第 %1$s 个，共 %2$s 个 · 左右滑动切换</string>
+    <string name="exercise_option_locked">第 %1$s 个，共 %2$s 个 · 取消已完成的组后可切换</string>
+    <string name="exercise_option_previous">上一个备选动作</string>
+    <string name="exercise_option_next">下一个备选动作</string>
+    <string name="exercise_option_or">或 %1$s</string>
 </resources>

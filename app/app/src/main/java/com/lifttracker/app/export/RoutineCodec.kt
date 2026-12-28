@@ -31,6 +31,8 @@ fun interface ExerciseResolver {
  *       "sets": [ { "type": "warmup", "weightKg": 60, "reps": 8 } ] } ] } ] }
  * ```
  *
+ * An exercise may list `alternatives`, exercises of the same shape to choose from in its place.
+ *
  * Import also accepts a bare array of routines, a single routine object, and the full data export
  * (which carries the same `routines` array). Sets may give `weightLbs` instead of `weightKg`.
  */
@@ -38,37 +40,40 @@ object RoutineCodec {
     const val FORMAT = "lifttracker.routines"
     const val VERSION = 1
 
-    fun routineToJson(routine: RoutineTemplate): JSONObject {
-        val exercises = JSONArray()
-        routine.exercises.forEach { ex ->
-            val sets = JSONArray()
-            ex.sets.forEachIndexed { index, s ->
-                sets.put(
-                    JSONObject().apply {
-                        put("index", index + 1)
-                        put("type", s.setType.name.lowercase(Locale.US))
-                        put("repType", s.repType.name.lowercase(Locale.US))
-                        put("weightKg", round3(s.weightKg))
-                        put("reps", s.reps)
-                        if (s.durationSeconds > 0) put("durationSeconds", s.durationSeconds)
-                        if (s.distanceMeters > 0.0) put("distanceMeters", s.distanceMeters)
-                    }
-                )
-            }
-            exercises.put(
+    private fun exerciseToJson(ex: RoutineTemplateExercise): JSONObject {
+        val sets = JSONArray()
+        ex.sets.forEachIndexed { index, s ->
+            sets.put(
                 JSONObject().apply {
-                    put("exerciseId", ex.exerciseId)
-                    put("title", ex.exerciseTitle)
-                    put("measure", ex.measure.code)
-                    put("restSeconds", ex.restSeconds)
-                    put("targetSets", ex.targetSets)
-                    put("targetReps", ex.targetReps)
-                    put("targetWeightKg", round3(ex.targetWeightKg))
-                    put("repType", ex.repType.name.lowercase(Locale.US))
-                    put("sets", sets)
+                    put("index", index + 1)
+                    put("type", s.setType.name.lowercase(Locale.US))
+                    put("repType", s.repType.name.lowercase(Locale.US))
+                    put("weightKg", round3(s.weightKg))
+                    put("reps", s.reps)
+                    if (s.durationSeconds > 0) put("durationSeconds", s.durationSeconds)
+                    if (s.distanceMeters > 0.0) put("distanceMeters", s.distanceMeters)
                 }
             )
         }
+        return JSONObject().apply {
+            put("exerciseId", ex.exerciseId)
+            put("title", ex.exerciseTitle)
+            put("measure", ex.measure.code)
+            put("restSeconds", ex.restSeconds)
+            put("targetSets", ex.targetSets)
+            put("targetReps", ex.targetReps)
+            put("targetWeightKg", round3(ex.targetWeightKg))
+            put("repType", ex.repType.name.lowercase(Locale.US))
+            put("sets", sets)
+            if (ex.alternatives.isNotEmpty()) {
+                put("alternatives", JSONArray().apply { ex.alternatives.forEach { put(exerciseToJson(it)) } })
+            }
+        }
+    }
+
+    fun routineToJson(routine: RoutineTemplate): JSONObject {
+        val exercises = JSONArray()
+        routine.exercises.forEach { exercises.put(exerciseToJson(it)) }
         return JSONObject().apply {
             put("id", routine.id)
             put("title", routine.title)
@@ -124,63 +129,75 @@ object RoutineCodec {
         val title = obj.optString("title").trim()
         val exArray = obj.optJSONArray("exercises") ?: return null
         if (title.isEmpty()) return null
-        val exercises = (0 until exArray.length()).mapNotNull { i ->
-            val ex = exArray.optJSONObject(i) ?: return@mapNotNull null
-            val exTitle = ex.optString("title").ifBlank { ex.optString("exerciseTitle") }.trim()
-            if (exTitle.isEmpty()) return@mapNotNull null
-            val resolved = resolver.resolve(ex.optString("exerciseId"), exTitle)
-            val measure = ExerciseMeasure.fromCode(ex.optString("measure")) ?: resolved.measure
-            val exRepType = enumOf<RepType>(ex.optString("repType")) ?: RepType.REPS
-            val targetReps = ex.optInt("targetReps", 8)
-            val targetWeight = ex.optDouble("targetWeightKg", 0.0)
-            val setsArray = ex.optJSONArray("sets")
-            val sets = if (setsArray != null && setsArray.length() > 0) {
-                (0 until setsArray.length()).mapNotNull { j ->
-                    val s = setsArray.optJSONObject(j) ?: return@mapNotNull null
-                    val weightKg = when {
-                        s.has("weightKg") -> s.optDouble("weightKg", 0.0)
-                        s.has("weightLbs") -> s.optDouble("weightLbs", 0.0) / WeightUnit.LBS.factorFromKg
-                        else -> 0.0
-                    }
-                    WorkoutSetEntry(
-                        id = "rt_s_${i}_${j + 1}",
-                        setNumber = j + 1,
-                        setType = enumOf<SetType>(s.optString("type")) ?: SetType.NORMAL,
-                        weightKg = weightKg.coerceAtLeast(0.0),
-                        reps = s.optInt("reps", if (measure.usesReps) targetReps else 0).coerceAtLeast(0),
-                        repType = enumOf<RepType>(s.optString("repType")) ?: exRepType,
-                        durationSeconds = s.optInt("durationSeconds", 0).coerceAtLeast(0),
-                        distanceMeters = s.optDouble("distanceMeters", 0.0).coerceAtLeast(0.0)
-                    )
-                }
-            } else {
-                (1..ex.optInt("targetSets", 3).coerceIn(1, 30)).map { n ->
-                    WorkoutSetEntry(
-                        id = "rt_s_${i}_$n", setNumber = n, weightKg = targetWeight.coerceAtLeast(0.0),
-                        reps = targetReps.coerceAtLeast(0), repType = exRepType
-                    )
-                }
-            }
-            if (sets.isEmpty()) return@mapNotNull null
-            val ref = sets.firstOrNull { it.setType != SetType.WARMUP } ?: sets.first()
-            RoutineTemplateExercise(
-                exerciseId = resolved.id,
-                exerciseTitle = exTitle,
-                targetSets = sets.size,
-                targetReps = ref.reps,
-                targetWeightKg = ref.weightKg,
-                restSeconds = ex.optInt("restSeconds", defaultRest).coerceIn(0, 3600),
-                repType = ref.repType,
-                sets = sets,
-                measure = measure
-            )
-        }
+        val exercises = parseExercises(exArray, resolver, defaultRest)
         return RoutineTemplate(
             id = obj.optString("id"),
             folderName = obj.optString("folder").trim(),
             title = title,
             notes = obj.optString("notes"),
             exercises = exercises
+        )
+    }
+
+    /** [parentKey] is set for the alternatives of an exercise and keeps their set ids apart from its own. */
+    private fun parseExercises(array: JSONArray?, resolver: ExerciseResolver, defaultRest: Int, parentKey: String = ""): List<RoutineTemplateExercise> =
+        (0 until (array?.length() ?: 0)).mapNotNull { i ->
+            array?.optJSONObject(i)?.let { parseExercise(it, resolver, defaultRest, "$parentKey$i", isAlternative = parentKey.isNotEmpty()) }
+        }
+
+    private fun parseExercise(ex: JSONObject, resolver: ExerciseResolver, defaultRest: Int, key: String, isAlternative: Boolean): RoutineTemplateExercise? {
+        val exTitle = ex.optString("title").ifBlank { ex.optString("exerciseTitle") }.trim()
+        if (exTitle.isEmpty()) return null
+        val resolved = resolver.resolve(ex.optString("exerciseId"), exTitle)
+        val measure = ExerciseMeasure.fromCode(ex.optString("measure")) ?: resolved.measure
+        val exRepType = enumOf<RepType>(ex.optString("repType")) ?: RepType.REPS
+        val targetReps = ex.optInt("targetReps", 8)
+        val targetWeight = ex.optDouble("targetWeightKg", 0.0)
+        val setsArray = ex.optJSONArray("sets")
+        val sets = if (setsArray != null && setsArray.length() > 0) {
+            (0 until setsArray.length()).mapNotNull { j ->
+                val s = setsArray.optJSONObject(j) ?: return@mapNotNull null
+                val weightKg = when {
+                    s.has("weightKg") -> s.optDouble("weightKg", 0.0)
+                    s.has("weightLbs") -> s.optDouble("weightLbs", 0.0) / WeightUnit.LBS.factorFromKg
+                    else -> 0.0
+                }
+                WorkoutSetEntry(
+                    id = "rt_s_${key}_${j + 1}",
+                    setNumber = j + 1,
+                    setType = enumOf<SetType>(s.optString("type")) ?: SetType.NORMAL,
+                    weightKg = weightKg.coerceAtLeast(0.0),
+                    reps = s.optInt("reps", if (measure.usesReps) targetReps else 0).coerceAtLeast(0),
+                    repType = enumOf<RepType>(s.optString("repType")) ?: exRepType,
+                    durationSeconds = s.optInt("durationSeconds", 0).coerceAtLeast(0),
+                    distanceMeters = s.optDouble("distanceMeters", 0.0).coerceAtLeast(0.0)
+                )
+            }
+        } else {
+            (1..ex.optInt("targetSets", 3).coerceIn(1, 30)).map { n ->
+                WorkoutSetEntry(
+                    id = "rt_s_${key}_$n", setNumber = n, weightKg = targetWeight.coerceAtLeast(0.0),
+                    reps = targetReps.coerceAtLeast(0), repType = exRepType
+                )
+            }
+        }
+        if (sets.isEmpty()) return null
+        val ref = sets.firstOrNull { it.setType != SetType.WARMUP } ?: sets.first()
+        return RoutineTemplateExercise(
+            exerciseId = resolved.id,
+            exerciseTitle = exTitle,
+            targetSets = sets.size,
+            targetReps = ref.reps,
+            targetWeightKg = ref.weightKg,
+            restSeconds = ex.optInt("restSeconds", defaultRest).coerceIn(0, 3600),
+            repType = ref.repType,
+            sets = sets,
+            measure = measure,
+            // One level only: an alternative has none of its own.
+            alternatives = if (isAlternative) emptyList() else {
+                parseExercises(ex.optJSONArray("alternatives"), resolver, defaultRest, "${key}a")
+                    .filter { it.exerciseId != resolved.id }.distinctBy { it.exerciseId }
+            }
         )
     }
 

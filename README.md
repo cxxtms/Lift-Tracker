@@ -22,6 +22,7 @@ An Android strength-training log with a Wear OS companion. Plan routines, log ev
 
 **Routines and exercises**
 - Routines organised in folders, with an editor for exercises, sets, rest times and notes.
+- Alternatives for an exercise in a routine: swipe its card left or right during the workout to choose which one to do today.
 - An exercise library with pictures, animations, how-to steps and target muscles, filterable by muscle group and equipment.
 - Per-exercise summary (best set, estimated 1RM, volume records), full history and charts.
 - Create your own exercises, or link one as an alias of a library exercise so its history counts together.

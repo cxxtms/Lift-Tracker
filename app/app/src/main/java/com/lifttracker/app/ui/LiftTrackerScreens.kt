@@ -213,6 +213,7 @@ import com.lifttracker.app.domain.EquipmentType
 import com.lifttracker.app.domain.PlateCalculator
 import com.lifttracker.app.domain.ExerciseDefinition
 import com.lifttracker.app.domain.ExerciseSearch
+import com.lifttracker.app.domain.SimilarExercises
 import com.lifttracker.app.domain.ExerciseMeasure
 import com.lifttracker.app.domain.MuscleGroup
 import com.lifttracker.app.domain.RepType
@@ -669,7 +670,8 @@ private fun ExerciseActionsMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onReplace: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    onRemoveOption: (() -> Unit)? = null
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = CardElevated) {
         DropdownMenuItem(
@@ -679,6 +681,15 @@ private fun ExerciseActionsMenu(
                 onReplace()
             }
         )
+        if (onRemoveOption != null) {
+            DropdownMenuItem(
+                text = { Text(str(R.string.exercise_option_remove), color = AccentRed, fontWeight = FontWeight.SemiBold) },
+                onClick = {
+                    onDismiss()
+                    onRemoveOption()
+                }
+            )
+        }
         DropdownMenuItem(
             text = { Text(str(R.string.remove_exercise), color = AccentRed, fontWeight = FontWeight.SemiBold) },
             onClick = {
@@ -692,14 +703,19 @@ private fun ExerciseActionsMenu(
 /** Most rows an exercise picker lists at once; the count line says when there are more. */
 private const val PICKER_MAX_RESULTS = 100
 
-/** Exercise search in a dialog, used to pick the replacement for an exercise. */
+/**
+ * Exercise search in a dialog, used to pick the replacement for an exercise. The exercises similar to
+ * [similarTo] are listed first; [excludedIds] are left out.
+ */
 @Composable
 internal fun ExercisePickerDialog(
     title: String,
     exercises: List<ExerciseDefinition>,
     onDismiss: () -> Unit,
     onSelect: (ExerciseDefinition) -> Unit,
-    otherNames: (ExerciseDefinition) -> List<String> = { emptyList() }
+    otherNames: (ExerciseDefinition) -> List<String> = { emptyList() },
+    similarTo: ExerciseDefinition? = null,
+    excludedIds: Set<String> = emptySet()
 ) {
     var query by remember { mutableStateOf("") }
     Dialog(onDismissRequest = onDismiss) {
@@ -723,7 +739,9 @@ internal fun ExercisePickerDialog(
                     query = query,
                     onQueryChange = { query = it },
                     onSelectExercise = onSelect,
-                    otherNames = otherNames
+                    otherNames = otherNames,
+                    similarTo = similarTo,
+                    excludedIds = excludedIds
                 )
             }
         }
@@ -2856,11 +2874,17 @@ private fun DatasetExercisePickerCard(
     query: String,
     onQueryChange: (String) -> Unit,
     onSelectExercise: (ExerciseDefinition) -> Unit,
-    otherNames: (ExerciseDefinition) -> List<String> = { emptyList() }
+    otherNames: (ExerciseDefinition) -> List<String> = { emptyList() },
+    similarTo: ExerciseDefinition? = null,
+    excludedIds: Set<String> = emptySet()
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val allMatches = remember(exercises, query) { ExerciseSearch.filter(exercises, query, otherNames) }
+    val (similarMatches, otherMatches) = remember(exercises, query, similarTo, excludedIds) {
+        val found = ExerciseSearch.filter(exercises, query, otherNames).filter { it.id !in excludedIds }
+        if (similarTo == null) SimilarExercises.Split(emptyList(), found) else SimilarExercises.split(similarTo, found)
+    }
+    val allMatches = similarMatches + otherMatches
     val pickerMatches = allMatches.take(PICKER_MAX_RESULTS)
 
     Card(
@@ -2908,7 +2932,18 @@ private fun DatasetExercisePickerCard(
                     modifier = Modifier.testTag("exercise_picker_count")
                 )
             }
-            pickerMatches.forEach { def ->
+            pickerMatches.forEachIndexed { index, def ->
+                if (similarMatches.isNotEmpty() && (index == 0 || index == similarMatches.size)) {
+                    Text(
+                        text = if (index == 0) str(R.string.picker_similar_exercises) else str(R.string.picker_other_exercises),
+                        color = AccentCyan,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .padding(top = 8.dp, bottom = 2.dp)
+                            .testTag(if (index == 0) "exercise_picker_similar" else "exercise_picker_others")
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -3208,6 +3243,8 @@ private fun WorkoutExerciseCard(
             title = str(R.string.replace, entry.shownTitle),
             exercises = viewModel.exercises,
             otherNames = viewModel::otherNameTitles,
+            similarTo = exDef,
+            excludedIds = setOf(entry.exerciseId),
             onDismiss = { showReplacePicker = false },
             onSelect = { def ->
                 viewModel.replaceActiveExercise(exerciseIndex, def)
@@ -3216,207 +3253,219 @@ private fun WorkoutExerciseCard(
         )
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = CardDark),
-        shape = RoundedCornerShape(12.dp),
+    SwipeBetweenOptions(
+        count = entry.alternatives.size + 1,
+        shown = entry.optionIndex,
+        enabled = entry.canSwitchOption,
+        onShow = { viewModel.showActiveExerciseOption(exerciseIndex, it) },
         modifier = modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { cardBounds = it.boundsInWindow() }
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            // Long-press the exercise header to reorder; ⋮ replaces or removes the exercise.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .holdToReorder(
-                        state = reorder,
-                        id = entry.id,
-                        enabled = totalExercises > 1,
-                        items = { viewModel.activeExercises.map { it.id to it.shownTitle } },
-                        cardBounds = { cardBounds },
-                        onMove = { from, to -> viewModel.moveActiveWorkoutExercise(from, to) }
-                    )
-                    .testTag("workout_exercise_header_${entry.id}"),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DatasetExerciseImage(
-                    imagePath = exDef?.imagePath ?: "",
-                    gifPath = exDef?.gifPath ?: "",
-                    animateGif = false,
-                    contentDescription = entry.shownTitle,
-                    modifier = Modifier.size(48.dp)
-                )
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = entry.shownTitle,
-                        color = AccentCyan,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        modifier = Modifier.clickable(enabled = exDef != null) {
-                            exDef?.let { viewModel.openExerciseDetailLayer(it.id) }
-                        }
-                    )
-                    if (exDef != null && exDef.targetMuscle.isNotBlank()) {
-                        Text(str(R.string.target, exDef.shownTarget), color = TextSecondary, fontSize = 11.sp)
-                    }
-                    if (entry.notes.isNotBlank()) {
-                        Text(entry.notes, color = TextSecondary, fontSize = 11.sp)
-                    }
-                }
-
-                SmallActionChip(if (showGuide) str(R.string.hide_guide) else str(R.string.how_to)) {
-                    showGuide = !showGuide
-                }
-                Box {
-                    SmallActionChip("⋮") { showActionsMenu = true }
-                    ExerciseActionsMenu(
-                        expanded = showActionsMenu,
-                        onDismiss = { showActionsMenu = false },
-                        onReplace = { showReplacePicker = true },
-                        onRemove = {
-                            viewModel.requestConfirmation(
-                                title = str(R.string.remove_exercise_2),
-                                message = str(R.string.and_its_set_s_will_be_removed_from_this_work, entry.shownTitle, entry.sets.size),
-                                confirmLabel = str(R.string.remove)
-                            ) { viewModel.removeActiveExercise(exerciseIndex) }
-                        }
-                    )
-                }
-            }
-
-            if (showGuide && exDef != null) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Column(
+    ) { step ->
+        Card(
+            colors = CardDefaults.cardColors(containerColor = CardDark),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { cardBounds = it.boundsInWindow() }
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                // Long-press the exercise header to reorder; ⋮ replaces or removes the exercise.
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(CardElevated)
-                        .padding(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        DatasetExerciseImage(
-                            imagePath = exDef.imagePath,
-                            gifPath = exDef.gifPath,
-                            animateGif = viewModel.preferAnimatedExerciseGif,
-                            contentDescription = exDef.shownTitle,
-                            modifier = Modifier.size(96.dp)
+                        .holdToReorder(
+                            state = reorder,
+                            id = entry.id,
+                            enabled = totalExercises > 1,
+                            items = { viewModel.activeExercises.map { it.id to it.shownTitle } },
+                            cardBounds = { cardBounds },
+                            onMove = { from, to -> viewModel.moveActiveWorkoutExercise(from, to) }
                         )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (exDef.isCustom) str(R.string.custom, exDef.primaryMuscle.shownName.uppercase(Locale.US)) else str(R.string.dataset, exDef.datasetId, exDef.shownBodyPart.uppercase(Locale.US)),
-                                color = AccentCyan,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                        .testTag("workout_exercise_header_${entry.id}"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DatasetExerciseImage(
+                        imagePath = exDef?.imagePath ?: "",
+                        gifPath = exDef?.gifPath ?: "",
+                        animateGif = false,
+                        contentDescription = entry.shownTitle,
+                        modifier = Modifier.size(48.dp)
+                    )
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entry.shownTitle,
+                            color = AccentCyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            modifier = Modifier.clickable(enabled = exDef != null) {
+                                exDef?.let { viewModel.openExerciseDetailLayer(it.id) }
+                            }
+                        )
+                        if (exDef != null && exDef.targetMuscle.isNotBlank()) {
+                            Text(str(R.string.target, exDef.shownTarget), color = TextSecondary, fontSize = 11.sp)
+                        }
+                        if (entry.notes.isNotBlank()) {
+                            Text(entry.notes, color = TextSecondary, fontSize = 11.sp)
+                        }
+                    }
+
+                    SmallActionChip(if (showGuide) str(R.string.hide_guide) else str(R.string.how_to)) {
+                        showGuide = !showGuide
+                    }
+                    Box {
+                        SmallActionChip("⋮") { showActionsMenu = true }
+                        ExerciseActionsMenu(
+                            expanded = showActionsMenu,
+                            onDismiss = { showActionsMenu = false },
+                            onReplace = { showReplacePicker = true },
+                            onRemove = {
+                                viewModel.requestConfirmation(
+                                    title = str(R.string.remove_exercise_2),
+                                    message = str(R.string.and_its_set_s_will_be_removed_from_this_work, entry.shownTitle, entry.sets.size),
+                                    confirmLabel = str(R.string.remove)
+                                ) { viewModel.removeActiveExercise(exerciseIndex) }
+                            }
+                        )
+                    }
+                }
+
+                if (showGuide && exDef != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(CardElevated)
+                            .padding(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DatasetExerciseImage(
+                                imagePath = exDef.imagePath,
+                                gifPath = exDef.gifPath,
+                                animateGif = viewModel.preferAnimatedExerciseGif,
+                                contentDescription = exDef.shownTitle,
+                                modifier = Modifier.size(96.dp)
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = str(R.string.instructions_exercises_dataset),
-                                color = TextPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            exDef.instructions.take(3).forEachIndexed { idx, step ->
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${idx + 1}. $step",
-                                    color = TextSecondary,
-                                    fontSize = 11.sp
+                                    text = if (exDef.isCustom) str(R.string.custom, exDef.primaryMuscle.shownName.uppercase(Locale.US)) else str(R.string.dataset, exDef.datasetId, exDef.shownBodyPart.uppercase(Locale.US)),
+                                    color = AccentCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = str(R.string.instructions_exercises_dataset),
+                                    color = TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                exDef.instructions.take(3).forEachIndexed { idx, step ->
+                                    Text(
+                                        text = "${idx + 1}. $step",
+                                        color = TextSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            ExerciseOptionsRow(
-                restSeconds = entry.restTimerSeconds,
-                measure = entry.measure,
-                onRestChange = { viewModel.setActiveExerciseRest(exerciseIndex, it) },
-                onMeasureChange = { viewModel.setActiveExerciseMeasure(exerciseIndex, it) }
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Set table header (No 1RM; optional RPE column)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(str(R.string.set), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
-                Text(str(R.string.previous), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (entry.measure.usesWeight) {
-                    Text(
-                        (if (entry.measure.weightOptional) "+" else "") + viewModel.weightUnit.label.uppercase(Locale.US),
-                        color = TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.width(92.dp),
-                        textAlign = TextAlign.Center
-                    )
+                if (entry.alternatives.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ExerciseOptionBar(entry.options.size, entry.optionIndex, locked = !entry.canSwitchOption, onStep = step)
                 }
-                Text(amountHeader(entry.measure), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp), textAlign = TextAlign.Center)
-                if (viewModel.showRpeColumn) {
-                    Text("RPE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp), textAlign = TextAlign.Center)
-                }
-                Text("✓", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)
-            }
+                Spacer(modifier = Modifier.height(8.dp))
+                ExerciseOptionsRow(
+                    restSeconds = entry.restTimerSeconds,
+                    measure = entry.measure,
+                    onRestChange = { viewModel.setActiveExerciseRest(exerciseIndex, it) },
+                    onMeasureChange = { viewModel.setActiveExerciseMeasure(exerciseIndex, it) }
+                )
+                Spacer(modifier = Modifier.height(6.dp))
 
-            val showPlates = viewModel.showPlateCalculator && exDef?.equipment == EquipmentType.BARBELL &&
-                entry.measure.usesWeight && !entry.measure.weightOptional
-            entry.sets.forEachIndexed { setIdx, setItem ->
-                key(setItem.id) {
-                    SetRowItem(
-                        setItem = setItem,
-                        measure = entry.measure,
-                        canRemoveSet = entry.sets.size > 1,
-                        onSetChange = { transform -> viewModel.updateActiveSet(exerciseIndex, setIdx, transform) },
-                        weightUnit = viewModel.weightUnit,
-                        weightIncrementDeltaKg = viewModel.activeWeightStepDeltaKg,
-                        showRpeColumn = viewModel.showRpeColumn,
-                        onSelectType = { newType -> viewModel.updateSetType(exerciseIndex, setIdx, newType) },
-                        onRemoveSet = { viewModel.removeSetFromActiveExercise(exerciseIndex, setIdx) },
-                        onWeightDelta = { delta -> viewModel.adjustSetWeight(exerciseIndex, setIdx, delta) },
-                        onWeightInput = { inputVal -> viewModel.setSetWeightInCurrentUnit(exerciseIndex, setIdx, inputVal) },
-                        onRepsDelta = { delta -> viewModel.adjustSetReps(exerciseIndex, setIdx, delta) },
-                        onRepsInput = { inputReps -> viewModel.setSetReps(exerciseIndex, setIdx, inputReps) },
-                        onSelectRpe = { newRpe -> viewModel.updateSetRpe(exerciseIndex, setIdx, newRpe) },
-                        onToggleComplete = { viewModel.toggleSetCompleted(exerciseIndex, setIdx) }
-                    )
-                    // Plates per side for the sets still to lift on a barbell.
-                    if (showPlates && !setItem.completed && setItem.weightKg > 0.0) {
-                        val unit = viewModel.weightUnit
-                        val bar = viewModel.activeBarWeight
-                        val plates = viewModel.activePlates
-                        val target = WorkoutMechanics.convertWeightForDisplay(setItem.weightKg, unit)
-                        val load = remember(target, bar, plates) { viewModel.plateLoadFor(setItem.weightKg) }
-                        PlateLoadHint(
-                            target = target,
-                            load = load,
-                            bar = bar,
-                            unit = unit.label,
-                            onUseWeight = { viewModel.setSetWeightInCurrentUnit(exerciseIndex, setIdx, it) },
-                            modifier = Modifier
-                                .padding(start = 48.dp, bottom = 2.dp)
-                                .testTag("plate_hint_${setItem.id}")
+                // Set table header (No 1RM; optional RPE column)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(str(R.string.set), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
+                    Text(str(R.string.previous), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    if (entry.measure.usesWeight) {
+                        Text(
+                            (if (entry.measure.weightOptional) "+" else "") + viewModel.weightUnit.label.uppercase(Locale.US),
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(92.dp),
+                            textAlign = TextAlign.Center
                         )
                     }
+                    Text(amountHeader(entry.measure), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp), textAlign = TextAlign.Center)
+                    if (viewModel.showRpeColumn) {
+                        Text("RPE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp), textAlign = TextAlign.Center)
+                    }
+                    Text("✓", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)
                 }
-            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                val showPlates = viewModel.showPlateCalculator && exDef?.equipment == EquipmentType.BARBELL &&
+                    entry.measure.usesWeight && !entry.measure.weightOptional
+                entry.sets.forEachIndexed { setIdx, setItem ->
+                    key(setItem.id) {
+                        SetRowItem(
+                            setItem = setItem,
+                            measure = entry.measure,
+                            canRemoveSet = entry.sets.size > 1,
+                            onSetChange = { transform -> viewModel.updateActiveSet(exerciseIndex, setIdx, transform) },
+                            weightUnit = viewModel.weightUnit,
+                            weightIncrementDeltaKg = viewModel.activeWeightStepDeltaKg,
+                            showRpeColumn = viewModel.showRpeColumn,
+                            onSelectType = { newType -> viewModel.updateSetType(exerciseIndex, setIdx, newType) },
+                            onRemoveSet = { viewModel.removeSetFromActiveExercise(exerciseIndex, setIdx) },
+                            onWeightDelta = { delta -> viewModel.adjustSetWeight(exerciseIndex, setIdx, delta) },
+                            onWeightInput = { inputVal -> viewModel.setSetWeightInCurrentUnit(exerciseIndex, setIdx, inputVal) },
+                            onRepsDelta = { delta -> viewModel.adjustSetReps(exerciseIndex, setIdx, delta) },
+                            onRepsInput = { inputReps -> viewModel.setSetReps(exerciseIndex, setIdx, inputReps) },
+                            onSelectRpe = { newRpe -> viewModel.updateSetRpe(exerciseIndex, setIdx, newRpe) },
+                            onToggleComplete = { viewModel.toggleSetCompleted(exerciseIndex, setIdx) }
+                        )
+                        // Plates per side for the sets still to lift on a barbell.
+                        if (showPlates && !setItem.completed && setItem.weightKg > 0.0) {
+                            val unit = viewModel.weightUnit
+                            val bar = viewModel.activeBarWeight
+                            val plates = viewModel.activePlates
+                            val target = WorkoutMechanics.convertWeightForDisplay(setItem.weightKg, unit)
+                            val load = remember(target, bar, plates) { viewModel.plateLoadFor(setItem.weightKg) }
+                            PlateLoadHint(
+                                target = target,
+                                load = load,
+                                bar = bar,
+                                unit = unit.label,
+                                onUseWeight = { viewModel.setSetWeightInCurrentUnit(exerciseIndex, setIdx, it) },
+                                modifier = Modifier
+                                    .padding(start = 48.dp, bottom = 2.dp)
+                                    .testTag("plate_hint_${setItem.id}")
+                            )
+                        }
+                    }
+                }
 
-            OutlinedButton(
-                onClick = { viewModel.addSetToActiveExercise(exerciseIndex) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(str(R.string.add_set), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = { viewModel.addSetToActiveExercise(exerciseIndex) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(str(R.string.add_set), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -5054,15 +5103,25 @@ private fun RoutineCard(
                                 contentDescription = rex.shownTitle,
                                 modifier = Modifier.size(32.dp)
                             )
-                            Text(
-                                text = rex.shownTitle,
-                                color = TextPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = rex.shownTitle,
+                                    color = TextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                rex.alternatives.forEach { alternative ->
+                                    Text(
+                                        text = str(R.string.exercise_option_or, alternative.shownTitle),
+                                        color = TextSecondary,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                             Text(
                                 text = run {
                                     val refSet = rex.sets.firstOrNull { it.setType != SetType.WARMUP } ?: rex.sets.firstOrNull()
@@ -5354,12 +5413,16 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                     val exDef = viewModel.findExercise(entry.exerciseId, entry.exerciseTitle)
                     var showActionsMenu by remember(entry.id) { mutableStateOf(false) }
                     var showReplacePicker by remember(entry.id) { mutableStateOf(false) }
+                    var showOptionPicker by remember(entry.id) { mutableStateOf(false) }
+                    val optionIds = remember(entry) { entry.options.map { it.exerciseId }.toSet() }
                     var cardBounds by remember(entry.id) { mutableStateOf(Rect.Zero) }
                     if (showReplacePicker) {
                         ExercisePickerDialog(
                             title = str(R.string.replace, entry.shownTitle),
                             exercises = viewModel.exercises,
                             otherNames = viewModel::otherNameTitles,
+                            similarTo = exDef,
+                            excludedIds = optionIds,
                             onDismiss = { showReplacePicker = false },
                             onSelect = { def ->
                                 viewModel.replaceRoutineDraftExercise(exIdx, def)
@@ -5367,195 +5430,235 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                             }
                         )
                     }
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardDark),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                            .onGloballyPositioned { cardBounds = it.boundsInWindow() }
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            // Long-press the exercise header to reorder; ⋮ replaces or removes it.
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .holdToReorder(
-                                        state = exerciseReorder,
-                                        id = entry.id,
-                                        enabled = viewModel.routineEditorExercises.size > 1,
-                                        items = { viewModel.routineEditorExercises.map { it.id to it.shownTitle } },
-                                        cardBounds = { cardBounds },
-                                        onMove = { from, to -> viewModel.moveRoutineDraftExercise(from, to) }
-                                    )
-                                    .testTag("routine_editor_exercise_header_${entry.id}"),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                DatasetExerciseImage(
-                                    imagePath = exDef?.imagePath ?: "",
-                                    contentDescription = entry.shownTitle,
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clickable(enabled = exDef != null) {
-                                            exDef?.let { viewModel.openExerciseDetailLayer(it.id) }
-                                        }
-                                )
-                                // Tapping the name opens the exercise's details on top of the editor;
-                                // Back returns to the routine being edited.
-                                Text(
-                                    text = entry.shownTitle,
-                                    color = AccentCyan,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable(enabled = exDef != null) {
-                                            exDef?.let { viewModel.openExerciseDetailLayer(it.id) }
-                                        }
-                                        .testTag("routine_editor_exercise_name_${entry.id}")
-                                )
-                                Box {
-                                    SmallActionChip("⋮") { showActionsMenu = true }
-                                    ExerciseActionsMenu(
-                                        expanded = showActionsMenu,
-                                        onDismiss = { showActionsMenu = false },
-                                        onReplace = { showReplacePicker = true },
-                                        onRemove = { viewModel.removeExerciseFromRoutineDraft(exIdx) }
-                                    )
-                                }
+                    if (showOptionPicker) {
+                        ExercisePickerDialog(
+                            title = str(R.string.exercise_option_pick, entry.shownTitle),
+                            exercises = viewModel.exercises,
+                            otherNames = viewModel::otherNameTitles,
+                            similarTo = exDef,
+                            excludedIds = optionIds,
+                            onDismiss = { showOptionPicker = false },
+                            onSelect = { def ->
+                                viewModel.addRoutineDraftOption(exIdx, def)
+                                showOptionPicker = false
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ExerciseOptionsRow(
-                                restSeconds = entry.restTimerSeconds,
-                                measure = entry.measure,
-                                onRestChange = { viewModel.setRoutineDraftExerciseRest(exIdx, it) },
-                                onMeasureChange = { viewModel.setRoutineDraftExerciseMeasure(exIdx, it) }
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            entry.sets.forEachIndexed { setIdx, setItem ->
-                                key(setItem.id) {
-                                    var showRepTypeMenu by remember { mutableStateOf(false) }
-
-                                    Row(
+                        )
+                    }
+                    SwipeBetweenOptions(
+                        count = entry.alternatives.size + 1,
+                        shown = entry.optionIndex,
+                        enabled = true,
+                        onShow = { viewModel.showRoutineDraftOption(exIdx, it) },
+                        modifier = Modifier.animateItem()
+                    ) { step ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = CardDark),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { cardBounds = it.boundsInWindow() }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                // Long-press the exercise header to reorder; ⋮ replaces or removes it.
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .holdToReorder(
+                                            state = exerciseReorder,
+                                            id = entry.id,
+                                            enabled = viewModel.routineEditorExercises.size > 1,
+                                            items = { viewModel.routineEditorExercises.map { it.id to it.shownTitle } },
+                                            cardBounds = { cardBounds },
+                                            onMove = { from, to -> viewModel.moveRoutineDraftExercise(from, to) }
+                                        )
+                                        .testTag("routine_editor_exercise_header_${entry.id}"),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    DatasetExerciseImage(
+                                        imagePath = exDef?.imagePath ?: "",
+                                        contentDescription = entry.shownTitle,
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        // Set Type & Remove Set Dropdown
-                                        SetTypeDropdownCell(
-                                            setItem = setItem,
-                                            canRemoveSet = entry.sets.size > 1,
-                                            onSelectType = { st -> viewModel.updateRoutineDraftSetType(exIdx, setIdx, st) },
-                                            onRemoveSet = { viewModel.removeSetFromRoutineDraftExercise(exIdx, setIdx) }
+                                            .size(44.dp)
+                                            .clickable(enabled = exDef != null) {
+                                                exDef?.let { viewModel.openExerciseDetailLayer(it.id) }
+                                            }
+                                    )
+                                    // Tapping the name opens the exercise's details on top of the editor;
+                                    // Back returns to the routine being edited.
+                                    Text(
+                                        text = entry.shownTitle,
+                                        color = AccentCyan,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable(enabled = exDef != null) {
+                                                exDef?.let { viewModel.openExerciseDetailLayer(it.id) }
+                                            }
+                                            .testTag("routine_editor_exercise_name_${entry.id}")
+                                    )
+                                    Box {
+                                        SmallActionChip("⋮") { showActionsMenu = true }
+                                        ExerciseActionsMenu(
+                                            expanded = showActionsMenu,
+                                            onDismiss = { showActionsMenu = false },
+                                            onReplace = { showReplacePicker = true },
+                                            onRemove = { viewModel.removeExerciseFromRoutineDraft(exIdx) },
+                                            onRemoveOption = if (entry.alternatives.isEmpty()) null else {
+                                                { viewModel.removeShownRoutineDraftOption(exIdx) }
+                                            }
                                         )
+                                    }
+                                }
+                                if (entry.alternatives.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    ExerciseOptionBar(entry.options.size, entry.optionIndex, locked = false, onStep = step)
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                ExerciseOptionsRow(
+                                    restSeconds = entry.restTimerSeconds,
+                                    measure = entry.measure,
+                                    onRestChange = { viewModel.setRoutineDraftExerciseRest(exIdx, it) },
+                                    onMeasureChange = { viewModel.setRoutineDraftExerciseMeasure(exIdx, it) }
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                entry.sets.forEachIndexed { setIdx, setItem ->
+                                    key(setItem.id) {
+                                        var showRepTypeMenu by remember { mutableStateOf(false) }
 
-                                        // Weight numeric input + steppers (hidden for time-only exercises)
-                                        if (!entry.measure.usesWeight) {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        } else Row(
-                                            modifier = Modifier.weight(1f),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.Center
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = "−",
-                                                color = AccentCyan,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier
-                                                    .clickable { viewModel.adjustRoutineDraftWeight(exIdx, setIdx, -viewModel.activeWeightStepDeltaKg) }
-                                                    .padding(horizontal = 4.dp)
+                                            // Set Type & Remove Set Dropdown
+                                            SetTypeDropdownCell(
+                                                setItem = setItem,
+                                                canRemoveSet = entry.sets.size > 1,
+                                                onSelectType = { st -> viewModel.updateRoutineDraftSetType(exIdx, setIdx, st) },
+                                                onRemoveSet = { viewModel.removeSetFromRoutineDraftExercise(exIdx, setIdx) }
                                             )
-                                            NumericSetInputField(
-                                                displayValue = weightFieldText(setItem, entry.measure, viewModel.weightUnit),
-                                                isDecimal = true,
-                                                onValueCommit = { viewModel.setRoutineDraftWeightInCurrentUnit(exIdx, setIdx, it) },
-                                                modifier = Modifier.width(48.dp)
-                                            )
-                                            Text(
-                                                text = viewModel.weightUnit.label,
-                                                color = TextSecondary,
-                                                fontSize = 10.sp,
-                                                modifier = Modifier.padding(start = 2.dp)
-                                            )
-                                            Text(
-                                                text = "+",
-                                                color = AccentCyan,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier
-                                                    .clickable { viewModel.adjustRoutineDraftWeight(exIdx, setIdx, viewModel.activeWeightStepDeltaKg) }
-                                                    .padding(horizontal = 4.dp)
-                                            )
-                                        }
 
-                                        // Reps, duration or distance, depending on how the exercise is tracked
-                                        SetAmountInput(
-                                            setItem = setItem,
-                                            measure = entry.measure,
-                                            onRepsDelta = { viewModel.adjustRoutineDraftReps(exIdx, setIdx, it) },
-                                            onRepsInput = { viewModel.setRoutineDraftReps(exIdx, setIdx, it) },
-                                            onSetChange = { transform -> viewModel.updateRoutineDraftSet(exIdx, setIdx, transform) },
-                                            modifier = Modifier.width(74.dp)
-                                        )
-
-                                        // Rep Type Dropdown (reps-based exercises) or the unit of the value
-                                        if (!entry.measure.usesReps) {
-                                            Text(
-                                                text = if (entry.measure == ExerciseMeasure.DURATION) str(R.string.sec_2) else "m",
-                                                color = TextSecondary,
-                                                fontSize = 10.sp,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.width(64.dp)
-                                            )
-                                        } else Box(modifier = Modifier.width(64.dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(CardElevated)
-                                                    .clickable { showRepTypeMenu = true }
-                                                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                                                contentAlignment = Alignment.Center
+                                            // Weight numeric input + steppers (hidden for time-only exercises)
+                                            if (!entry.measure.usesWeight) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            } else Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center
                                             ) {
                                                 Text(
-                                                    text = "${setItem.repType.code}▾",
+                                                    text = "−",
                                                     color = AccentCyan,
-                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    maxLines = 1
+                                                    modifier = Modifier
+                                                        .clickable { viewModel.adjustRoutineDraftWeight(exIdx, setIdx, -viewModel.activeWeightStepDeltaKg) }
+                                                        .padding(horizontal = 4.dp)
+                                                )
+                                                NumericSetInputField(
+                                                    displayValue = weightFieldText(setItem, entry.measure, viewModel.weightUnit),
+                                                    isDecimal = true,
+                                                    onValueCommit = { viewModel.setRoutineDraftWeightInCurrentUnit(exIdx, setIdx, it) },
+                                                    modifier = Modifier.width(48.dp)
+                                                )
+                                                Text(
+                                                    text = viewModel.weightUnit.label,
+                                                    color = TextSecondary,
+                                                    fontSize = 10.sp,
+                                                    modifier = Modifier.padding(start = 2.dp)
+                                                )
+                                                Text(
+                                                    text = "+",
+                                                    color = AccentCyan,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier
+                                                        .clickable { viewModel.adjustRoutineDraftWeight(exIdx, setIdx, viewModel.activeWeightStepDeltaKg) }
+                                                        .padding(horizontal = 4.dp)
                                                 )
                                             }
-                                            DropdownMenu(
-                                                expanded = showRepTypeMenu,
-                                                onDismissRequest = { showRepTypeMenu = false },
-                                                containerColor = CardElevated
-                                            ) {
-                                                RepType.entries.forEach { rt ->
-                                                    DropdownMenuItem(
-                                                        text = {
-                                                            Text(
-                                                                text = rt.label,
-                                                                color = if (rt == setItem.repType) AccentCyan else TextPrimary
-                                                            )
-                                                        },
-                                                        onClick = {
-                                                            viewModel.updateRoutineDraftRepType(exIdx, setIdx, rt)
-                                                            showRepTypeMenu = false
-                                                        }
+
+                                            // Reps, duration or distance, depending on how the exercise is tracked
+                                            SetAmountInput(
+                                                setItem = setItem,
+                                                measure = entry.measure,
+                                                onRepsDelta = { viewModel.adjustRoutineDraftReps(exIdx, setIdx, it) },
+                                                onRepsInput = { viewModel.setRoutineDraftReps(exIdx, setIdx, it) },
+                                                onSetChange = { transform -> viewModel.updateRoutineDraftSet(exIdx, setIdx, transform) },
+                                                modifier = Modifier.width(74.dp)
+                                            )
+
+                                            // Rep Type Dropdown (reps-based exercises) or the unit of the value
+                                            if (!entry.measure.usesReps) {
+                                                Text(
+                                                    text = if (entry.measure == ExerciseMeasure.DURATION) str(R.string.sec_2) else "m",
+                                                    color = TextSecondary,
+                                                    fontSize = 10.sp,
+                                                    textAlign = TextAlign.Center,
+                                                    modifier = Modifier.width(64.dp)
+                                                )
+                                            } else Box(modifier = Modifier.width(64.dp)) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(CardElevated)
+                                                        .clickable { showRepTypeMenu = true }
+                                                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "${setItem.repType.code}▾",
+                                                        color = AccentCyan,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1
                                                     )
+                                                }
+                                                DropdownMenu(
+                                                    expanded = showRepTypeMenu,
+                                                    onDismissRequest = { showRepTypeMenu = false },
+                                                    containerColor = CardElevated
+                                                ) {
+                                                    RepType.entries.forEach { rt ->
+                                                        DropdownMenuItem(
+                                                            text = {
+                                                                Text(
+                                                                    text = rt.label,
+                                                                    color = if (rt == setItem.repType) AccentCyan else TextPrimary
+                                                                )
+                                                            },
+                                                            onClick = {
+                                                                viewModel.updateRoutineDraftRepType(exIdx, setIdx, rt)
+                                                                showRepTypeMenu = false
+                                                            }
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedButton(
-                                onClick = { viewModel.addSetToRoutineDraftExercise(exIdx) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(str(R.string.add_set), color = TextPrimary, fontSize = 12.sp)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = { viewModel.addSetToRoutineDraftExercise(exIdx) },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(str(R.string.add_set), color = TextPrimary, fontSize = 12.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { showOptionPicker = true },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("routine_editor_add_option_${entry.id}")
+                                    ) {
+                                        Text(str(R.string.exercise_option_add), color = AccentCyan, fontSize = 12.sp, maxLines = 1)
+                                    }
+                                }
                             }
                         }
                     }

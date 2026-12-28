@@ -22,6 +22,7 @@ import com.lifttracker.app.domain.ExerciseMatching
 import com.lifttracker.app.domain.ExerciseMeasure
 import com.lifttracker.app.domain.MuscleGroup
 import com.lifttracker.app.domain.RoutineTemplate
+import com.lifttracker.app.domain.keepingAlternativesOf
 import com.lifttracker.app.export.RoutineCodec
 import com.lifttracker.app.ui.DatasetMediaLoader
 import kotlinx.coroutines.CancellationException
@@ -462,7 +463,12 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
                 if (proposed.exercises.isEmpty()) throw IllegalStateException(str(R.string.the_model_returned_a_routine_without_exercis))
                 optimizeProposal = RoutineProposal(
                     // The routine keeps its place: same id and folder whatever the model wrote.
-                    proposed = proposed.copy(id = routine.id, folderName = routine.folderName),
+                    proposed = proposed.copy(
+                        id = routine.id,
+                        folderName = routine.folderName,
+                        // The AI isn't told about alternatives, so it can't have meant to drop them.
+                        exercises = proposed.exercises.keepingAlternativesOf(routine.exercises),
+                    ),
                     summary = parsed.summary,
                     changes = parsed.changes,
                     newExerciseTitles = resolver.newCustomTitles.values.toList(),
@@ -513,10 +519,12 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val exercises = parsed.exercises.map { ex ->
             if (vm.findExercise(ex.exerciseId, ex.exerciseTitle) == null) ex else ex.copy(measure = vm.measureFor(ex.exerciseId, ex.exerciseTitle))
         }
+        // The coach isn't told about alternatives, so it can't have meant to drop them.
+        val withAlternatives = exercises.keepingAlternativesOf(current?.exercises.orEmpty())
         coachReview = CoachChangeReview(
             change,
             RoutineProposal(
-                proposed = parsed.copy(id = change.routineId, folderName = current?.folderName.orEmpty(), exercises = exercises),
+                proposed = parsed.copy(id = change.routineId, folderName = current?.folderName.orEmpty(), exercises = withAlternatives),
                 summary = change.summary,
                 changes = change.changes,
                 newExerciseTitles = resolver.newCustomTitles.values.toList(),

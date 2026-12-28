@@ -77,6 +77,10 @@ data class AiChatMessage(
     val error: String? = null,
     /** "Provider · model" that wrote an assistant message. */
     val model: String? = null,
+    /** What an assistant message added to the coach's note. */
+    val savedNotes: List<SavedNote> = emptyList(),
+    /** Routine changes an assistant message proposed, with what the athlete decided. */
+    val routineChanges: List<RoutineChange> = emptyList(),
 ) {
     val isUser: Boolean get() = role == ChatTurn.USER
 }
@@ -176,7 +180,15 @@ object AiJson {
                                     .put("text", m.text)
                                     .put("created", m.createdEpochMs)
                                     .putOpt("error", m.error)
-                                    .putOpt("model", m.model),
+                                    .putOpt("model", m.model)
+                                    .apply {
+                                        if (m.savedNotes.isNotEmpty()) put("savedNotes", JSONArray().apply {
+                                            m.savedNotes.forEach { put(JSONObject().put("id", it.id).put("text", it.text)) }
+                                        })
+                                        if (m.routineChanges.isNotEmpty()) put("routineChanges", JSONArray().apply {
+                                            m.routineChanges.forEach { put(encodeRoutineChange(it)) }
+                                        })
+                                    },
                             )
                         }
                     }),
@@ -209,9 +221,54 @@ object AiJson {
                     createdEpochMs = m.optLong("created"),
                     error = m.stringOrNull("error"),
                     model = m.stringOrNull("model"),
+                    savedNotes = objects(m.optJSONArray("savedNotes")).map { SavedNote(it.optString("id"), it.optString("text")) },
+                    routineChanges = objects(m.optJSONArray("routineChanges")).mapNotNull(::decodeRoutineChange),
                 )
             },
         )
+    }
+
+    private fun encodeRoutineChange(c: RoutineChange) = JSONObject()
+        .put("id", c.id)
+        .put("routineId", c.routineId)
+        .put("routineTitle", c.routineTitle)
+        .put("summary", c.summary)
+        .put("changes", JSONArray(c.changes))
+        .put("routine", c.routineJson)
+        .put("status", c.status.name)
+
+    private fun decodeRoutineChange(o: JSONObject): RoutineChange? {
+        // An unknown status must not become something the athlete could still accept.
+        val status = RoutineChangeStatus.entries.find { it.name == o.optString("status") } ?: return null
+        val changes = o.optJSONArray("changes") ?: JSONArray()
+        return RoutineChange(
+            id = o.optString("id"),
+            routineId = o.optString("routineId"),
+            routineTitle = o.optString("routineTitle"),
+            summary = o.optString("summary"),
+            changes = (0 until changes.length()).map { changes.optString(it) },
+            routineJson = o.optString("routine"),
+            status = status,
+        )
+    }
+
+    fun encodeNotes(notes: List<CoachNote>): String = JSONArray().apply {
+        notes.forEach { n ->
+            put(
+                JSONObject()
+                    .put("id", n.id)
+                    .put("text", n.text)
+                    .put("created", n.createdEpochMs)
+                    .put("updated", n.updatedEpochMs)
+                    .put("byCoach", n.byCoach),
+            )
+        }
+    }.toString()
+
+    fun decodeNotes(json: String?): List<CoachNote> = objects(json).mapNotNull { o ->
+        val id = o.optString("id").ifBlank { return@mapNotNull null }
+        val text = o.optString("text").ifBlank { return@mapNotNull null }
+        CoachNote(id, text, o.optLong("created"), o.optLong("updated", o.optLong("created")), o.optBoolean("byCoach"))
     }
 
     fun encodeAnalyses(analyses: Collection<AiAnalysis>): String = JSONArray().apply {
@@ -243,9 +300,11 @@ object AiJson {
 
     private fun objects(json: String?): List<JSONObject> {
         if (json.isNullOrBlank()) return emptyList()
-        val arr = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        return objects(runCatching { JSONArray(json) }.getOrNull())
     }
+
+    private fun objects(arr: JSONArray?): List<JSONObject> =
+        if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
 }
 
 /**
@@ -270,11 +329,15 @@ class AiStore(context: Context) {
     fun loadChats(): List<AiChat> = AiJson.decodeChats(prefs.getString("chats", null))
     fun saveChats(chats: List<AiChat>) = prefs.edit().putString("chats", AiJson.encodeChats(chats)).apply()
 
+    fun loadNotes(): List<CoachNote> = AiJson.decodeNotes(prefs.getString(NOTES_KEY, null))
+    fun saveNotes(notes: List<CoachNote>) = prefs.edit().putString(NOTES_KEY, AiJson.encodeNotes(notes)).apply()
+
     fun loadAnalyses(): List<AiAnalysis> = AiJson.decodeAnalyses(prefs.getString("analyses", null))
     fun saveAnalyses(analyses: Collection<AiAnalysis>) =
         prefs.edit().putString("analyses", AiJson.encodeAnalyses(analyses)).apply()
 
     companion object {
         const val PREFS_NAME = "lifttracker_ai"
+        const val NOTES_KEY = "coach_notes"
     }
 }

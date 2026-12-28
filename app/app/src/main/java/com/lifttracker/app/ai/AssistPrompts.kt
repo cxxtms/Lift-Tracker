@@ -204,13 +204,14 @@ object AssistPrompts {
         .put("notes", routine.notes)
         .put("exercises", JSONArray().apply {
             routine.exercises.forEach { ex ->
+                // Routines may have targets only; the AI still has to see their sets.
                 put(
                     JSONObject()
                         .put("title", ex.exerciseTitle)
                         .put("measure", ex.measure.code)
                         .put("restSeconds", ex.restSeconds)
                         .put("sets", JSONArray().apply {
-                            ex.sets.forEach { s ->
+                            ex.plannedSets.forEach { s ->
                                 put(
                                     JSONObject().apply {
                                         put("type", s.setType.name.lowercase(Locale.US))
@@ -226,7 +227,7 @@ object AssistPrompts {
             }
         })
 
-    private fun routineShape(unit: WeightUnit, withFolder: Boolean): String = buildString {
+    internal fun routineShape(unit: WeightUnit, withFolder: Boolean): String = buildString {
         appendLine("{")
         appendLine("  \"title\": \"routine name\",")
         if (withFolder) appendLine("  \"folder\": \"name of the program, the same for all its routines\",")
@@ -240,7 +241,7 @@ object AssistPrompts {
         append("}")
     }
 
-    private fun routineRules(unit: WeightUnit): String =
+    internal fun routineRules(unit: WeightUnit): String =
         "Rules: list every set separately. Loads go in \"${weightKey(unit)}\" (${unit.label}); use 0 when I should pick " +
             "the load myself or the exercise needs none. Sets of duration exercises use \"durationSeconds\" instead " +
             "of reps; weight_distance sets use \"distanceMeters\". Take exercise names letter for letter from the " +
@@ -263,6 +264,7 @@ object AssistPrompts {
         weekly: String,
         otherRoutines: String,
         library: String,
+        coachNotes: String = "",
     ): String = buildString {
         appendLine("Improve this routine of mine. Keep what works and change only what has a reason.")
         if (goal.isNotBlank()) appendLine("What I want from it: ${goal.trim()}")
@@ -272,6 +274,10 @@ object AssistPrompts {
         )
         appendLine()
         appendLine(profile)
+        if (coachNotes.isNotBlank()) {
+            appendLine()
+            appendLine(coachNotes)
+        }
         appendLine()
         appendLine("# The routine")
         appendLine(routineJson(routine, unit).toString(2))
@@ -306,6 +312,7 @@ object AssistPrompts {
         profile: String,
         training: String,
         library: String,
+        coachNotes: String = "",
     ): String = buildString {
         appendLine("Set up a training program for me as a set of routines (one routine per training day).")
         appendLine()
@@ -321,6 +328,10 @@ object AssistPrompts {
         appendLine("- Equipment: ${answers.equipment.joinToString(", ").ifBlank { "Full gym" }}")
         if (answers.notes.isNotBlank()) appendLine("- Also: ${answers.notes.trim()}")
         appendLine(profile)
+        if (coachNotes.isNotBlank()) {
+            appendLine()
+            appendLine(coachNotes)
+        }
         if (answers.useHistory) {
             appendLine()
             appendLine(training)

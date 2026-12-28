@@ -16,6 +16,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.lifttracker.app.ai.AiChat
+import com.lifttracker.app.ai.AiChatMessage
+import com.lifttracker.app.ai.ChatTurn
+import com.lifttracker.app.ai.ProviderDraft
+import com.lifttracker.app.ai.RoutineChange
+import com.lifttracker.app.ai.SavedNote
+import com.lifttracker.app.export.RoutineCodec
 import com.lifttracker.app.ui.LiftTrackerRoot
 import com.lifttracker.app.viewmodel.LiftTrackerViewModel
 import com.lifttracker.app.viewmodel.MainTab
@@ -79,6 +86,12 @@ class ChineseInterfaceTest {
         File(outDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    private fun proposedChange(vm: LiftTrackerViewModel): RoutineChange {
+        val routine = vm.routines.first()
+        val lighter = routine.copy(exercises = routine.exercises.dropLast(1).map { ex -> ex.copy(sets = ex.sets.dropLast(1)) })
+        return RoutineChange("c1", routine.id, routine.title, "少一点训练量。", listOf("每个动作少一组"), RoutineCodec.routineToJson(lighter).toString())
+    }
+
     @Test
     fun everyScreenIsInChinese() {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -110,6 +123,17 @@ class ChineseInterfaceTest {
         }
         rule.runOnIdle { vm.closeProfileLayer(); vm.selectedTab = MainTab.COACH }
         look("09_coach")
+        rule.runOnIdle { vm.ai.addNote("左肩做过头推举时会疼", byCoach = true); vm.ai.isNotesOpen = true }
+        look("09_coach_note", scrolls = 0)
+        rule.runOnIdle { vm.ai.isNotesOpen = false; val change = proposedChange(vm); vm.ai.chats.add(AiChat("chat1", "t", 1L, 1L, messages = listOf(AiChatMessage("m1", ChatTurn.ASSISTANT, "我记下了你的左肩问题，并建议减少一点训练量。", 1L, savedNotes = vm.ai.notes.map { SavedNote(it.id, it.text) }, routineChanges = listOf(change))))); vm.assist.openCoachChange(change) }
+        look("09_coach_change")
+        rule.runOnIdle {
+            vm.assist.closeCoachChange()
+            vm.ai.saveProvider(ProviderDraft(name = "DeepSeek", baseUrl = "http://127.0.0.1:9/v1", model = "deepseek-chat"))
+        }
+        look("09_coach_new_chat", scrolls = 0)
+        rule.runOnIdle { vm.ai.openChat("chat1") }
+        look("09_coach_chat", scrolls = 0)
         rule.runOnIdle { vm.openSettingsLayer() }
         look("10_settings", scrolls = 3)
         SettingsSection.entries.forEach { section ->

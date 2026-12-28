@@ -354,7 +354,7 @@
     <string name="save_everything_to_a_file_or_a_webdav_folder">Save everything to a file or a WebDAV folder, by hand or on a schedule, and bring it back on this or another phone.</string>
     <string name="local_file_backup_restore">Local File Backup &amp; Restore</string>
     <string name="units_rest_timer_theme_and_notification_choi">Units, rest timer, theme and notification choices, your AI providers and picture model with their keys, and the exercises you created (with pictures). Always password-protected.</string>
-    <string name="logged_workouts_routines_your_exercises_with">%1$s logged workouts, %2$s routines, your exercises with their pictures, body measurements, AI chats and analyses. Password optional.</string>
+    <string name="logged_workouts_routines_your_exercises_with">%1$s logged workouts, %2$s routines, your exercises with their pictures, body measurements, AI chats and analyses, and the coach\'s note. Password optional.</string>
     <string name="restore_from_a_backup">Restore from a backup</string>
     <string name="settings_or_data_the_file_says_which_youll_s">Settings or data — the file says which. You\'ll see what\'s in it before anything is replaced.</string>
     <string name="restore">Restore</string>
@@ -724,7 +724,7 @@
     <string name="no_provider_yet_add_one_with_your_own_api_ke">No provider yet. Add one with your own API key, or point the app at a model running on your network (Ollama, LM Studio).</string>
     <string name="add_provider">+ Add provider</string>
     <string name="privacy">Privacy</string>
-    <string name="nothing_is_sent_until_you_ask_for_an_analysi">Nothing is sent until you ask for an analysis, send a chat message, or use an AI helper (exercise details and pictures, routine optimizing and set-up). The request then goes straight from this phone to the provider you chose and includes the workout data in the prompt (sets, loads, notes, body weight). API keys are encrypted with the Android Keystore and stay on this device. Anything sent to an http:// address is not encrypted in transit.</string>
+    <string name="nothing_is_sent_until_you_ask_for_an_analysi">Nothing is sent until you ask for an analysis, send a chat message, or use an AI helper (exercise details and pictures, routine optimizing and set-up). The request then goes straight from this phone to the provider you chose and includes the workout data in the prompt (sets, loads, notes, body weight, the coach\'s note). API keys are encrypted with the Android Keystore and stay on this device. Anything sent to an http:// address is not encrypted in transit.</string>
     <string name="chats_and_workout_analyses_are_saved_on_this">%1$s chats and %2$s workout analyses are saved on this phone.</string>
     <string name="in_use">IN USE</string>
     <string name="no_model_chosen">No model chosen</string>
@@ -749,7 +749,7 @@
     <string name="text_new_2">+ New</string>
     <string name="add_an_ai_provider_with_your_own_api_key_cla">Add an AI provider with your own API key (Claude, an OpenAI-compatible service, Gemini) or a local model. The coach can then read your training log and answer questions about it.</string>
     <string name="ask_about_your_training">Ask about your training</string>
-    <string name="choose_below_what_the_coach_can_see_your_who">Choose below what the coach can see: your whole training log, or specific routines, exercises and workouts to focus on.</string>
+    <string name="choose_below_what_the_coach_can_see_your_who">Choose below what the coach can see: your whole training log, or specific routines, exercises and workouts to focus on. It always reads the coach\'s note.</string>
     <string name="thinking">Thinking…</string>
     <string name="context">Context</string>
     <string name="training_log">✓ Training log</string>
@@ -1346,4 +1346,34 @@
     <string name="auto_backup_frequency_off">Off</string>
     <string name="auto_backup_frequency_every_day">Every day</string>
     <string name="auto_backup_frequency_every_week">Every week</string>
+
+    <!-- Coach's note and routine changes from the coach chat -->
+    <string name="coachs_note">Coach\'s note</string>
+    <string name="coachs_note_count">Coach\'s note (%1$s)</string>
+    <string name="coach_note_empty">Nothing noted yet. Write down injuries, goals or preferences, or ask the coach to note them. The AI reads this whenever it advises you or adjusts a routine.</string>
+    <string name="coach_note_explained">Injuries, goals, equipment, likes and dislikes: whatever should count every time. The AI reads this in the coach chat, when it optimizes or sets up routines, and when it analyzes a workout. The coach can add entries from the chat; only you can edit or delete them.</string>
+    <string name="coach_note_example">e.g. Left shoulder hurts on overhead press</string>
+    <string name="add_to_note">Add to note</string>
+    <string name="coach_note_nothing_yet">Nothing noted yet.</string>
+    <string name="note_by_the_coach">Coach · %1$s</string>
+    <string name="note_by_you">You · %1$s</string>
+    <string name="delete_note">Delete this entry?</string>
+    <string name="delete_note_message">\"%1$s\" will be removed from the coach\'s note.</string>
+    <string name="added_to_the_coachs_note">Added to the coach\'s note</string>
+    <string name="undo_note">Undo</string>
+    <string name="suggested_change_to">Suggested change: %1$s</string>
+    <string name="nothing_changes_until_you_accept">Nothing changes until you accept.</string>
+    <string name="review_change">Review change</string>
+    <string name="decline">Decline</string>
+    <string name="change_accepted">✓ Accepted, your routine was updated</string>
+    <string name="change_saved_as_new">✓ Saved as a new routine</string>
+    <string name="change_superseded">Replaced by a newer suggestion</string>
+    <string name="change_declined">Declined, nothing was changed</string>
+    <string name="review_the_coachs_change">Review the coach\'s change</string>
+    <string name="coach_change_routine_gone">This routine is no longer in your list. You can save the suggestion as a new one.</string>
+    <string name="save_as_a_new_routine">Save as a new routine</string>
+    <string name="routine_coach_copy">%1$s (coach)</string>
+    <string name="coach_block_unreadable">The coach tried to add a note or change a routine, but that part of the reply couldn\'t be read, so it wasn\'t carried out. Ask again.</string>
+    <string name="coach_note_empty_for_request">The coach\'s note is empty. What you write there is read with every request.</string>
+    <string name="coach_note_read_for_request">The coach\'s note is read too (entries: %1$s).</string>
 </resources>

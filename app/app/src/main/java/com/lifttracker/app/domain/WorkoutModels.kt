@@ -474,7 +474,13 @@ data class RoutineTemplateExercise(
     val repType: RepType = RepType.REPS,
     val sets: List<WorkoutSetEntry> = emptyList(),
     val measure: ExerciseMeasure = ExerciseMeasure.WEIGHT_REPS
-)
+) {
+    /** [sets], or the sets its targets stand for when none are listed. */
+    val plannedSets: List<WorkoutSetEntry>
+        get() = sets.ifEmpty {
+            (1..targetSets).map { WorkoutSetEntry("target_$it", it, weightKg = targetWeightKg, reps = targetReps, repType = repType) }
+        }
+}
 
 data class RoutineTemplate(
     val id: String,

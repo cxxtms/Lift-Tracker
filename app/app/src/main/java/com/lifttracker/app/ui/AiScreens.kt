@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -75,10 +77,15 @@ import androidx.compose.ui.unit.sp
 import com.lifttracker.app.ai.AiChatMessage
 import com.lifttracker.app.ai.AiContextItem
 import com.lifttracker.app.ai.AiProvider
+import com.lifttracker.app.ai.CoachBlocks
+import com.lifttracker.app.ai.CoachNote
 import com.lifttracker.app.ai.CoachPrompts
 import com.lifttracker.app.ai.PROVIDER_PRESETS
 import com.lifttracker.app.ai.Protocol
 import com.lifttracker.app.ai.ProviderDraft
+import com.lifttracker.app.ai.RoutineChange
+import com.lifttracker.app.ai.RoutineChangeStatus
+import com.lifttracker.app.ai.SavedNote
 import com.lifttracker.app.ai.shownName
 import com.lifttracker.app.ai.Thinking
 import com.lifttracker.app.domain.WorkoutSession
@@ -793,6 +800,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                             color = Muted,
                             fontSize = 13.sp,
                         )
+                        CoachNoteCard(ai.notes) { ai.isNotesOpen = true }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -806,8 +814,9 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
             }
             items(messages, key = { it.id }) { m ->
                 ChatBubble(
+                    viewModel = viewModel,
                     message = m,
-                    onRetry = if (m.id == messages.last().id && m.error != null && !ai.isChatStreaming) {
+                    onRetry = if (m.id == messages.last().id && ai.canRetry(m) && !ai.isChatStreaming) {
                         { ai.retryLastReply() }
                     } else {
                         null
@@ -817,10 +826,12 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
             if (streaming) {
                 item(key = "streaming") {
                     AssistantBubble {
-                        if (ai.chatStreamingText.isEmpty()) {
+                        val raw = ai.chatStreamingText
+                        val shown = remember(raw) { CoachBlocks.visibleText(raw, streaming = true) }
+                        if (shown.isNotBlank()) MarkdownText(shown)
+                        // Also while a note or routine change is being written, which isn't shown.
+                        if (shown.isBlank() || CoachBlocks.hasBlock(raw)) {
                             Text(str(R.string.thinking), color = Muted, fontSize = 14.sp)
-                        } else {
-                            MarkdownText(ai.chatStreamingText)
                         }
                     }
                 }
@@ -839,6 +850,11 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                         label = if (ai.includeTrainingInChat) str(R.string.training_log) else str(R.string.training_log_2),
                         selected = ai.includeTrainingInChat,
                     ) { ai.setIncludeTrainingInChat(!ai.includeTrainingInChat) }
+                    Chip(
+                        label = if (ai.notes.isEmpty()) str(R.string.coachs_note) else str(R.string.coachs_note_count, ai.notes.size),
+                        selected = ai.notes.isNotEmpty(),
+                        modifier = Modifier.testTag("coach_note_chip"),
+                    ) { ai.isNotesOpen = true }
                     ai.chatContext.forEach { item ->
                         Chip(label = "${item.kindLabel}: ${item.shownTitle.take(28)}  ✕", selected = true) {
                             ai.toggleContextItem(item)
@@ -1018,6 +1034,131 @@ internal fun AiChatHistoryLayerScreen(viewModel: LiftTrackerViewModel) {
 }
 
 // ============================================================================
+// Coach → coach's note (card in an empty chat, and full-screen layer)
+// ============================================================================
+
+@Composable
+private fun CoachNoteCard(notes: List<CoachNote>, onOpen: () -> Unit) {
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().testTag("coach_note_card"),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = CardBg),
+        border = BorderStroke(1.dp, Outline),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                text = if (notes.isEmpty()) str(R.string.coachs_note) else str(R.string.coachs_note_count, notes.size),
+                color = OnSurface,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+            )
+            if (notes.isEmpty()) Text(str(R.string.coach_note_empty), color = Muted, fontSize = 12.sp)
+            notes.take(3).forEach { Text("• ${it.text}", color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+@Composable
+internal fun CoachNotesLayerScreen(viewModel: LiftTrackerViewModel) {
+    val ai = viewModel.ai
+    var input by rememberSaveable { mutableStateOf("") }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editText by rememberSaveable { mutableStateOf("") }
+    val close = { ai.isNotesOpen = false }
+    BackHandler(enabled = true) { if (editingId != null) editingId = null else close() }
+
+    Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding(),
+        ) {
+            CoachLayerHeader(str(R.string.coachs_note), close)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item(key = "add") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(str(R.string.coach_note_explained), color = Muted, fontSize = 12.sp)
+                        VoiceTextField(
+                            value = input,
+                            onValueChange = { input = it.take(CoachBlocks.MAX_NOTE_LENGTH) },
+                            voiceTag = "coach_note_mic",
+                            placeholder = { Text(str(R.string.coach_note_example)) },
+                            maxLines = 5,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth().testTag("coach_note_input"),
+                        )
+                        Button(
+                            enabled = input.isNotBlank(),
+                            onClick = {
+                                ai.addNote(input)
+                                input = ""
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("coach_note_add"),
+                        ) { Text(str(R.string.add_to_note), fontWeight = FontWeight.Bold) }
+                    }
+                }
+                if (ai.notes.isEmpty()) {
+                    item(key = "empty") { Text(str(R.string.coach_note_nothing_yet), color = Muted, fontSize = 13.sp) }
+                }
+                items(ai.notes, key = { it.id }) { note ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("coach_note"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardBg),
+                        border = BorderStroke(1.dp, Outline),
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (editingId == note.id) {
+                                OutlinedTextField(
+                                    value = editText,
+                                    onValueChange = { editText = it.take(CoachBlocks.MAX_NOTE_LENGTH) },
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                    modifier = Modifier.fillMaxWidth().testTag("coach_note_edit"),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Chip(str(R.string.save_2), selected = true, enabled = editText.isNotBlank()) {
+                                        ai.updateNote(note.id, editText)
+                                        editingId = null
+                                    }
+                                    Chip(str(R.string.cancel)) { editingId = null }
+                                }
+                            } else {
+                                Text(note.text, color = OnSurface, fontSize = 14.sp, lineHeight = 20.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = str(if (note.byCoach) R.string.note_by_the_coach else R.string.note_by_you, chatDate(note.updatedEpochMs)),
+                                        color = if (note.byCoach) Accent else Muted,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Chip(str(R.string.edit_2)) {
+                                        editText = note.text
+                                        editingId = note.id
+                                    }
+                                    Chip(str(R.string.delete)) {
+                                        viewModel.requestConfirmation(
+                                            title = str(R.string.delete_note),
+                                            message = str(R.string.delete_note_message, note.text),
+                                            confirmLabel = str(R.string.delete),
+                                        ) { ai.deleteNote(note.id) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
 // Coach → add context (full-screen layer)
 // ============================================================================
 
@@ -1147,8 +1288,89 @@ private fun AssistantBubble(content: @Composable () -> Unit) {
     }
 }
 
+/** What a reply added to the coach's note, each entry with a way to take it back out. */
 @Composable
-private fun ChatBubble(message: AiChatMessage, onRetry: (() -> Unit)?) {
+private fun SavedNotes(viewModel: LiftTrackerViewModel, saved: List<SavedNote>) {
+    val ai = viewModel.ai
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CardHigh, RoundedCornerShape(10.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = str(R.string.added_to_the_coachs_note),
+            color = Accent,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.clickable { ai.isNotesOpen = true },
+        )
+        saved.forEach { note ->
+            val kept = ai.notes.any { it.id == note.id }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = note.text,
+                    color = if (kept) OnSurface else Muted,
+                    fontSize = 13.sp,
+                    textDecoration = if (kept) null else TextDecoration.LineThrough,
+                    modifier = Modifier.weight(1f),
+                )
+                if (kept) Chip(str(R.string.undo_note), modifier = Modifier.testTag("undo_note")) { ai.deleteNote(note.id) }
+                else Text(str(R.string.removed), color = Muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+/** A routine change the coach proposed. It can only be accepted on the review page, which shows what changes. */
+@Composable
+private fun RoutineChangeCard(viewModel: LiftTrackerViewModel, change: RoutineChange) {
+    val pending = change.status == RoutineChangeStatus.PENDING
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CardHigh, RoundedCornerShape(10.dp))
+            .padding(10.dp)
+            .testTag("routine_change"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = str(R.string.suggested_change_to, change.routineTitle),
+            color = if (pending) Accent else Muted,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        if (change.summary.isNotBlank()) Text(change.summary, color = OnSurface, fontSize = 13.sp)
+        if (pending) {
+            Text(str(R.string.nothing_changes_until_you_accept), color = Muted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.assist.openCoachChange(change) },
+                    modifier = Modifier.weight(1f).testTag("routine_change_review"),
+                ) { Text(str(R.string.review_change), fontWeight = FontWeight.Bold, maxLines = 1) }
+                OutlinedButton(onClick = { viewModel.assist.declineCoachChange(change) }) {
+                    Text(str(R.string.decline), color = ErrorRed, maxLines = 1)
+                }
+            }
+        } else {
+            Text(
+                text = when (change.status) {
+                    RoutineChangeStatus.ACCEPTED -> str(R.string.change_accepted)
+                    RoutineChangeStatus.COPIED -> str(R.string.change_saved_as_new)
+                    RoutineChangeStatus.SUPERSEDED -> str(R.string.change_superseded)
+                    else -> str(R.string.change_declined)
+                },
+                color = Muted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatBubble(viewModel: LiftTrackerViewModel, message: AiChatMessage, onRetry: (() -> Unit)?) {
     if (message.isUser) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Surface(
@@ -1174,6 +1396,8 @@ private fun ChatBubble(message: AiChatMessage, onRetry: (() -> Unit)?) {
         if (message.text.isNotBlank()) {
             SelectionContainer { MarkdownText(message.text) }
         }
+        if (message.savedNotes.isNotEmpty()) SavedNotes(viewModel, message.savedNotes)
+        message.routineChanges.forEach { RoutineChangeCard(viewModel, it) }
         message.error?.let { Text(it, color = ErrorRed, fontSize = 12.sp) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             message.model?.let {

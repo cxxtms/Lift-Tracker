@@ -199,6 +199,7 @@ class LiftTrackerViewModel : ViewModel() {
                 override val bodyFatPercent get() = latestBodyFatPercent
                 override fun muscleOf(exerciseId: String, title: String) = findExercise(exerciseId, title)?.primaryMuscle
                 override fun exerciseOf(exerciseId: String, title: String) = findExercise(exerciseId, title)
+                override val exerciseLibrary get() = exercises.toList()
             }
         )
     }
@@ -3727,6 +3728,7 @@ class LiftTrackerViewModel : ViewModel() {
         val ctx = appContext ?: return
         val sp = prefs ?: return
         loadSettingsFromPrefs(sp)
+        assist.closeCoachChange()
         runCatching { ai.attach(AiStore(ctx)) }
         val storage = workoutStorage
         if (storage != null) {

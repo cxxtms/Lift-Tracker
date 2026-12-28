@@ -4,6 +4,7 @@ import com.lifttracker.app.l10n.shownSetupAnswer
 import com.lifttracker.app.l10n.shownSource
 import com.lifttracker.app.l10n.shownName
 import com.lifttracker.app.l10n.shownTitle
+import com.lifttracker.app.ai.RoutineChangeStatus
 import com.lifttracker.app.viewmodel.ExerciseTask
 import com.lifttracker.app.R
 import com.lifttracker.app.l10n.str
@@ -76,6 +77,7 @@ import com.lifttracker.app.domain.WeightUnit
 import com.lifttracker.app.domain.WorkoutMechanics
 import com.lifttracker.app.domain.WorkoutSetEntry
 import com.lifttracker.app.viewmodel.LiftTrackerViewModel
+import com.lifttracker.app.viewmodel.RoutineProposal
 import com.lifttracker.app.viewmodel.SettingsSection
 
 // ============================================================================
@@ -165,6 +167,19 @@ private fun BusyRow(text: String, onStop: () -> Unit) {
     }
 }
 
+/** Says that the coach's note is read for this request, and opens it. */
+@Composable
+private fun CoachNoteLink(viewModel: LiftTrackerViewModel) {
+    val ai = viewModel.ai
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            if (ai.notes.isEmpty()) str(R.string.coach_note_empty_for_request) else str(R.string.coach_note_read_for_request, ai.notes.size),
+            color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f),
+        )
+        Chip(str(R.string.coachs_note)) { ai.isNotesOpen = true }
+    }
+}
+
 /** Closes every AI assist layer and opens Settings → AI Coach. */
 private fun openAiSettings(viewModel: LiftTrackerViewModel) {
     viewModel.assist.closeExerciseEditor()
@@ -190,7 +205,7 @@ private fun setLine(set: WorkoutSetEntry, measure: ExerciseMeasure, unit: Weight
 /** "W 40 kg × 10 · 3× 60 kg × 8": the sets of a routine exercise, equal neighbours folded together. */
 private fun setsLine(ex: RoutineTemplateExercise, unit: WeightUnit): String {
     val groups = mutableListOf<Pair<String, Int>>()
-    ex.sets.forEach { s ->
+    ex.plannedSets.forEach { s ->
         val tag = if (s.setType == SetType.NORMAL) "" else "${s.setType.code} "
         val text = tag + setLine(s, ex.measure, unit)
         val last = groups.lastOrNull()
@@ -236,9 +251,7 @@ private fun ProposedExerciseRow(
                 if (def == null) Badge(str(R.string.not_in_library), Color(0xFFF2994A))
             }
             Text(setsLine(ex, viewModel.weightUnit), color = Muted, fontSize = 12.sp)
-            if (before != null) {
-                Text(str(R.string.was, before), color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, textDecoration = TextDecoration.LineThrough)
-            }
+            if (before != null) WasText(before)
         }
     }
 }
@@ -616,13 +629,136 @@ private val OPTIMIZE_GOALS: List<String> get() = listOf(
     str(R.string.update_the_loads_from_my_last_sessions),
 )
 
+/** Each exercise with the one it corresponds to in [before]: the first bench press with the first one, the second with the second. */
+internal fun matchExercises(
+    before: List<RoutineTemplateExercise>,
+    after: List<RoutineTemplateExercise>,
+): List<Pair<RoutineTemplateExercise, RoutineTemplateExercise?>> {
+    val left = before.groupBy { it.exerciseId }.mapValues { it.value.toMutableList() }
+    return after.map { it to left[it.exerciseId]?.removeFirstOrNull() }
+}
+
+/** What the AI suggests and the proposed routine, compared with [routine] as it is now (null: it no longer exists). */
+private fun LazyListScope.proposalItems(viewModel: LiftTrackerViewModel, routine: RoutineTemplate?, proposal: RoutineProposal) {
+    val unit = viewModel.weightUnit
+    val before = routine?.exercises.orEmpty()
+    val proposed = proposal.proposed
+    val matched = matchExercises(before, proposed.exercises)
+    val removed = before.filter { old -> matched.none { it.second === old } }
+    val unchanged = routine != null && removed.isEmpty() && routine.title == proposed.title && routine.notes == proposed.notes &&
+        proposed.exercises.map { it.exerciseId to setsLine(it, unit) } == before.map { it.exerciseId to setsLine(it, unit) }
+
+    item(key = "summary") {
+        AssistCard(highlighted = true) {
+            CardTitle(str(R.string.what_the_ai_suggests), sparkle = true)
+            if (proposal.summary.isNotBlank()) MarkdownText(proposal.summary)
+            if (unchanged) Text(str(R.string.the_exercises_and_sets_are_the_same_as_in_yo), color = Muted, fontSize = 12.sp)
+            proposal.changes.forEach { change ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("•", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(change, color = OnSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+    item(key = "proposed") {
+        AssistCard {
+            CardTitle(str(R.string.proposed_routine))
+            Text(proposed.title, color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (routine != null && routine.title != proposed.title) WasText(routine.title)
+            if (proposed.notes.isNotBlank()) Text(proposed.notes, color = Muted, fontSize = 12.sp)
+            if (routine != null && routine.notes.isNotBlank() && routine.notes != proposed.notes) WasText(routine.notes)
+            HorizontalDivider(color = CardHigh)
+            matched.forEach { (ex, was) ->
+                val line = setsLine(ex, unit)
+                val wasLine = was?.let { setsLine(it, unit) }
+                ProposedExerciseRow(
+                    viewModel = viewModel,
+                    ex = ex,
+                    badge = when {
+                        routine == null -> null
+                        was == null -> str(R.string.text_new)
+                        wasLine != line -> str(R.string.changed)
+                        else -> null
+                    },
+                    isNew = was == null,
+                    before = wasLine?.takeIf { it != line },
+                )
+            }
+            if (removed.isNotEmpty()) {
+                HorizontalDivider(color = CardHigh)
+                FieldLabel(str(R.string.removed))
+                removed.forEach { ex ->
+                    Text("${ex.shownTitle} — ${setsLine(ex, unit)}", color = Muted, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
+                }
+            }
+            NewExercisesNote(proposal.newExerciseTitles)
+        }
+    }
+}
+
+@Composable
+private fun WasText(before: String) {
+    Text(str(R.string.was, before), color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, textDecoration = TextDecoration.LineThrough)
+}
+
+// ============================================================================
+// Coach chat → review a proposed routine change (accept, save as copy, or decline)
+// ============================================================================
+
+@Composable
+internal fun CoachChangeReviewLayerScreen(viewModel: LiftTrackerViewModel) {
+    val assist = viewModel.assist
+    val review = assist.coachReview ?: return
+    val routine = viewModel.routines.find { it.id == review.change.routineId }
+
+    BackHandler(enabled = true) { assist.closeCoachChange() }
+
+    AssistLayer(
+        title = str(R.string.review_the_coachs_change),
+        subtitle = review.change.routineTitle,
+        onBack = { assist.closeCoachChange() },
+    ) {
+        proposalItems(viewModel, routine, review.proposal)
+        if (viewModel.ai.routineChange(review.change.id)?.status != RoutineChangeStatus.PENDING) {
+            item(key = "outdated") { Text(str(R.string.change_superseded), color = Muted, fontSize = 13.sp) }
+            return@AssistLayer
+        }
+        item(key = "decide") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (routine == null) {
+                    Text(str(R.string.coach_change_routine_gone), color = Muted, fontSize = 12.sp)
+                } else {
+                    Button(
+                        onClick = { assist.acceptCoachChange(asCopy = false) },
+                        modifier = Modifier.fillMaxWidth().testTag("coach_change_accept"),
+                    ) {
+                        Text(str(R.string.accept_replace_my_routine), fontWeight = FontWeight.Bold)
+                    }
+                }
+                OutlinedButton(
+                    onClick = { assist.acceptCoachChange(asCopy = true) },
+                    modifier = Modifier.fillMaxWidth().testTag("coach_change_copy"),
+                ) {
+                    Text(if (routine == null) str(R.string.save_as_a_new_routine) else str(R.string.keep_both_save_as_a_copy))
+                }
+                OutlinedButton(
+                    onClick = { assist.declineCoachChange(review.change) },
+                    modifier = Modifier.fillMaxWidth().testTag("coach_change_decline"),
+                ) {
+                    Text(str(R.string.decline), color = ErrorRed)
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
     val assist = viewModel.assist
     val routine = assist.optimizeTarget ?: return
     val proposal = assist.optimizeProposal
-    val unit = viewModel.weightUnit
 
     BackHandler(enabled = true) { if (proposal != null) assist.discardOptimizeProposal() else assist.closeOptimize() }
 
@@ -666,6 +802,7 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
                         }
                     }
                     assist.optimizeError?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
+                    CoachNoteLink(viewModel)
                     Text(
                         str(R.string.sends_this_routine_your_recent_sets_of_its_e, viewModel.ai.activeProvider?.label),
                         color = Muted, fontSize = 11.sp,
@@ -680,57 +817,7 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
                 }
             }
         } else {
-            val originalById = routine.exercises.associateBy { it.exerciseId }
-            val proposedIds = proposal.proposed.exercises.map { it.exerciseId }.toSet()
-            val removed = routine.exercises.filter { it.exerciseId !in proposedIds }
-            val unchanged = removed.isEmpty() &&
-                proposal.proposed.exercises.map { it.exerciseId to setsLine(it, unit) } == routine.exercises.map { it.exerciseId to setsLine(it, unit) }
-
-            item(key = "summary") {
-                AssistCard(highlighted = true) {
-                    CardTitle(str(R.string.what_the_ai_suggests), sparkle = true)
-                    if (proposal.summary.isNotBlank()) MarkdownText(proposal.summary)
-                    if (unchanged) Text(str(R.string.the_exercises_and_sets_are_the_same_as_in_yo), color = Muted, fontSize = 12.sp)
-                    proposal.changes.forEach { change ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("•", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text(change, color = OnSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-            item(key = "proposed") {
-                AssistCard {
-                    CardTitle(str(R.string.proposed_routine))
-                    Text(proposal.proposed.title, color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    if (proposal.proposed.notes.isNotBlank()) Text(proposal.proposed.notes, color = Muted, fontSize = 12.sp)
-                    HorizontalDivider(color = CardHigh)
-                    proposal.proposed.exercises.forEach { ex ->
-                        val was = originalById[ex.exerciseId]
-                        val line = setsLine(ex, unit)
-                        val wasLine = was?.let { setsLine(it, unit) }
-                        ProposedExerciseRow(
-                            viewModel = viewModel,
-                            ex = ex,
-                            badge = when {
-                                was == null -> str(R.string.text_new)
-                                wasLine != line -> str(R.string.changed)
-                                else -> null
-                            },
-                            isNew = was == null,
-                            before = wasLine?.takeIf { it != line },
-                        )
-                    }
-                    if (removed.isNotEmpty()) {
-                        HorizontalDivider(color = CardHigh)
-                        FieldLabel(str(R.string.removed))
-                        removed.forEach { ex ->
-                            Text("${ex.shownTitle} — ${setsLine(ex, unit)}", color = Muted, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
-                        }
-                    }
-                    NewExercisesNote(proposal.newExerciseTitles)
-                }
-            }
+            proposalItems(viewModel, routine, proposal)
             item(key = "decide") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { assist.acceptOptimize(asCopy = false) }, modifier = Modifier.fillMaxWidth()) {
@@ -850,6 +937,7 @@ internal fun RoutineSetupLayerScreen(viewModel: LiftTrackerViewModel) {
                         }
                     }
                     assist.setupError?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
+                    CoachNoteLink(viewModel)
                     Text(
                         text = str(R.string.sends_your_answers) + (if (answers.useHistory) str(R.string.your_logged_workouts_body_weight_and_saved_r) else "") +
                             str(R.string.to_you_choose_which_routines_to_keep, viewModel.ai.activeProvider?.label),

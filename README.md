@@ -34,6 +34,8 @@ An Android strength-training log with a Wear OS companion. Plan routines, log ev
 **AI coach (bring your own model)**
 - Providers: Anthropic Claude, OpenAI, Google Gemini, or any OpenAI-compatible API (OpenRouter, DeepSeek, Qwen, Kimi, GLM, SiliconFlow, Groq, xAI, Mistral, Ollama, LM Studio…). API keys are encrypted with the Android Keystore.
 - Chat with a coach that sees your recent training.
+- Coach's note: injuries, goals and preferences that every AI request reads. Write them yourself, or let the coach add them from the chat.
+- Ask the coach to adjust a routine in the chat; you review the change and accept it before anything is saved.
 - AI help that writes into the app: fill in a new exercise, set up a routine from a description, or optimise an existing routine.
 
 **Voice input**

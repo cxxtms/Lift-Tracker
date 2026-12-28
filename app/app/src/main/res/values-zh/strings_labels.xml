@@ -76,6 +76,7 @@
     <string name="backup_count_routines">%1$s 个计划</string>
     <string name="backup_count_chats">%1$s 个 AI 对话</string>
     <string name="backup_count_analyses">%1$s 份 AI 分析</string>
+    <string name="backup_count_notes">%1$s 条教练笔记</string>
     <string name="list_separator">、</string>
 
     <!-- Health Connect permissions -->

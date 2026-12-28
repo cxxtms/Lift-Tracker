@@ -932,8 +932,10 @@ fun LiftTrackerRoot(viewModel: LiftTrackerViewModel) {
         viewModel.assist.optimizeTarget != null ||
         viewModel.assist.isSetupOpen ||
         viewModel.assist.exerciseEditor != null ||
+        viewModel.assist.coachReview != null ||
         viewModel.ai.isHistoryOpen ||
-        viewModel.ai.isContextPickerOpen
+        viewModel.ai.isContextPickerOpen ||
+        viewModel.ai.isNotesOpen
     val isAnyOverlayOpen = viewModel.isSettingsLayerOpen ||
         viewModel.isWorkoutLayerOpen ||
         isLayerAboveTabs ||
@@ -1062,6 +1064,8 @@ fun LiftTrackerRoot(viewModel: LiftTrackerViewModel) {
                     // Coach layers; each handles Back itself.
                     if (viewModel.ai.isHistoryOpen) AiChatHistoryLayerScreen(viewModel)
                     if (viewModel.ai.isContextPickerOpen) AiContextPickerLayerScreen(viewModel)
+                    if (viewModel.assist.coachReview != null) CoachChangeReviewLayerScreen(viewModel)
+                    if (viewModel.ai.isNotesOpen) CoachNotesLayerScreen(viewModel)
                 }
                 if (showDockedWorkoutBar) {
                     MinimizedWorkoutBar(viewModel, coversNavigationBar = true)

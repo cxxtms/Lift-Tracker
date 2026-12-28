@@ -29,6 +29,7 @@ interface AiDataSource {
     val bodyFatPercent: Double?
     fun muscleOf(exerciseId: String, title: String): MuscleGroup?
     fun exerciseOf(exerciseId: String, title: String): ExerciseDefinition?
+    val exerciseLibrary: List<ExerciseDefinition>
 }
 
 /**
@@ -299,8 +300,34 @@ object TrainingContext {
             "unless they say otherwise.\n\n" + sections.joinToString("\n\n")
     }
 
-    /** Everything the coach gets about the athlete's training, as one block of the system prompt. */
-    fun trainingBlock(data: AiDataSource, nowEpochSeconds: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+    /** Routines with their ids and every set, for a coach that may propose changes to them. */
+    fun editableRoutines(routines: List<RoutineTemplate>, unit: WeightUnit): String {
+        if (routines.isEmpty()) return ""
+        return "# The athlete's routines\nSets are written as load×reps in ${unit.label}; a single number is reps with no load set." +
+            routines.joinToString("") { r ->
+                buildString {
+                    append("\n\n## ${r.title} (routineId: ${r.id}")
+                    if (r.folderName.isNotBlank()) append(", folder: ${r.folderName}")
+                    append(")")
+                    if (r.notes.isNotBlank()) append("\nNotes: ${r.notes}")
+                    r.exercises.forEachIndexed { i, e ->
+                        val sets = e.plannedSets.joinToString(", ") { setText(it, unit) }
+                        append("\n${i + 1}. ${e.exerciseTitle} (${e.measure.code}, rest ${e.restSeconds}s): $sets")
+                    }
+                }
+            }
+    }
+
+    /**
+     * Everything the coach gets about the athlete's training, as one block of the system prompt.
+     * [withRoutines] false leaves out the routine outlines, for prompts that carry the routines in full.
+     */
+    fun trainingBlock(
+        data: AiDataSource,
+        nowEpochSeconds: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+        withRoutines: Boolean = true,
+    ): String =
         buildString {
             appendLine("# Athlete's training data (from the Lift Tracker app)")
             appendLine("Today is ${date(nowEpochSeconds, zone)}. ${profile(data.unit, data.bodyWeightKg, data.bodyFatPercent)}")
@@ -312,10 +339,11 @@ object TrainingContext {
             appendLine(exerciseProgress(data.history, data.unit, zone))
             appendLine()
             appendLine("## Workouts of the last 28 days")
-            appendLine(recentWorkouts(data.history, 28, nowEpochSeconds, data.unit, zone))
-            appendLine()
-            appendLine("## Saved routines")
-            append(routines(data.routineTemplates, data.unit))
+            append(recentWorkouts(data.history, 28, nowEpochSeconds, data.unit, zone))
+            if (withRoutines) {
+                append("\n\n## Saved routines\n")
+                append(routines(data.routineTemplates, data.unit))
+            }
         }
 }
 
@@ -337,11 +365,11 @@ object CoachPrompts {
     fun system(extra: String, vararg blocks: String): String =
         (listOf(SYSTEM, if (L10n.isChinese) CHINESE else "", extra.trim()) + blocks.map { it.trim() }).filter { it.isNotEmpty() }.joinToString("\n\n")
 
-    fun analyzeWorkout(sessionDetail: String, previous: String, weekly: String, profile: String): String =
+    fun analyzeWorkout(sessionDetail: String, previous: String, weekly: String, profile: String, coachNotes: String = ""): String =
         "Analyze this workout. Cover: how it went compared with my previous sessions of the same exercises " +
             "(progress, stalls, drops), whether effort and volume were appropriate, anything that stands out, " +
             "and what to change next time I run it (specific loads and reps).\n\n" +
-            "$profile\n\n# This workout\n$sessionDetail\n\n# Previous performances of these exercises\n$previous\n\n" +
+            "$profile\n\n" + (if (coachNotes.isBlank()) "" else "$coachNotes\n\n") + "# This workout\n$sessionDetail\n\n# Previous performances of these exercises\n$previous\n\n" +
             "# Weekly totals (last 4 weeks)\n$weekly"
 
     /** Label and question of the coach's quick questions. */

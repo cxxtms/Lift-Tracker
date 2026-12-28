@@ -51,6 +51,7 @@ data class BackupManifest(
             "routines" -> str(R.string.backup_count_routines, count)
             "AI chats" -> str(R.string.backup_count_chats, count)
             "AI analyses" -> str(R.string.backup_count_analyses, count)
+            "coach's notes" -> str(R.string.backup_count_notes, count)
             else -> "$count $name"
         }
     }
@@ -90,7 +91,7 @@ data class BackupManifest(
  *    AI providers and picture model with their API keys in plain text, and the user's own exercises. Because of the keys this file is always
  *    password-encrypted; on restore the keys are re-encrypted with the new phone's keystore.
  *  - data: `workouts.jsonl` (one logged workout per line), `data.json` (routines, custom exercises,
- *    how each exercise is tracked, body measurements, AI chats and analyses).
+ *    how each exercise is tracked, body measurements, AI chats and analyses, the coach's note).
  *  - both: `custom_exercises/<file>` – the pictures of the user's own exercises.
  * The zip is optionally encrypted with [BackupCrypto] (required for config).
  *
@@ -213,6 +214,9 @@ class BackupManager(private val context: Context) {
         val analyses = ai.getString("analyses", null)
         chats?.let { data.put("ai_chats", it) }
         analyses?.let { data.put("ai_analyses", it) }
+        // Always there, so a restore can tell "no notes" from a backup made before there were any.
+        val notes = ai.getString(AiStore.NOTES_KEY, null) ?: "[]"
+        data.put("ai_coach_notes", notes)
         z.putNextEntry(ZipEntry(DATA_JSON)); z.write(data.toString().toByteArray()); z.closeEntry()
         val custom = CustomExerciseCodec.decode(settings.getString(CUSTOM_EXERCISES_KEY, null))
         writeCustomImages(z, custom)
@@ -229,6 +233,7 @@ class BackupManager(private val context: Context) {
             "custom exercises" to maxOf(custom.size, count(settings.getString("custom_exercise_titles", null))),
             "AI chats" to count(chats),
             "AI analyses" to count(analyses),
+            "coach's notes" to count(notes),
         )
     }
 
@@ -344,6 +349,7 @@ class BackupManager(private val context: Context) {
         ai.edit()
             .apply { if (data.has("ai_chats")) putString("chats", data.getString("ai_chats")) else remove("chats") }
             .apply { if (data.has("ai_analyses")) putString("analyses", data.getString("ai_analyses")) else remove("analyses") }
+            .apply { if (data.has("ai_coach_notes")) putString(AiStore.NOTES_KEY, data.getString("ai_coach_notes")) }
             .commit()
     }
 

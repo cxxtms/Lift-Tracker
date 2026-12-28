@@ -354,7 +354,7 @@
     <string name="save_everything_to_a_file_or_a_webdav_folder">把所有内容手动或定期保存到文件或 WebDAV 文件夹，并可在本机或其他手机上恢复。</string>
     <string name="local_file_backup_restore">本地文件备份与恢复</string>
     <string name="units_rest_timer_theme_and_notification_choi">单位、休息计时、主题和通知设置，AI 服务商和图片模型及其密钥，以及你创建的动作（含图片）。始终用密码加密。</string>
-    <string name="logged_workouts_routines_your_exercises_with">%1$s 次训练记录、%2$s 个计划、你的动作及图片、身体数据、AI 对话和分析。密码可选。</string>
+    <string name="logged_workouts_routines_your_exercises_with">%1$s 次训练记录、%2$s 个计划、你的动作及图片、身体数据、AI 对话和分析、教练笔记。密码可选。</string>
     <string name="restore_from_a_backup">从备份恢复</string>
     <string name="settings_or_data_the_file_says_which_youll_s">设置或数据均可，应用会自动识别。替换任何内容前，你会先看到备份里有什么。</string>
     <string name="restore">恢复</string>
@@ -724,7 +724,7 @@
     <string name="no_provider_yet_add_one_with_your_own_api_ke">还没有服务商。用你自己的 API 密钥添加一个，或连接局域网中运行的模型（Ollama、LM Studio）。</string>
     <string name="add_provider">+ 添加服务商</string>
     <string name="privacy">隐私</string>
-    <string name="nothing_is_sent_until_you_ask_for_an_analysi">只有在你请求分析、发送消息或使用 AI 助手（动作内容与图片、优化和制定计划）时才会发送数据。请求从手机直接发往你选择的服务商，并包含提示中的训练数据（组、重量、备注、体重）。API 密钥用 Android Keystore 加密，只保存在这部设备上。发往 http:// 地址的内容在传输中不加密。</string>
+    <string name="nothing_is_sent_until_you_ask_for_an_analysi">只有在你请求分析、发送消息或使用 AI 助手（动作内容与图片、优化和制定计划）时才会发送数据。请求从手机直接发往你选择的服务商，并包含提示中的训练数据（组、重量、备注、体重、教练笔记）。API 密钥用 Android Keystore 加密，只保存在这部设备上。发往 http:// 地址的内容在传输中不加密。</string>
     <string name="chats_and_workout_analyses_are_saved_on_this">本机保存了 %1$s 个对话和 %2$s 份训练分析。</string>
     <string name="in_use">使用中</string>
     <string name="no_model_chosen">未选择模型</string>
@@ -749,7 +749,7 @@
     <string name="text_new_2">+ 新对话</string>
     <string name="add_an_ai_provider_with_your_own_api_key_cla">用你自己的 API 密钥添加 AI 服务商（Claude、OpenAI 兼容服务、Gemini）或本地模型。之后教练就能读取你的训练记录并回答相关问题。</string>
     <string name="ask_about_your_training">问问你的训练</string>
-    <string name="choose_below_what_the_coach_can_see_your_who">在下面选择教练能看到什么：全部训练记录，或重点关注的计划、动作和训练。</string>
+    <string name="choose_below_what_the_coach_can_see_your_who">在下面选择教练能看到什么：全部训练记录，或重点关注的计划、动作和训练。教练笔记始终会被读取。</string>
     <string name="thinking">正在思考…</string>
     <string name="context">参考内容</string>
     <string name="training_log">✓ 训练记录</string>
@@ -1346,4 +1346,34 @@
     <string name="auto_backup_frequency_off">关闭</string>
     <string name="auto_backup_frequency_every_day">每天</string>
     <string name="auto_backup_frequency_every_week">每周</string>
+
+    <!-- Coach's note and routine changes from the coach chat -->
+    <string name="coachs_note">教练笔记</string>
+    <string name="coachs_note_count">教练笔记（%1$s）</string>
+    <string name="coach_note_empty">还没有内容。可以写下伤病、目标或偏好，也可以让教练记下来。AI 每次给你建议或调整计划时都会读这里。</string>
+    <string name="coach_note_explained">伤病、目标、器械、喜好：每次都应该考虑的事。教练对话、优化或创建计划、分析训练时，AI 都会读这里。教练可以在对话中添加内容，但只有你能编辑或删除。</string>
+    <string name="coach_note_example">例如：做过头推举时左肩会疼</string>
+    <string name="add_to_note">添加到笔记</string>
+    <string name="coach_note_nothing_yet">还没有内容。</string>
+    <string name="note_by_the_coach">教练 · %1$s</string>
+    <string name="note_by_you">你 · %1$s</string>
+    <string name="delete_note">删除这条笔记？</string>
+    <string name="delete_note_message">“%1$s”将从教练笔记中删除。</string>
+    <string name="added_to_the_coachs_note">已添加到教练笔记</string>
+    <string name="undo_note">撤销</string>
+    <string name="suggested_change_to">建议修改：%1$s</string>
+    <string name="nothing_changes_until_you_accept">在你接受之前，什么都不会改变。</string>
+    <string name="review_change">查看修改</string>
+    <string name="decline">拒绝</string>
+    <string name="change_accepted">✓ 已接受，计划已更新</string>
+    <string name="change_saved_as_new">✓ 已另存为新计划</string>
+    <string name="change_superseded">已被更新的建议取代</string>
+    <string name="change_declined">已拒绝，没有任何改动</string>
+    <string name="review_the_coachs_change">查看教练的修改</string>
+    <string name="coach_change_routine_gone">这个计划已不在你的列表中。你可以把建议存为新计划。</string>
+    <string name="save_as_a_new_routine">存为新计划</string>
+    <string name="routine_coach_copy">%1$s（教练）</string>
+    <string name="coach_block_unreadable">教练想添加笔记或修改计划，但回复中的这一部分无法读取，所以没有执行。请再问一次。</string>
+    <string name="coach_note_empty_for_request">教练笔记是空的。写在那里的内容会随每次请求一起读取。</string>
+    <string name="coach_note_read_for_request">也会读取教练笔记（共 %1$s 条）。</string>
 </resources>

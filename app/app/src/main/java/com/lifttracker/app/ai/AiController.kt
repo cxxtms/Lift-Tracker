@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lifttracker.app.domain.RoutineTemplate
 import com.lifttracker.app.domain.WorkoutSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +73,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
     /** Full-screen layers on top of the Coach tab. */
     var isHistoryOpen by mutableStateOf(false)
     var isContextPickerOpen by mutableStateOf(false)
+    var isNotesOpen by mutableStateOf(false)
     val chats = mutableStateListOf<AiChat>()
     var currentChatId by mutableStateOf<String?>(null)
         private set
@@ -98,6 +100,10 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
     val chatContext: List<AiContextItem>
         get() = currentChat?.contextItems ?: newChatContext
 
+    // ---- Coach's note ----
+    /** Newest first. Read by the chat, the routine helpers and the workout analysis. */
+    val notes = mutableStateListOf<CoachNote>()
+
     // ---- Workout analyses ----
     val analyses = mutableStateMapOf<String, AiAnalysis>()
     var analyzingSessionId by mutableStateOf<String?>(null)
@@ -107,6 +113,9 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
     private var analysisJob: Job? = null
 
     fun attach(store: AiStore) {
+        // Answers still being written belong to the data that is being replaced (a restored backup).
+        chatJob?.cancel()
+        analysisJob?.cancel()
         this.store = store
         imageModel = ImageModel.fromJson(store.imageModelJson)
         providers.clear()
@@ -114,11 +123,16 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         activeProviderId = store.activeProviderId
         chats.clear()
         chats.addAll(store.loadChats().sortedByDescending { it.updatedEpochMs })
+        notes.clear()
+        notes.addAll(store.loadNotes().sortedByDescending { it.updatedEpochMs })
         analyses.clear()
         store.loadAnalyses().forEach { analyses[it.sessionId] = it }
     }
 
-    private fun newId(prefix: String) = "${prefix}_${System.currentTimeMillis()}_${(0..9999).random()}"
+    private var idCount = (0..9999).random()
+
+    /** Unique also for several made in the same millisecond. */
+    private fun newId(prefix: String) = "${prefix}_${System.currentTimeMillis()}_${idCount++}"
 
     // ---------------------------------------------------------------- providers
 
@@ -291,6 +305,37 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         return out.toString()
     }
 
+    // ---------------------------------------------------------------- coach's note
+
+    /** The coach's note for a prompt; empty when there is nothing in it. */
+    fun notesBlock(): String = coachNotesBlock(notes)
+
+    private fun noteKey(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
+
+    /** Adds an entry. Null when it is blank or already there. */
+    fun addNote(text: String, byCoach: Boolean = false): CoachNote? {
+        val clean = CoachBlocks.cleanNote(text)
+        if (clean.isEmpty() || notes.any { noteKey(it.text) == noteKey(clean) }) return null
+        val note = CoachNote(newId("note"), clean, System.currentTimeMillis(), byCoach = byCoach)
+        notes.add(0, note)
+        store?.saveNotes(notes)
+        return note
+    }
+
+    /** Changes an entry's text; from then on it is the athlete's own. */
+    fun updateNote(id: String, text: String) {
+        val index = notes.indexOfFirst { it.id == id }
+        val clean = CoachBlocks.cleanNote(text)
+        if (index < 0 || clean.isEmpty() || notes[index].text == clean) return
+        val changed = notes.removeAt(index).copy(text = clean, updatedEpochMs = System.currentTimeMillis(), byCoach = false)
+        notes.add(0, changed)
+        store?.saveNotes(notes)
+    }
+
+    fun deleteNote(id: String) {
+        if (notes.removeAll { it.id == id }) store?.saveNotes(notes)
+    }
+
     // ---------------------------------------------------------------- chat
 
     fun startNewChat() {
@@ -361,13 +406,17 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         startReply(chat.id)
     }
 
+    /** A reply that added a note or proposed a change stays, even when another part of it failed. */
+    fun canRetry(message: AiChatMessage): Boolean =
+        message.error != null && message.savedNotes.isEmpty() && message.routineChanges.isEmpty()
+
     /** Drops a failed or stopped reply at the end of the chat and asks again. */
     fun retryLastReply() {
         val chat = currentChat ?: return
         if (isChatStreaming) return
         val last = chat.messages.lastOrNull() ?: return
         if (!last.isUser) {
-            if (last.error == null) return
+            if (!canRetry(last)) return
             updateChat(chat.id) { it.copy(messages = it.messages.dropLast(1)) }
         }
         startReply(chat.id)
@@ -384,15 +433,11 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
             appendReply(chatId, "", str(R.string.no_ai_provider_is_set_up_add_one_in_settings), null)
             return
         }
-        val system = CoachPrompts.system(
-            provider.extraSystem,
-            if (chat.includeTraining) TrainingContext.trainingBlock(data, System.currentTimeMillis() / 1000) else "",
-            chat.pinnedContext,
-            TrainingContext.focusBlock(data, chat.contextItems),
-        )
-        val turns = toTurns(chat.messages)
+        val system = chatSystem(provider, chat)
+        val turns = toTurns(chat.messages.map { if (it.isUser) it else it.copy(text = CoachBlocks.historyText(it, notes)) })
         streamingChatId = chatId
         chatStreamingText = ""
+        val startedWith = store
         chatJob = scope.launch {
             val out = StringBuilder()
             var error: String? = null
@@ -409,15 +454,59 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
             } finally {
                 streamingChatId = null
                 chatStreamingText = ""
-                appendReply(chatId, out.toString(), error, provider.label)
+                if (store === startedWith) appendReply(chatId, out.toString(), error, provider.label)
             }
         }
     }
 
-    private fun appendReply(chatId: String, text: String, error: String?, model: String?) {
+    /** The routines the coach may propose changes to in [chat]: those it can see. */
+    private fun changeableRoutines(chat: AiChat): List<RoutineTemplate> =
+        if (chat.includeTraining) data.routineTemplates
+        else data.routineTemplates.filter { r -> chat.contextItems.any { it.kind == AiContextItem.ROUTINE && it.id == r.id } }
+
+    /** What stays the same comes first, so providers that cache the start of a prompt can reuse it. */
+    private fun chatSystem(provider: AiProvider, chat: AiChat): String {
+        val routines = changeableRoutines(chat)
+        return CoachPrompts.system(
+            provider.extraSystem,
+            CoachBlocks.rules(data.unit, canChangeRoutines = routines.isNotEmpty()),
+            if (routines.isEmpty()) "" else "# Exercise library\n" + AssistPrompts.libraryBlock(data.exerciseLibrary),
+            if (chat.includeTraining) TrainingContext.trainingBlock(data, System.currentTimeMillis() / 1000, withRoutines = false) else "",
+            TrainingContext.editableRoutines(routines, data.unit),
+            chat.pinnedContext,
+            TrainingContext.focusBlock(data, chat.contextItems),
+            notesBlock(),
+            CoachBlocks.outcomes(chat.messages),
+        )
+    }
+
+    /** Adds the reply to the chat. Only a reply that came through whole may add notes or propose changes. */
+    private fun appendReply(chatId: String, raw: String, error: String?, model: String?) {
+        val chat = chats.find { it.id == chatId } ?: return
+        val reply = CoachBlocks.parse(raw)
+        var problem = error
+        val savedNotes = mutableListOf<SavedNote>()
+        val proposals = mutableListOf<RoutineChange>()
+        if (error == null) {
+            reply.notes.mapNotNullTo(savedNotes) { text -> addNote(text, byCoach = true)?.let { SavedNote(it.id, it.text) } }
+            val routines = changeableRoutines(chat)
+            val found = reply.changes.map { it to CoachBlocks.targetOf(it, routines) }
+            found.forEach { (change, target) ->
+                if (target != null) {
+                    proposals.removeAll { it.routineId == target.id }
+                    proposals += CoachBlocks.toRoutineChange(newId("change"), change, target)
+                }
+            }
+            if (reply.hasUnreadable || found.any { it.second == null }) problem = str(R.string.coach_block_unreadable)
+        }
+        val newlyProposed = proposals.map { it.routineId }.toSet()
         updateChat(chatId) {
             it.copy(
-                messages = it.messages + message(ChatTurn.ASSISTANT, text, error, model),
+                messages = it.messages.map { m ->
+                    m.copy(routineChanges = m.routineChanges.map { c ->
+                        if (c.status == RoutineChangeStatus.PENDING && c.routineId in newlyProposed) c.copy(status = RoutineChangeStatus.SUPERSEDED) else c
+                    })
+                } + message(ChatTurn.ASSISTANT, reply.text, problem, model).copy(savedNotes = savedNotes, routineChanges = proposals),
                 updatedEpochMs = System.currentTimeMillis(),
             )
         }
@@ -427,6 +516,23 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
             chats.add(0, chats.removeAt(idx))
             store?.saveChats(chats)
         }
+    }
+
+    fun routineChange(changeId: String): RoutineChange? =
+        chats.firstNotNullOfOrNull { c -> c.messages.firstNotNullOfOrNull { m -> m.routineChanges.find { it.id == changeId } } }
+
+    /** Records what the athlete decided about a proposed change. False when it was no longer open. */
+    fun settleRoutineChange(changeId: String, status: RoutineChangeStatus): Boolean {
+        if (routineChange(changeId)?.status != RoutineChangeStatus.PENDING) return false
+        val chat = chats.find { c -> c.messages.any { m -> m.routineChanges.any { it.id == changeId } } } ?: return false
+        updateChat(chat.id) {
+            it.copy(messages = it.messages.map { m ->
+                m.copy(routineChanges = m.routineChanges.map { c ->
+                    if (c.id == changeId) c.copy(status = status) else c
+                })
+            })
+        }
+        return true
     }
 
     // ---------------------------------------------------------------- workout analysis
@@ -442,10 +548,12 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
             previous = TrainingContext.previousPerformances(session, data.history, unit),
             weekly = TrainingContext.weeklySummary(data.history, 4, now, unit, data::muscleOf),
             profile = TrainingContext.profile(unit, data.bodyWeightKg, data.bodyFatPercent),
+            coachNotes = notesBlock(),
         )
         val system = CoachPrompts.system(provider.extraSystem)
         analyzingSessionId = session.id
         analysisStreamingText = ""
+        val startedWith = store
         analysisJob = scope.launch {
             val out = StringBuilder()
             var error: String? = null
@@ -465,7 +573,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
                 analyzingSessionId = null
                 analysisStreamingText = ""
                 // A stopped run with nothing written keeps the previous analysis.
-                if (out.isNotBlank() || !stopped) {
+                if (store === startedWith && (out.isNotBlank() || !stopped)) {
                     analyses[session.id] = AiAnalysis(session.id, System.currentTimeMillis(), provider.label, out.toString(), error)
                     store?.saveAnalyses(analyses.values)
                 }

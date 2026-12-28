@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lifttracker.app.ai.AssistPrompts
 import com.lifttracker.app.ai.ExerciseFields
+import com.lifttracker.app.ai.RoutineChange
+import com.lifttracker.app.ai.RoutineChangeStatus
 import com.lifttracker.app.ai.SetupAnswers
 import com.lifttracker.app.ai.TrainingContext
 import com.lifttracker.app.domain.EquipmentType
@@ -82,6 +84,9 @@ class RoutineProposal internal constructor(
     val newExerciseTitles: List<String>,
     internal val resolver: LiftTrackerViewModel.ImportResolver,
 )
+
+/** A routine change from the coach chat, open for the athlete's decision. */
+class CoachChangeReview internal constructor(val change: RoutineChange, val proposal: RoutineProposal)
 
 /** A program the AI set up: routines waiting for the user to pick which ones to add. */
 class SetupProposal internal constructor(
@@ -442,6 +447,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
             otherRoutines = vm.routines.filter { it.id != routine.id }.takeIf { it.isNotEmpty() }
                 ?.let { TrainingContext.routines(it, unit) }.orEmpty(),
             library = libraryBlock(),
+            coachNotes = ai.notesBlock(),
         )
         val resolver = vm.newImportResolver()
         val rest = vm.defaultRestTimerSeconds
@@ -485,6 +491,66 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
             vm.routinesStatusMessage = str(R.string.updated_with_the_ais_changes, proposal.proposed.title)
         }
         closeOptimize()
+    }
+
+    // ================================================================ routine changes from the coach chat
+
+    /** The change being reviewed; the review layer is open while this is set. */
+    var coachReview by mutableStateOf<CoachChangeReview?>(null)
+        private set
+
+    /** Opens [change] for review. Nothing is changed until it is accepted there. */
+    fun openCoachChange(change: RoutineChange) {
+        if (change.status != RoutineChangeStatus.PENDING) return
+        val resolver = vm.newImportResolver()
+        val parsed = runCatching { RoutineCodec.parseRoutines(change.routineJson, resolver, vm.defaultRestTimerSeconds).first() }.getOrNull()
+        if (parsed == null || parsed.exercises.isEmpty()) {
+            ai.settleRoutineChange(change.id, RoutineChangeStatus.DECLINED)
+            return
+        }
+        val current = vm.routines.find { it.id == change.routineId }
+        // How an exercise is logged is a setting of the whole app: a proposal doesn't get to change it.
+        val exercises = parsed.exercises.map { ex ->
+            if (vm.findExercise(ex.exerciseId, ex.exerciseTitle) == null) ex else ex.copy(measure = vm.measureFor(ex.exerciseId, ex.exerciseTitle))
+        }
+        coachReview = CoachChangeReview(
+            change,
+            RoutineProposal(
+                proposed = parsed.copy(id = change.routineId, folderName = current?.folderName.orEmpty(), exercises = exercises),
+                summary = change.summary,
+                changes = change.changes,
+                newExerciseTitles = resolver.newCustomTitles.values.toList(),
+                resolver = resolver,
+            ),
+        )
+    }
+
+    /** Leaves the review undecided; the change stays open in the chat. */
+    fun closeCoachChange() {
+        coachReview = null
+    }
+
+    fun declineCoachChange(change: RoutineChange) {
+        ai.settleRoutineChange(change.id, RoutineChangeStatus.DECLINED)
+        coachReview = null
+    }
+
+    /** Applies the reviewed change: replaces the routine, or with [asCopy] adds it next to the original. */
+    fun acceptCoachChange(asCopy: Boolean) {
+        val review = coachReview ?: return
+        coachReview = null
+        val proposal = review.proposal
+        val original = vm.routines.find { it.id == review.change.routineId }
+        val replaces = !asCopy && original != null
+        // A reply that came in meanwhile may have replaced this proposal by a newer one.
+        if (!ai.settleRoutineChange(review.change.id, if (replaces) RoutineChangeStatus.ACCEPTED else RoutineChangeStatus.COPIED)) return
+        if (!replaces) {
+            val sameTitle = original != null && proposal.proposed.title.equals(original.title, ignoreCase = true)
+            val title = if (sameTitle) str(R.string.routine_coach_copy, proposal.proposed.title) else proposal.proposed.title
+            vm.addParsedRoutines(listOf(proposal.proposed.copy(title = title)), proposal.resolver, idPrefix = "rt_ai")
+        } else {
+            vm.replaceRoutine(proposal.proposed, proposal.resolver)
+        }
     }
 
     // ================================================================ routine set-up
@@ -541,6 +607,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
             profile = TrainingContext.profile(unit, vm.effectiveBodyWeightKg, vm.latestBodyFatPercent),
             training = if (answers.useHistory) TrainingContext.trainingBlock(ai.dataSource, System.currentTimeMillis() / 1000) else "",
             library = libraryBlock(),
+            coachNotes = ai.notesBlock(),
         )
         val resolver = vm.newImportResolver()
         val rest = vm.defaultRestTimerSeconds

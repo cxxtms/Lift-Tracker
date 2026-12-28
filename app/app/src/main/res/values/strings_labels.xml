@@ -76,6 +76,7 @@
     <string name="backup_count_routines">%1$s routines</string>
     <string name="backup_count_chats">%1$s AI chats</string>
     <string name="backup_count_analyses">%1$s AI analyses</string>
+    <string name="backup_count_notes">%1$s coach\'s notes</string>
     <string name="list_separator">", "</string>
 
     <!-- Health Connect permissions -->

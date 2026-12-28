@@ -1,5 +1,8 @@
 package com.lifttracker.app.backup
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
@@ -46,8 +49,8 @@ data class WebDavConfig(val url: String, val user: String, val password: String)
         fun urlProblem(url: String): String? {
             val u = url.trim()
             return when {
-                !u.startsWith("https://") && !u.startsWith("http://") -> "The WebDAV address must start with https:// (or http:// on your own network)."
-                u.substringAfter("://").isBlank() -> "Enter the address of the WebDAV folder."
+                !u.startsWith("https://") && !u.startsWith("http://") -> str(R.string.the_webdav_address_must_start_with_https_or)
+                u.substringAfter("://").isBlank() -> str(R.string.enter_the_address_of_the_webdav_folder)
                 else -> null
             }
         }
@@ -77,11 +80,11 @@ object WebDav {
 
     private fun failure(code: Int, what: String): IOException = IOException(
         when (code) {
-            401, 403 -> "The WebDAV server refused the user name or password (HTTP $code)."
-            404 -> "$what: not found on the WebDAV server (HTTP 404). Check the folder address."
-            409 -> "$what: the parent folder doesn't exist on the server (HTTP 409)."
-            507 -> "The WebDAV server is out of space (HTTP 507)."
-            else -> "$what failed: the WebDAV server answered HTTP $code."
+            401, 403 -> str(R.string.the_webdav_server_refused_the_user_name_or_p, code)
+            404 -> str(R.string.not_found_on_the_webdav_server_http_404_chec, what)
+            409 -> str(R.string.the_parent_folder_doesnt_exist_on_the_server, what)
+            507 -> str(R.string.the_webdav_server_is_out_of_space_http_507)
+            else -> str(R.string.failed_the_webdav_server_answered_http, what, code)
         },
     )
 
@@ -94,37 +97,37 @@ object WebDav {
     fun ensureFolder(cfg: WebDavConfig) {
         val (code, _) = propfind(cfg, "0")
         if (code == 207 || code == 200) return
-        if (code != 404) throw failure(code, "Opening the folder")
+        if (code != 404) throw failure(code, str(R.string.opening_the_folder))
         http.newCall(request(cfg, cfg.folderUrl).method("MKCOL", null).build()).execute().use { resp ->
             // 405: it exists after all.
-            if (!resp.isSuccessful && resp.code != 405) throw failure(resp.code, "Creating the folder")
+            if (!resp.isSuccessful && resp.code != 405) throw failure(resp.code, str(R.string.creating_the_folder))
         }
     }
 
     /** Lift Tracker backups in the folder, newest first. */
     fun list(cfg: WebDavConfig): List<RemoteBackupFile> {
         val (code, body) = propfind(cfg, "1")
-        if (code != 207 && code != 200) throw failure(code, "Listing the folder")
+        if (code != 207 && code != 200) throw failure(code, str(R.string.listing_the_folder))
         return parseListing(body).filter { it.name.startsWith("LiftTracker-") }.sortedByDescending { backupStamp(it.name) }
     }
 
     fun upload(cfg: WebDavConfig, name: String, file: File) {
         http.newCall(request(cfg, fileUrl(cfg, name)).put(file.asRequestBody(BINARY)).build()).execute().use { resp ->
-            if (!resp.isSuccessful) throw failure(resp.code, "Uploading $name")
+            if (!resp.isSuccessful) throw failure(resp.code, str(R.string.uploading_2, name))
         }
     }
 
     fun download(cfg: WebDavConfig, name: String, dest: File) {
         http.newCall(request(cfg, fileUrl(cfg, name)).get().build()).execute().use { resp ->
-            if (!resp.isSuccessful) throw failure(resp.code, "Downloading $name")
-            val body = resp.body ?: throw IOException("Downloading $name: the server sent nothing.")
+            if (!resp.isSuccessful) throw failure(resp.code, str(R.string.downloading_2, name))
+            val body = resp.body ?: throw IOException(str(R.string.downloading_the_server_sent_nothing, name))
             dest.outputStream().use { out -> body.byteStream().copyTo(out) }
         }
     }
 
     fun delete(cfg: WebDavConfig, name: String) {
         http.newCall(request(cfg, fileUrl(cfg, name)).delete().build()).execute().use { resp ->
-            if (!resp.isSuccessful && resp.code != 404) throw failure(resp.code, "Deleting $name")
+            if (!resp.isSuccessful && resp.code != 404) throw failure(resp.code, str(R.string.deleting, name))
         }
     }
 
@@ -140,7 +143,7 @@ object WebDav {
             runCatching { isExpandEntityReferences = false }
         }
         val doc = runCatching { factory.newDocumentBuilder().parse(xml.byteInputStream()) }
-            .getOrElse { throw IOException("The server's answer isn't a WebDAV listing. Check the folder address.") }
+            .getOrElse { throw IOException(str(R.string.the_servers_answer_isnt_a_webdav_listing_che)) }
         val responses = doc.getElementsByTagNameNS("*", "response")
         return (0 until responses.length).mapNotNull { i ->
             val r = responses.item(i) as? org.w3c.dom.Element ?: return@mapNotNull null
@@ -155,8 +158,10 @@ object WebDav {
     }
 }
 
-enum class AutoBackupFrequency(val label: String, val days: Long) {
-    OFF("Off", 0), DAILY("Every day", 1), WEEKLY("Every week", 7)
+enum class AutoBackupFrequency(@StringRes private val labelRes: Int, val days: Long) {
+    OFF(R.string.auto_backup_frequency_off, 0), DAILY(R.string.auto_backup_frequency_every_day, 1), WEEKLY(R.string.auto_backup_frequency_every_week, 7);
+
+    val label: String get() = str(labelRes)
 }
 
 /**
@@ -233,7 +238,7 @@ object AutoBackup {
         val webDav = settings.webDav().takeIf { settings.autoToWebDav }
         val folder = settings.autoFolderUri?.let { runCatching { DocumentFile.fromTreeUri(context, Uri.parse(it)) }.getOrNull() }
         val result = if (webDav == null && folder == null) {
-            RunResult(false, "No destination is switched on.")
+            RunResult(false, str(R.string.no_destination_is_switched_on))
         } else {
             val password = settings.autoPassword()
             val kinds = if (password != null) listOf(BackupKind.DATA, BackupKind.CONFIG) else listOf(BackupKind.DATA)
@@ -241,7 +246,7 @@ object AutoBackup {
             val done = mutableListOf<String>()
             val failed = mutableListOf<String>()
             val manager = BackupManager(context)
-            runCatching { webDav?.let { WebDav.ensureFolder(it) } }.onFailure { failed += "WebDAV: ${it.message}" }
+            runCatching { webDav?.let { WebDav.ensureFolder(it) } }.onFailure { failed += str(R.string.webdav_2, it.message) }
             kinds.forEach { kind ->
                 val name = "$AUTO_TAG${kind.fileTag}-$stamp" + if (password != null) ".ltbackup" else ".zip"
                 val tmp = File.createTempFile("auto", ".bak", context.cacheDir)
@@ -251,17 +256,17 @@ object AutoBackup {
                         runCatching {
                             WebDav.upload(webDav, name, tmp)
                             prune(WebDav.list(webDav).map { it.name }, kind, settings.keepCount) { WebDav.delete(webDav, it) }
-                        }.onSuccess { done += "WebDAV" }.onFailure { failed += "WebDAV: ${it.message}" }
+                        }.onSuccess { done += str(R.string.webdav) }.onFailure { failed += str(R.string.webdav_2, it.message) }
                     }
                     if (folder != null) {
                         runCatching {
-                            if (!folder.canWrite()) throw IOException("the folder can't be written to any more; choose it again")
-                            val doc = folder.createFile("application/octet-stream", name) ?: throw IOException("couldn't create $name")
+                            if (!folder.canWrite()) throw IOException(str(R.string.the_folder_cant_be_written_to_any_more_choos))
+                            val doc = folder.createFile("application/octet-stream", name) ?: throw IOException(str(R.string.couldnt_create, name))
                             context.contentResolver.openOutputStream(doc.uri)?.use { out -> tmp.inputStream().use { it.copyTo(out) } }
-                                ?: throw IOException("couldn't write $name")
+                                ?: throw IOException(str(R.string.couldnt_write, name))
                             val files = folder.listFiles().filter { it.isFile }
                             prune(files.mapNotNull { it.name }, kind, settings.keepCount) { old -> files.find { it.name == old }?.delete() }
-                        }.onSuccess { done += "phone folder" }.onFailure { failed += "Phone folder: ${it.message}" }
+                        }.onSuccess { done += str(R.string.phone_folder) }.onFailure { failed += str(R.string.phone_folder_2, it.message) }
                     }
                 } catch (e: Exception) {
                     failed += "${kind.label}: ${e.message ?: e.javaClass.simpleName}"
@@ -269,11 +274,11 @@ object AutoBackup {
                     tmp.delete()
                 }
             }
-            val what = if (kinds.size == 2) "data and settings" else "data"
+            val what = if (kinds.size == 2) str(R.string.data_and_settings) else str(R.string.data_2)
             when {
-                failed.isEmpty() -> RunResult(true, "Backed up $what to ${done.distinct().joinToString(" and ")}.")
+                failed.isEmpty() -> RunResult(true, str(R.string.backed_up_to, what, done.distinct().joinToString(str(R.string.and))))
                 done.isEmpty() -> RunResult(false, failed.distinct().joinToString(" "))
-                else -> RunResult(false, "Backed up $what to ${done.distinct().joinToString(" and ")}, but: ${failed.distinct().joinToString(" ")}")
+                else -> RunResult(false, str(R.string.backed_up_to_but, what, done.distinct().joinToString(str(R.string.and)), failed.distinct().joinToString(" ")))
             }
         }
         settings.lastRunOk = result.ok

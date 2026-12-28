@@ -1,5 +1,6 @@
 package com.lifttracker.app
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -7,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.lifttracker.app.l10n.L10n
 import com.lifttracker.app.shortcuts.RoutineShortcuts
 import com.lifttracker.app.ui.LiftTrackerRoot
 import com.lifttracker.app.viewmodel.LiftTrackerViewModel
@@ -16,6 +18,9 @@ import com.lifttracker.app.viewmodel.SettingsSection
 class MainActivity : ComponentActivity() {
 
     private val viewModel: LiftTrackerViewModel by viewModels()
+
+    /** Before Android 13 the language chosen in the app is put in here; later versions do it themselves. */
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(L10n.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,6 +87,8 @@ class MainActivity : ComponentActivity() {
         }
         val data = intent?.data ?: return
         val path = data.path ?: return
+        // Opened once: coming back after a language or display change must not go there again.
+        intent.data = null
         when {
             path.startsWith("/workout") -> openWorkoutDestination()
             path.startsWith("/routine") || path.startsWith("/folder") || path.startsWith("/program") -> {

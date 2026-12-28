@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lift Tracker</string>
+    <string name="export_permission_label">读取 Lift Tracker 的训练导出数据</string>
+    <string name="export_permission_description">允许该应用读取你在 Lift Tracker 中记录的训练。</string>
+    <string name="import_label">导入到 Lift Tracker</string>
+</resources>

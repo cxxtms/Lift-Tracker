@@ -1,5 +1,8 @@
 package com.lifttracker.app.ai
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.L10n
+import com.lifttracker.app.l10n.str
 import com.lifttracker.app.domain.EquipmentType
 import com.lifttracker.app.domain.ExerciseDefinition
 import com.lifttracker.app.domain.ExerciseMeasure
@@ -64,7 +67,13 @@ object AssistPrompts {
             "before or after it. Write free-text values in the language the user writes in. You are a careful strength " +
             "coach: suggest only safe, standard training practice, and never invent exercises that do not exist."
 
-    fun system(extra: String): String = listOf(SYSTEM, extra.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")
+    private const val CHINESE =
+        "The app is in Chinese: write free-text values (summaries, notes, reasons, instructions, cues, routine and " +
+            "folder names) in Simplified Chinese, unless the user writes in another language. Keep the titles of " +
+            "exercises from the library exactly as they are given, in English, and keep the JSON keys and fixed values."
+
+    fun system(extra: String): String =
+        listOf(SYSTEM, if (L10n.isChinese) CHINESE else "", extra.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")
 
     private val MUSCLES = MuscleGroup.entries.joinToString(" | ") { it.name }
     private val EQUIPMENT = EquipmentType.entries.joinToString(" | ") { it.name }
@@ -82,8 +91,8 @@ object AssistPrompts {
 
     private fun notJsonMessage(reply: String): String {
         val said = reply.trim().replace('\n', ' ').take(160)
-        return if (said.isEmpty()) "The model returned an empty answer."
-        else "The model didn't answer in the expected format. Try again, or raise max output tokens for this provider. It said: \"$said\""
+        return if (said.isEmpty()) str(R.string.ai_reply_empty)
+        else str(R.string.ai_reply_not_json, said)
     }
 
     private fun JSONObject.text(name: String): String? =
@@ -127,7 +136,8 @@ object AssistPrompts {
         appendLine()
         appendLine("Reply with this JSON object:")
         appendLine("{")
-        appendLine("  \"title\": \"standard name of the exercise, equipment first, e.g. Dumbbell Incline Curl\",")
+        val example = if (L10n.isChinese) "in Simplified Chinese, e.g. 哑铃上斜弯举" else "e.g. Dumbbell Incline Curl"
+        appendLine("  \"title\": \"standard name of the exercise, equipment first, $example\",")
         appendLine("  \"primaryMuscle\": \"$MUSCLES\",")
         appendLine("  \"secondaryMuscles\": [\"0-3 of the same values\"],")
         appendLine("  \"equipment\": \"$EQUIPMENT\",")
@@ -343,7 +353,7 @@ object AssistPrompts {
         val o = extractJson(reply)
         // A model may answer with the bare routine.
         val routine = o.optJSONObject("routine") ?: o.takeIf { it.has("exercises") }
-            ?: throw LlmException("The model's answer had no routine in it. Try again.")
+            ?: throw LlmException(str(R.string.ai_reply_no_routine))
         return OptimizeReply(o.text("summary").orEmpty(), o.texts("changes"), routine.toString())
     }
 
@@ -354,7 +364,7 @@ object AssistPrompts {
         val o = extractJson(reply)
         val routines = o.optJSONArray("routines")?.takeIf { it.length() > 0 }
             ?: o.takeIf { it.has("exercises") }?.let { JSONArray().put(it) }
-            ?: throw LlmException("The model's answer had no routines in it. Try again.")
+            ?: throw LlmException(str(R.string.ai_reply_no_routines))
         return SetupReply(o.text("summary").orEmpty(), JSONObject().put("routines", routines).toString())
     }
 }

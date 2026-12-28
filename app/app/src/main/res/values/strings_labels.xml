@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Muscle groups and equipment -->
+    <string name="muscle_group_chest">Chest</string>
+    <string name="muscle_group_back">Back</string>
+    <string name="muscle_group_legs">Legs</string>
+    <string name="muscle_group_shoulders">Shoulders</string>
+    <string name="muscle_group_arms">Arms</string>
+    <string name="muscle_group_core">Core</string>
+    <string name="muscle_group_full_body">Full Body</string>
+    <string name="equipment_barbell">Barbell</string>
+    <string name="equipment_dumbbell">Dumbbell</string>
+    <string name="equipment_machine">Machine</string>
+    <string name="equipment_cable">Cable</string>
+    <string name="equipment_bodyweight">Bodyweight</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+    <string name="exercise_source_custom">Custom</string>
+
+    <!-- Set types -->
+    <string name="set_type_warmup">Warmup</string>
+    <string name="set_type_normal">Normal</string>
+    <string name="set_type_failure">Failure</string>
+    <string name="set_type_dropset">Dropset</string>
+
+    <!-- Heart rate zones -->
+    <string name="zone_below">Below zones</string>
+    <string name="zone_1">Very light</string>
+    <string name="zone_2">Light</string>
+    <string name="zone_3">Moderate</string>
+    <string name="zone_4">Hard</string>
+    <string name="zone_5">Max</string>
+
+    <!-- Units and dates -->
+    <string name="rest_off">Off</string>
+    <string name="set_summary_seconds">%1$s × %2$s sec</string>
+    <string name="set_summary_reps">%1$s reps</string>
+    <string name="duration_hours">%1$sh</string>
+    <string name="quarter_of_year">Q%1$s %2$s</string>
+
+    <!-- AI set-up answers -->
+    <string name="setup_level_beginner">Beginner (under 6 months)</string>
+    <string name="setup_level_intermediate">Intermediate (6 months – 2 years)</string>
+    <string name="setup_level_advanced">Advanced (2+ years)</string>
+    <string name="setup_goal_muscle">Build muscle</string>
+    <string name="setup_goal_strength">Get stronger</string>
+    <string name="setup_goal_fat">Lose fat</string>
+    <string name="setup_goal_fitness">General fitness</string>
+    <string name="setup_equipment_gym">Full gym</string>
+    <string name="setup_equipment_dumbbells">Dumbbells only</string>
+    <string name="setup_equipment_home">Home gym (barbell &amp; rack)</string>
+    <string name="setup_equipment_machines">Machines &amp; cables</string>
+    <string name="setup_equipment_bodyweight">Bodyweight only</string>
+
+    <!-- Coach's quick questions -->
+    <string name="quick_review_title">Review my last 4 weeks</string>
+    <string name="quick_review">Review my training over the last 4 weeks: volume and frequency per muscle group, progress on my main lifts, and the top 3 things I should change.</string>
+    <string name="quick_plan_title">Plan my next workout</string>
+    <string name="quick_plan">Based on what I trained recently and how recovered each muscle group should be, plan my next workout: exercises, sets, reps and loads.</string>
+    <string name="quick_stall_title">Where am I stalling?</string>
+    <string name="quick_stall">Which lifts have stalled or regressed, why do you think that is, and how should I break through?</string>
+    <string name="quick_balance_title">Am I balanced?</string>
+    <string name="quick_balance">Is my training balanced between push, pull and legs? Point out neglected muscle groups and how to fix it.</string>
+
+    <!-- AI replies -->
+    <string name="ai_reply_empty">The model returned an empty answer.</string>
+    <string name="ai_reply_not_json">The model didn\'t answer in the expected format. Try again, or raise max output tokens for this provider. It said: \"%1$s\"</string>
+    <string name="ai_reply_no_routine">The model\'s answer had no routine in it. Try again.</string>
+    <string name="ai_reply_no_routines">The model\'s answer had no routines in it. Try again.</string>
+
+    <!-- What a backup holds -->
+    <string name="backup_count_settings">%1$s settings</string>
+    <string name="backup_count_providers">%1$s AI providers</string>
+    <string name="backup_count_exercises">%1$s custom exercises</string>
+    <string name="backup_count_workouts">%1$s workouts</string>
+    <string name="backup_count_routines">%1$s routines</string>
+    <string name="backup_count_chats">%1$s AI chats</string>
+    <string name="backup_count_analyses">%1$s AI analyses</string>
+    <string name="list_separator">", "</string>
+
+    <!-- Health Connect permissions -->
+    <string name="permission_read_body_fat">Read body fat percentage measurements from Health Connect</string>
+    <string name="permission_read_weight">Read body weight measurements (kg) from Health Connect</string>
+    <string name="permission_read_height">Read height for body data (BMI)</string>
+    <string name="permission_read_resting_heart_rate">Read resting heart rate for heart rate zones in workout analysis</string>
+    <string name="permission_write_body_fat">Write body fat percentage (replaces today\'s Lift Tracker entry)</string>
+    <string name="permission_write_weight">Write body weight in kg (replaces today\'s Lift Tracker entry)</string>
+    <string name="permission_write_workout">Write completed strength training sessions</string>
+    <string name="permission_write_calories">Write active &amp; total workout energy burned in kilocalories</string>
+    <string name="permission_write_heart_rate">Write workout heart rate samples streamed from the watch</string>
+    <string name="polar_bluetooth_permission">Bluetooth permission is needed to talk to the strap. If no prompt appears, allow Nearby devices for LiftTracker in Android Settings › Apps.</string>
+    <string name="import_custom_exercise_note">Custom exercise added from an import.</string>
+
+    <!-- Sample routines and workouts of a fresh install -->
+    <string name="sample_folder_ppl">Push / Pull / Legs</string>
+    <string name="sample_folder_upper_lower">Upper / Lower Split</string>
+    <string name="sample_push">Push Day A — Heavy Chest &amp; Delts</string>
+    <string name="sample_push_notes">Focus on progressive overload on Barbell Bench Press (RPE 8–9), followed by upper-chest and lateral delt hypertrophy.</string>
+    <string name="sample_pull">Pull Day A — Posterior Chain &amp; Lats</string>
+    <string name="sample_pull_notes">Deadlift top set followed by back-off volume and controlled vertical pulls.</string>
+    <string name="sample_legs">Legs Day A — Squat &amp; Hamstring Hinge</string>
+    <string name="sample_legs_notes">Full-depth squats and controlled 3-second eccentric Barbell Romanian Deadlifts.</string>
+    <string name="sample_upper">Upper Body Strength &amp; Volume</string>
+    <string name="sample_upper_notes">Antagonist superset structure pairing horizontal press and vertical pull.</string>
+    <string name="sample_active_notes">Focusing on controlled eccentric and crisp lockout.</string>
+    <string name="sample_bench_note">Competition pause on chest</string>
+    <string name="sample_press_note">Strict seated press</string>
+    <string name="sample_incline_note">45° bench angle, deep stretch</string>
+    <string name="sample_baseline">Push Day A — Baseline Session</string>
+    <string name="sample_ex_note_1">Paused 1s on chest</string>
+    <string name="sample_ex_note_2">Seated strict press</string>
+    <string name="sample_ex_note_3">45° bench angle</string>
+    <string name="sample_ex_note_4">High bar, Olympic shoes</string>
+    <string name="sample_ex_note_5">Straps on working sets</string>
+    <string name="sample_ex_note_6">Chalk + hook grip</string>
+    <string name="sample_ex_note_7">1s pause at sternum</string>
+    <string name="sample_note_1">Strong bar speed on 102.5 kg bench press! Synced heart rate from Galaxy Watch7 Ultra.</string>
+    <string name="sample_note_2">Deep high-bar squats and controlled RDLs.</string>
+    <string name="sample_note_3">Deadlift top set moved cleanly.</string>
+    <string name="sample_note_4">Week 1 baseline bench and overhead press.</string>
+</resources>

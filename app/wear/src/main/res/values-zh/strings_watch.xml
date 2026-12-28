@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Simplified Chinese -->
+    <string name="phone_not_reachable">连不上手机。请在手机上打开 Lift Tracker。</string>
+    <string name="start_empty_workout">开始空白训练</string>
+    <string name="routines">计划</string>
+    <string name="exercise_count">%1$d 个动作</string>
+    <string name="all_sets_done">所有组已完成</string>
+    <string name="rest_time">休息 %1$s</string>
+    <string name="skip">跳过</string>
+    <string name="complete_set">✓ 完成本组</string>
+    <string name="next_set">下一组：%1$s</string>
+    <string name="reps">次</string>
+    <string name="sets_swipe_to_finish">%1$d/%2$d 组 · 左滑可结束</string>
+    <string name="resume">继续</string>
+    <string name="pause">暂停</string>
+    <string name="no">否</string>
+    <string name="yes">是</string>
+    <string name="finish_workout_title">结束训练？</string>
+    <string name="sets_not_completed">还有 %1$d 组未完成。训练会按现状保存。</string>
+    <string name="workout_saved_to_history">训练会保存到历史记录。</string>
+    <string name="discard_workout_title">放弃训练？</string>
+    <string name="discard_workout_message">本次训练的全部记录都会丢失，且无法恢复。</string>
+    <string name="exercises">动作</string>
+    <string name="no_exercises_yet">还没有动作。请在手机上添加。</string>
+    <string name="current_sets">当前 · %1$d/%2$d 组</string>
+    <string name="done_sets">已完成 · %1$d/%2$d 组</string>
+    <string name="sets_of">%1$d/%2$d 组</string>
+    <string name="finish_workout">结束训练</string>
+    <string name="discard_workout">放弃训练</string>
+    <string name="channel_name">训练进行中</string>
+    <string name="channel_description">在表盘和实时通知栏（Now Bar）显示正在进行的训练</string>
+    <string name="workout">训练</string>
+    <string name="title_and_sets">%1$s · %2$s 组</string>
+    <string name="paused">已暂停</string>
+    <string name="resting">休息中</string>
+    <string name="resting_next">休息中 · 下一组：%1$s</string>
+    <string name="paused_sets_template">已暂停 · #sets#</string>
+    <string name="rest_template">休息 #rest#</string>
+</resources>

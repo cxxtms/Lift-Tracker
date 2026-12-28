@@ -14,6 +14,9 @@ dist/
 *.jks
 *.keystore
 
+# sherpa-onnx (50 MB), downloaded by hand: see README "Building"
+app/app/libs/*.aar
+
 # Local tool state
 CLAUDE.md
 .claude/

@@ -33,11 +33,11 @@ object WatchWorkoutNotification {
 
     private fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.deleteNotificationChannel("workout_tracking") // previous heart-rate-only channel
+        // Creating it again only renames it, so its name follows the watch's language.
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Workout in progress", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows the running workout on the watch face and in the Now Bar"
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_description)
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)
@@ -63,17 +63,17 @@ object WatchWorkoutNotification {
         val elapsedMs = state.elapsedSecondsAt(nowMs) * 1000L
         val resting = restLeftMs > 0
         val sets = if (state.totalSets > 0) "${state.completedSets}/${state.totalSets}" else ""
-        val title = state.title.ifBlank { "Workout" }
+        val title = state.title.ifBlank { context.getString(R.string.workout) }
         val nextSet = listOf(state.exerciseTitle, state.setLabel).filter { it.isNotBlank() }.joinToString(" · ")
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_workout_notification)
-            .setContentTitle(if (sets.isNotEmpty()) "$title · $sets sets" else title)
+            .setContentTitle(if (sets.isNotEmpty()) context.getString(R.string.title_and_sets, title, sets) else title)
             .setContentText(
                 when {
-                    state.paused -> "Paused"
-                    resting -> "Resting" + if (nextSet.isNotBlank()) " · next: $nextSet" else ""
-                    else -> nextSet.ifBlank { "All sets done" }
+                    state.paused -> context.getString(R.string.paused)
+                    resting -> if (nextSet.isNotBlank()) context.getString(R.string.resting_next, nextSet) else context.getString(R.string.resting)
+                    else -> nextSet.ifBlank { context.getString(R.string.all_sets_done) }
                 }
             )
             .setContentIntent(open)
@@ -86,11 +86,11 @@ object WatchWorkoutNotification {
 
         val status = when {
             state.paused -> Status.Builder()
-                .addTemplate(if (sets.isNotEmpty()) "Paused · #sets#" else "Paused")
+                .addTemplate(if (sets.isNotEmpty()) context.getString(R.string.paused_sets_template) else context.getString(R.string.paused))
                 .addPart("sets", Status.TextPart(sets))
                 .build()
             resting -> Status.Builder()
-                .addTemplate("Rest #rest#")
+                .addTemplate(context.getString(R.string.rest_template))
                 .addPart("rest", Status.TimerPart(nowElapsed + restLeftMs))
                 .build()
             else -> Status.Builder()

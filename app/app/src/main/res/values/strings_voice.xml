@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The language of this file, for code that needs to know (dates, exercise names). -->
+    <string name="l10n_language">en</string>
+
+    <!-- Settings › Language -->
+    <string name="language_title">Language</string>
+    <string name="language_subtitle">The language of the app\'s menus and texts. Your own notes, routine names and exercises stay as you wrote them.</string>
+    <string name="language_tile_subtitle">English or Chinese (中文) for the whole app, exercise names included</string>
+    <string name="language_system">Same as phone</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">中文</string>
+    <string name="language_system_about">Chinese when the phone is set to Simplified Chinese, English otherwise.</string>
+    <string name="language_note">Exercise names, muscles and equipment are shown in Chinese too, and search finds both languages. Step-by-step instructions are in English only. Exports and backups keep the English exercise names, so they work in either language.</string>
+    <string name="language_watch_note">The watch app follows the watch\'s own language.</string>
+
+    <!-- Settings › Voice Input -->
+    <string name="voice_title">Voice Input</string>
+    <string name="voice_subtitle">Tap the microphone in a text box to dictate in English, Chinese or both. Speech becomes text on the phone; AI boxes send only the text, when you tap send.</string>
+    <string name="voice_tile_subtitle">Dictate to the coach, in notes and in exercise search, with lifting words in English and Chinese</string>
+    <string name="voice_badge_offline">Offline model ready</string>
+    <string name="voice_badge_phone">Phone\'s recognizer</string>
+    <string name="voice_recognizer">Speech recognizer</string>
+    <string name="voice_engine_xasr">X-ASR (offline)</string>
+    <string name="voice_engine_phone">Phone\'s recognizer</string>
+    <string name="voice_model_title">X-ASR offline model</string>
+    <string name="voice_model_about">One model for English, 中文 and the two mixed in a sentence, with punctuation: no language to pick. It is told to expect your exercises and the lifting words below. Runs on the phone, also without a connection.</string>
+    <string name="voice_model_size">%1$s MB download, %2$s MB on the phone</string>
+    <string name="voice_model_missing">Not downloaded · %1$s</string>
+    <string name="voice_model_missing_part">Not downloaded · %1$s · %2$s already here</string>
+    <string name="voice_model_download">Download</string>
+    <string name="voice_model_resume">Resume download</string>
+    <string name="voice_model_discard">Discard</string>
+    <string name="voice_model_downloading">Downloading… %1$s of %2$s MB</string>
+    <string name="voice_model_checking">Checking the download…</string>
+    <string name="voice_model_unpacking">Unpacking…</string>
+    <string name="voice_model_deleting">Deleting…</string>
+    <string name="voice_model_in_use">Installed · %1$s · in use</string>
+    <string name="voice_model_not_in_use">Installed · %1$s · not in use</string>
+    <string name="voice_model_not_here">The offline model needs a 64-bit ARM phone. This phone uses its own recognizer.</string>
+    <string name="voice_model_until_then">Until it\'s downloaded, voice input uses the phone\'s recognizer.</string>
+    <string name="voice_model_credits">X-ASR (Apache 2.0) as converted by the k2-fsa/sherpa-onnx project, and Silero VAD (MIT), downloaded from github.com/k2-fsa/sherpa-onnx.</string>
+    <string name="voice_model_delete_title">Delete the speech model?</string>
+    <string name="voice_model_delete_text">This frees %1$s. Voice input goes back to the phone\'s recognizer until you download it again (%2$s).</string>
+    <string name="voice_under_one_mb">under 1 MB</string>
+    <string name="voice_delete">Delete</string>
+    <string name="voice_keep">Keep</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_model_no_space">Not enough free space: the model needs about %1$s MB.</string>
+    <string name="voice_model_damaged">The download was damaged (its checksum didn\'t match). Try again.</string>
+    <string name="voice_model_start_over">The download has to start over. Try again.</string>
+    <string name="voice_model_server_answered">The download server answered %1$s.</string>
+    <string name="voice_model_empty">The download came back empty.</string>
+    <string name="voice_model_wrong_part">The download server sent the wrong part (%1$s). Try again.</string>
+    <string name="voice_model_something_else">The download server sent something else (%1$s bytes). Check the connection and try again.</string>
+    <string name="voice_model_stopped_early">The download stopped early. Try again to go on from where it stopped.</string>
+    <string name="voice_model_offline">Couldn\'t reach GitHub. Check the connection and try again; it goes on from where it stopped.</string>
+
+    <!-- The phone's own recognizer -->
+    <string name="voice_phone_language">Phone\'s recognizer: language</string>
+    <string name="voice_language_auto">Auto</string>
+    <string name="voice_language_auto_about">Starts in your phone\'s language and switches between English and 中文 as you speak when both are offline (Android 14+).</string>
+    <string name="voice_language_english_about">Always English. English words in Chinese sentences are heard best with Auto or 中文.</string>
+    <string name="voice_language_chinese_about">Always Mandarin, in your phone\'s script (简体 or 繁體). It still hears common English words.</string>
+    <string name="voice_offline_speech">Offline speech</string>
+    <string name="voice_offline_checking">Checking…</string>
+    <string name="voice_offline_not_reported">This phone\'s recognizer doesn\'t say which languages it has offline (or Android is older than 13); voice input uses it as it is.</string>
+    <string name="voice_offline_state">%1$s: %2$s</string>
+    <string name="voice_offline_installed">offline</string>
+    <string name="voice_offline_downloading">downloading</string>
+    <string name="voice_offline_available">can download</string>
+    <string name="voice_offline_missing">not offline</string>
+    <string name="voice_offline_unknown">unknown</string>
+    <string name="voice_offline_missing_notice">Offline %1$s speech isn\'t on this phone, so the phone\'s speech service was used (it may go online). %2$s</string>
+    <string name="voice_download_in_app">Download offline speech in Settings › Voice Input.</string>
+    <string name="voice_download_in_phone">Download offline speech in the phone\'s settings (Google → Speech, or the keyboard\'s voice typing languages).</string>
+    <string name="voice_download_asking">Asking the recognizer to download %1$s…</string>
+    <string name="voice_download_progress">Downloading %1$s… %2$s%%</string>
+    <string name="voice_download_done">%1$s is ready offline.</string>
+    <string name="voice_download_scheduled">%1$s will download later (e.g. on Wi-Fi).</string>
+    <string name="voice_download_started">%1$s download started; check back in a minute.</string>
+    <string name="voice_download_failed">The recognizer couldn\'t download %1$s. Try Settings → Google → Speech on the phone.</string>
+
+    <!-- The words voice input knows -->
+    <string name="voice_dictionary">Vocabulary</string>
+    <string name="voice_dictionary_size">%1$s words and names known</string>
+    <string name="voice_dictionary_counting">Counting…</string>
+    <string name="voice_pack_basics">Gym basics</string>
+    <string name="voice_pack_basics_examples">RPE, AMRAP, drop set, lats, hamstrings, Smith machine</string>
+    <string name="voice_pack_bodybuilding">Bodybuilding</string>
+    <string name="voice_pack_bodybuilding_examples">lat pulldown, pec deck, skull crusher, hypertrophy, peak week</string>
+    <string name="voice_pack_powerlifting">Powerlifting</string>
+    <string name="voice_pack_powerlifting_examples">sumo deadlift, pause squat, block pull, top set, meet prep</string>
+    <string name="voice_pack_weightlifting">Olympic weightlifting</string>
+    <string name="voice_pack_weightlifting_examples">snatch, clean and jerk, hang power clean, split jerk</string>
+    <string name="voice_pack_conditioning">Conditioning &amp; cardio</string>
+    <string name="voice_pack_conditioning_examples">kettlebell swing, thruster, sled push, EMOM, Hyrox</string>
+    <string name="voice_use_library">My exercises and routines</string>
+    <string name="voice_use_library_about">The names of what you train, most used first</string>
+    <string name="voice_autocorrect">Fix misheard words</string>
+    <string name="voice_autocorrect_about">Replaces what sounds or spells like a known word: \"front squad\" → front squat, \"dead lift\" → deadlift, 哈克身蹲 → 哈克深蹲. Short words are left to the recognizer.</string>
+    <string name="voice_words">My words (one per line)</string>
+    <string name="voice_words_hint">e.g. Jefferson curl\nSissy squat\n龙旗</string>
+    <string name="voice_words_save">Save words</string>
+    <string name="voice_try">Try it</string>
+    <string name="voice_try_hint">Tap the microphone and say what you trained</string>
+
+    <!-- While dictating -->
+    <string name="voice_dictate">Dictate</string>
+    <string name="voice_stop_dictation">Stop dictation</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_transcribing">Transcribing…</string>
+    <string name="voice_fixed">Fixed: %1$s</string>
+    <string name="voice_nothing_heard">Didn\'t catch that. Try again.</string>
+    <string name="voice_permission_off">Microphone access is off for Lift Tracker. Allow it in Android Settings → Apps → Lift Tracker → Permissions.</string>
+    <string name="voice_needs_permission">Voice input needs the microphone permission.</string>
+    <string name="voice_start_failed">Couldn\'t start voice input: %1$s</string>
+    <string name="voice_stopped">Voice input stopped: %1$s</string>
+    <string name="voice_mic_busy">The microphone is still busy. Try again.</string>
+    <string name="voice_mic_unavailable">Couldn\'t open the microphone. Another app may be using it.</string>
+    <string name="voice_model_gone">The speech model was deleted. Download it again in Settings › Voice Input.</string>
+    <string name="voice_decode_failed">Couldn\'t turn the speech into text: %1$s</string>
+    <string name="voice_model_load_failed">The speech model couldn\'t load (%1$s). Delete it and download it again in Settings › Voice Input.</string>
+    <string name="voice_recognizer_failed">Couldn\'t start the speech recognizer.</string>
+    <string name="voice_no_recognizer">This phone has no speech recognizer. Download the offline model in Settings › Voice Input, or install Google\'s \"Speech Recognition &amp; Synthesis\" app.</string>
+    <string name="voice_service_after_stop">The on-device recognizer stopped, so the phone\'s speech service was used (it may go online).</string>
+    <string name="voice_listen_failed">Couldn\'t start listening.</string>
+    <string name="voice_needs_connection">The speech service needs a connection. %1$s</string>
+    <string name="voice_recognizer_busy">The speech recognizer is busy. Try again.</string>
+    <string name="voice_audio_error">Couldn\'t record from the microphone.</string>
+    <string name="voice_language_unsupported">The speech recognizer doesn\'t support this language.</string>
+    <string name="voice_language_missing">This language isn\'t downloaded for speech yet. %1$s</string>
+    <string name="voice_failed">Speech recognition failed (error %1$s).</string>
+</resources>

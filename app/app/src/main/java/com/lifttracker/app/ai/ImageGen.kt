@@ -1,5 +1,7 @@
 package com.lifttracker.app.ai
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +90,7 @@ object ImageClients {
             } catch (e: LlmException) {
                 throw e
             } catch (e: java.io.IOException) {
-                throw NetworkException("Couldn't reach the picture model: ${e.message ?: e.javaClass.simpleName}")
+                throw NetworkException(str(R.string.couldnt_reach_the_picture_model, e.message ?: e.javaClass.simpleName))
             }
         }
 
@@ -127,15 +129,15 @@ object ImageClients {
 
     /** {"data":[{"b64_json":…}]} or {"data":[{"url":…}]}. */
     private fun readOpenAiImage(body: String): ByteArray {
-        val root = parseJson(body)?.objOrNull() ?: throw LlmException("The picture model didn't return JSON. Check the base URL.")
+        val root = parseJson(body)?.objOrNull() ?: throw LlmException(str(R.string.the_picture_model_didnt_return_json_check_th))
         val first = root.arr("data")?.firstOrNull()?.objOrNull()
-            ?: throw LlmException(root.errorMessage() ?: "The picture model returned no picture.")
+            ?: throw LlmException(root.errorMessage() ?: str(R.string.the_picture_model_returned_no_picture))
         first.str("b64_json")?.takeIf { it.isNotBlank() }?.let { return decodeBase64(it) }
         val url = first.str("url")?.takeIf { it.startsWith("http") }
-            ?: throw LlmException("The picture model returned no picture.")
+            ?: throw LlmException(str(R.string.the_picture_model_returned_no_picture))
         LlmClients.http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
-            if (!resp.isSuccessful) throw LlmException("Couldn't download the generated picture (HTTP ${resp.code}).")
-            return resp.body?.bytes() ?: throw LlmException("The generated picture was empty.")
+            if (!resp.isSuccessful) throw LlmException(str(R.string.couldnt_download_the_generated_picture_http, resp.code))
+            return resp.body?.bytes() ?: throw LlmException(str(R.string.the_generated_picture_was_empty))
         }
     }
 
@@ -166,7 +168,7 @@ object ImageClients {
         LlmClients.http.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw resp.failure()
             val root = parseJson(resp.body?.string().orEmpty())?.objOrNull()
-                ?: throw LlmException("The picture model didn't return JSON. Check the base URL.")
+                ?: throw LlmException(str(R.string.the_picture_model_didnt_return_json_check_th))
             val responseParts = root.arr("candidates")?.firstOrNull()?.objOrNull()?.obj("content")?.arr("parts")
             responseParts?.forEach { part ->
                 val p = part.objOrNull() ?: return@forEach
@@ -176,12 +178,12 @@ object ImageClients {
             val said = responseParts?.firstNotNullOfOrNull { it.objOrNull()?.str("text") }
             throw LlmException(
                 root.errorMessage() ?: said?.take(300)
-                    ?: "The model returned no picture. Check that it is an image-output model.",
+                    ?: str(R.string.the_model_returned_no_picture_check_that_it),
             )
         }
     }
 
     private fun decodeBase64(data: String): ByteArray =
         runCatching { Base64.getMimeDecoder().decode(data.substringAfter("base64,")) }
-            .getOrElse { throw LlmException("The picture model returned unreadable picture data.") }
+            .getOrElse { throw LlmException(str(R.string.the_picture_model_returned_unreadable_pictur)) }
 }

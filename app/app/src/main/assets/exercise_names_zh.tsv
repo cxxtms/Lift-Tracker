@@ -1,0 +1,1414 @@
+@legs	腿部
+@arms	手臂
+@full body	全身
+@machine	器械
+@bodyweight	自重
+@upper arms	上臂
+@upper legs	大腿
+@back	背部
+@waist	腰腹
+@chest	胸部
+@shoulders	肩部
+@lower legs	小腿
+@lower arms	前臂
+@cardio	有氧
+@neck	颈部
+@abs	腹肌
+@pectorals	胸大肌
+@biceps	肱二头肌
+@glutes	臀肌
+@delts	三角肌
+@triceps	肱三头肌
+@upper back	上背部
+@lats	背阔肌
+@calves	小腿肌群
+@quads	股四头肌
+@forearms	前臂
+@cardiovascular system	心肺系统
+@hamstrings	腘绳肌
+@spine	脊柱
+@traps	斜方肌
+@adductors	内收肌
+@serratus anterior	前锯肌
+@abductors	外展肌
+@levator scapulae	肩胛提肌
+@quadriceps	股四头肌
+@core	核心
+@hip flexors	髋屈肌
+@obliques	腹斜肌
+@lower back	下背部
+@rhomboids	菱形肌
+@trapezius	斜方肌
+@deltoids	三角肌
+@rear deltoids	三角肌后束
+@brachialis	肱肌
+@ankles	脚踝
+@feet	足部
+@rotator cuff	肩袖肌群
+@latissimus dorsi	背阔肌
+@ankle stabilizers	踝稳定肌
+@soleus	比目鱼肌
+@wrists	手腕
+@upper chest	上胸
+@wrist flexors	腕屈肌
+@wrist extensors	腕伸肌
+@abdominals	腹肌
+@sternocleidomastoid	胸锁乳突肌
+@hands	手部
+@groin	腹股沟
+@grip muscles	握力肌群
+@lower abs	下腹
+@inner thighs	大腿内侧
+@shins	小腿前侧
+@body weight	自重
+@dumbbell	哑铃
+@cable	绳索
+@barbell	杠铃
+@leverage machine	固定器械
+@band	弹力带
+@smith machine	史密斯机
+@kettlebell	壶铃
+@weighted	负重
+@stability ball	健身球
+@ez barbell	曲杆
+@assisted	辅助
+@sled machine	雪橇机
+@medicine ball	药球
+@rope	绳
+@roller	泡沫轴
+@resistance band	弹力带
+@bosu ball	波速球
+@olympic barbell	奥林匹克杠铃
+@wheel roller	健腹轮
+@upper body ergometer	手摇车
+@skierg machine	滑雪机
+@hammer	大锤
+@stationary bike	动感单车
+@tire	轮胎
+@trap bar	六角杠
+@elliptical machine	椭圆机
+@stepmill machine	楼梯机
+0001	3/4 Sit-up	四分之三仰卧起坐
+0002	45° Side Bend	45°体侧屈
+0003	Air Bike	空中单车
+1512	All Fours Squad Stretch	四足跪姿股四头肌拉伸
+0006	Alternate Heel Touchers	交替触踵
+0007	Alternate Lateral Pulldown	交替高位下拉
+1368	Ankle Circles	踝关节绕环
+3293	Archer Pull Up	弓箭手引体向上
+3294	Archer Push Up	弓箭手俯卧撑
+2355	Arm Slingers Hanging Bent Knee Legs	吊带悬垂屈膝举腿
+2333	Arm Slingers Hanging Straight Legs	吊带悬垂直腿举
+3214	Arms Apart Circular Toe Touch (Male)	双臂张开环绕触脚尖（男）
+3204	Arms Overhead Full Sit-up (Male)	双臂过头完整仰卧起坐（男）
+0009	Assisted Chest Dip (Kneeling)	辅助双杠臂屈伸（练胸，跪姿）
+0011	Assisted Hanging Knee Raise	辅助悬垂提膝
+0010	Assisted Hanging Knee Raise With Throw Down	辅助悬垂提膝（下推加阻）
+1708	Assisted Lying Calves Stretch	辅助仰卧小腿拉伸
+1709	Assisted Lying Glutes Stretch	辅助仰卧臀部拉伸
+1710	Assisted Lying Gluteus And Piriformis Stretch	辅助仰卧臀大肌与梨状肌拉伸
+0012	Assisted Lying Leg Raise With Lateral Throw Down	辅助仰卧举腿（侧向下推）
+0013	Assisted Lying Leg Raise With Throw Down	辅助仰卧举腿（下推加阻）
+0014	Assisted Motion Russian Twist	辅助俄罗斯转体
+0015	Assisted Parallel Close Grip Pull-up	辅助窄距对握引体向上
+0016	Assisted Prone Hamstring	辅助俯卧腿弯举
+1713	Assisted Prone Lying Quads Stretch	辅助俯卧股四头肌拉伸
+1714	Assisted Prone Rectus Femoris Stretch	辅助俯卧股直肌拉伸
+0017	Assisted Pull-up	辅助引体向上
+1716	Assisted Seated Pectoralis Major Stretch With Stability Ball	健身球辅助坐姿胸大肌拉伸
+1712	Assisted Side Lying Adductor Stretch	辅助侧卧内收肌拉伸
+1758	Assisted Sit-up	辅助仰卧起坐
+1431	Assisted Standing Chin-up	辅助反握引体向上（站姿）
+1432	Assisted Standing Pull-up	辅助引体向上（站姿）
+0018	Assisted Standing Triceps Extension (With Towel)	毛巾辅助站姿臂屈伸
+0019	Assisted Triceps Dip (Kneeling)	辅助双杠臂屈伸（练三头，跪姿）
+2364	Assisted Wide-grip Chest Dip (Kneeling)	辅助宽握双杠臂屈伸（练胸，跪姿）
+3220	Astride Jumps (Male)	开合分腿跳（男）
+3672	Back And Forth Step	前后踏步
+1314	Back Extension On Exercise Ball	健身球背部伸展
+3297	Back Lever	后水平
+1405	Back Pec Stretch	背部与胸部拉伸
+1473	Backward Jump	向后跳
+0020	Balance Board	平衡板
+0968	Band Alternating Biceps Curl	弹力带交替弯举
+0969	Band Alternating V-up	弹力带交替 V 字起身
+0970	Band Assisted Pull-up	弹力带辅助引体向上
+0971	Band Assisted Wheel Rollerout	弹力带辅助健腹轮
+1254	Band Bench Press	弹力带卧推
+0980	Band Bent-over Hip Extension	弹力带俯身髋伸展
+0972	Band Bicycle Crunch	弹力带单车卷腹
+0974	Band Close-grip Pulldown	弹力带窄握下拉
+0975	Band Close-grip Push-up	弹力带窄距俯卧撑
+0976	Band Concentration Curl	弹力带集中弯举
+3117	Band Fixed Back Close Grip Pulldown	弹力带固定背部窄握下拉
+3116	Band Fixed Back Underhand Pulldown	弹力带固定背部反握下拉
+0977	Band Front Lateral Raise	弹力带前侧平举
+0978	Band Front Raise	弹力带前平举
+1408	Band Hip Lift	弹力带挺髋
+0979	Band Horizontal Pallof Press	弹力带水平帕洛夫推
+0981	Band Jack Knife Sit-up	弹力带折刀仰卧起坐
+0983	Band Kneeling One Arm Pulldown	弹力带跪姿单臂下拉
+0985	Band Kneeling Twisting Crunch	弹力带跪姿转体卷腹
+0984	Band Lying Hip Internal Rotation	弹力带仰卧髋内旋
+1002	Band Lying Straight Leg Raise	弹力带仰卧直腿举
+0986	Band One Arm Overhead Biceps Curl	弹力带单臂过头弯举
+0987	Band One Arm Single Leg Split Squat	弹力带单臂单腿分腿蹲
+0988	Band One Arm Standing Low Row	弹力带单臂站姿低位划船
+0989	Band One Arm Twisting Chest Press	弹力带单臂转体推胸
+0990	Band One Arm Twisting Seated Row	弹力带单臂转体坐姿划船
+0991	Band Pull Through	弹力带胯下拉
+0992	Band Push Sit-up	弹力带推举仰卧起坐
+0993	Band Reverse Fly	弹力带反向飞鸟
+0994	Band Reverse Wrist Curl	弹力带反握腕弯举
+0996	Band Seated Hip Internal Rotation	弹力带坐姿髋内旋
+1011	Band Seated Twist	弹力带坐姿转体
+0997	Band Shoulder Press	弹力带肩推
+1018	Band Shrug	弹力带耸肩
+0998	Band Side Triceps Extension	弹力带侧向三头臂屈伸
+0999	Band Single Leg Calf Raise	弹力带单腿提踵
+1000	Band Single Leg Reverse Calf Raise	弹力带单腿反向提踵
+1001	Band Single Leg Split Squat	弹力带单腿分腿蹲
+1004	Band Squat	弹力带深蹲
+1003	Band Squat Row	弹力带深蹲划船
+1005	Band Standing Crunch	弹力带站姿卷腹
+1022	Band Standing Rear Delt Row	弹力带站姿后束划船
+1007	Band Standing Twisting Crunch	弹力带站姿转体卷腹
+1008	Band Step-up	弹力带登台阶
+1009	Band Stiff Leg Deadlift	弹力带直腿硬拉
+1023	Band Straight Back Stiff Leg Deadlift	弹力带平背直腿硬拉
+1010	Band Straight Leg Deadlift	弹力带绷直腿硬拉
+1012	Band Twisting Overhead Press	弹力带转体过头推举
+1369	Band Two Legs Calf Raise - (Band Under Both Legs) V. 2	弹力带双腿提踵（踩带，变式 2）
+1013	Band Underhand Pulldown	弹力带反握下拉
+1014	Band V-up	弹力带 V 字起身
+1015	Band Vertical Pallof Press	弹力带垂直帕洛夫推
+1016	Band Wrist Curl	弹力带腕弯举
+1017	Band Y-raise	弹力带 Y 字举
+0023	Barbell Alternate Biceps Curl	杠铃交替弯举
+0024	Barbell Bench Front Squat	杠铃坐凳前蹲
+0025	Barbell Bench Press	杠铃卧推
+0026	Barbell Bench Squat	杠铃坐凳深蹲
+1316	Barbell Bent Arm Pullover	杠铃屈臂上拉
+0027	Barbell Bent Over Row	杠铃俯身划船
+2407	Barbell Biceps Curl (With Arm Blaster)	杠铃弯举（臂托）
+0028	Barbell Clean And Press	杠铃高翻推举
+0029	Barbell Clean-grip Front Squat	杠铃翻握前蹲
+0030	Barbell Close-grip Bench Press	杠铃窄握卧推
+0031	Barbell Curl	杠铃二头弯举
+0032	Barbell Deadlift	杠铃硬拉
+0033	Barbell Decline Bench Press	杠铃下斜卧推
+0034	Barbell Decline Bent Arm Pullover	杠铃下斜屈臂上拉
+0035	Barbell Decline Close Grip To Skull Press	杠铃下斜窄握碎颅推举
+1255	Barbell Decline Pullover	杠铃下斜上拉
+0036	Barbell Decline Wide-grip Press	杠铃下斜宽握卧推
+0037	Barbell Decline Wide-grip Pullover	杠铃下斜宽握上拉
+0038	Barbell Drag Curl	杠铃拖拽弯举
+1370	Barbell Floor Calf Raise	杠铃平地提踵
+0039	Barbell Front Chest Squat	杠铃胸前深蹲
+0041	Barbell Front Raise	杠铃前平举
+0040	Barbell Front Raise And Pullover	杠铃前平举接上拉
+0042	Barbell Front Squat	杠铃前蹲
+0043	Barbell Full Squat	杠铃全蹲
+1461	Barbell Full Squat (Back Pov)	杠铃全蹲（后视角）
+1462	Barbell Full Squat (Side Pov)	杠铃全蹲（侧视角）
+1545	Barbell Full Zercher Squat	杠铃泽奇全蹲
+1409	Barbell Glute Bridge	杠铃臀桥
+3562	Barbell Glute Bridge Two Legs On Bench (Male)	杠铃凳上双腿臀桥（男）
+0044	Barbell Good Morning	杠铃早安式体前屈
+0045	Barbell Guillotine Bench Press	杠铃断头台卧推
+0046	Barbell Hack Squat	杠铃哈克深蹲
+1436	Barbell High Bar Squat	高杠深蹲
+0047	Barbell Incline Bench Press	杠铃上斜卧推
+1719	Barbell Incline Close Grip Bench Press	杠铃上斜窄握卧推
+0048	Barbell Incline Reverse-grip Press	杠铃上斜反握卧推
+0049	Barbell Incline Row	杠铃上斜划船
+0050	Barbell Incline Shoulder Raise	杠铃上斜举肩
+0051	Barbell Jefferson Squat	杠铃杰斐逊深蹲
+0052	Barbell Jm Bench Press	杠铃 JM 卧推
+0053	Barbell Jump Squat	杠铃跳蹲
+1410	Barbell Lateral Lunge	杠铃侧弓步
+1435	Barbell Low Bar Squat	低杠深蹲
+0054	Barbell Lunge	杠铃弓步蹲
+1720	Barbell Lying Back Of The Head Tricep Extension	杠铃仰卧头后臂屈伸
+0055	Barbell Lying Close-grip Press	杠铃仰卧窄握推举
+0056	Barbell Lying Close-grip Triceps Extension	杠铃仰卧窄握臂屈伸
+0057	Barbell Lying Extension	杠铃仰卧伸展
+0058	Barbell Lying Lifting (On Hip)	杠铃仰卧挺髋
+0059	Barbell Lying Preacher Curl	杠铃俯卧牧师凳弯举
+0061	Barbell Lying Triceps Extension	杠铃仰卧臂屈伸
+0060	Barbell Lying Triceps Extension Skull Crusher	杠铃仰卧臂屈伸（碎颅者）
+0063	Barbell Narrow Stance Squat	杠铃窄站距深蹲
+0064	Barbell One Arm Bent Over Row	杠铃单臂俯身划船
+0065	Barbell One Arm Floor Press	杠铃单臂地板卧推
+0066	Barbell One Arm Side Deadlift	杠铃单臂侧硬拉
+0067	Barbell One Arm Snatch	杠铃单臂抓举
+0068	Barbell One Leg Squat	杠铃单腿深蹲
+0069	Barbell Overhead Squat	杠铃过顶深蹲
+1411	Barbell Palms Down Wrist Curl Over A Bench	杠铃凳上反握腕弯举（掌心向下）
+1412	Barbell Palms Up Wrist Curl Over A Bench	杠铃凳上腕弯举（掌心向上）
+3017	Barbell Pendlay Row	杠铃潘德雷划船
+1751	Barbell Pin Presses	杠铃架上卧推（定点）
+0070	Barbell Preacher Curl	杠铃牧师凳弯举
+0071	Barbell Press Sit-up	杠铃推举仰卧起坐
+0072	Barbell Prone Incline Curl	杠铃俯卧上斜弯举
+0073	Barbell Pullover	杠铃仰卧上拉
+0022	Barbell Pullover To Press	杠铃上拉接卧推
+0074	Barbell Rack Pull	杠铃架上硬拉
+0075	Barbell Rear Delt Raise	杠铃后束提拉
+0076	Barbell Rear Delt Row	杠铃后束划船
+0078	Barbell Rear Lunge	杠铃后撤弓步蹲
+0077	Barbell Rear Lunge V. 2	杠铃后撤弓步蹲（变式 2）
+0079	Barbell Revers Wrist Curl V. 2	杠铃反握腕弯举（变式 2）
+2187	Barbell Reverse Close-grip Bench Press	杠铃反握窄距卧推
+0080	Barbell Reverse Curl	杠铃反握弯举
+0118	Barbell Reverse Grip Bent Over Row	杠铃反握俯身划船
+1256	Barbell Reverse Grip Decline Bench Press	杠铃反握下斜卧推
+1257	Barbell Reverse Grip Incline Bench Press	杠铃反握上斜卧推
+1317	Barbell Reverse Grip Incline Bench Row	杠铃反握上斜凳划船
+1721	Barbell Reverse Grip Skullcrusher	杠铃反握碎颅者
+0081	Barbell Reverse Preacher Curl	杠铃反握牧师凳弯举
+0082	Barbell Reverse Wrist Curl	杠铃反握腕弯举
+0084	Barbell Rollerout	杠铃前滚（健腹轮式）
+0083	Barbell Rollerout From Bench	杠铃凳上前滚
+0085	Barbell Romanian Deadlift	杠铃罗马尼亚硬拉
+0086	Barbell Seated Behind Head Military Press	杠铃坐姿颈后推举
+0087	Barbell Seated Bradford Rocky Press	杠铃坐姿布拉德福德推举（颈前颈后）
+0088	Barbell Seated Calf Raise	杠铃坐姿提踵
+1371	Barbell Seated Calf Raise	杠铃坐姿提踵（变式 2）
+1718	Barbell Seated Close Grip Behind Neck Triceps Extension	杠铃坐姿窄握颈后臂屈伸
+0089	Barbell Seated Close-grip Concentration Curl	杠铃坐姿窄握集中弯举
+0090	Barbell Seated Good Morning	杠铃坐姿早安式体前屈
+0091	Barbell Seated Overhead Press	杠铃坐姿推举
+0092	Barbell Seated Overhead Triceps Extension	杠铃坐姿过头臂屈伸
+0094	Barbell Seated Twist	杠铃坐姿转体
+0095	Barbell Shrug	杠铃耸肩
+0096	Barbell Side Bent V. 2	杠铃体侧屈（变式 2）
+0098	Barbell Side Split Squat	杠铃侧向分腿蹲
+0097	Barbell Side Split Squat V. 2	杠铃侧向分腿蹲（变式 2）
+1756	Barbell Single Leg Deadlift	杠铃单腿硬拉
+0099	Barbell Single Leg Split Squat	杠铃单腿分腿蹲
+2799	Barbell Sitted Alternate Leg Raise	杠铃坐姿交替抬腿
+2800	Barbell Sitted Alternate Leg Raise (Female)	杠铃坐姿交替抬腿（女）
+0100	Barbell Skier	杠铃滑雪式摆动
+0101	Barbell Speed Squat	杠铃速度深蹲
+2810	Barbell Split Squat V. 2	杠铃分腿蹲（变式 2）
+0102	Barbell Squat (On Knees)	杠铃跪姿深蹲
+2798	Barbell Squat Jump Step Rear Lunge	杠铃跳蹲接后撤弓步
+0103	Barbell Standing Ab Rollerout	杠铃站姿前滚
+0104	Barbell Standing Back Wrist Curl	杠铃站姿背后腕弯举
+0105	Barbell Standing Bradford Press	杠铃站姿布拉德福德推举
+1372	Barbell Standing Calf Raise	杠铃站姿提踵
+0106	Barbell Standing Close Grip Curl	杠铃站姿窄握弯举
+1456	Barbell Standing Close Grip Military Press	杠铃站姿窄握推举
+2414	Barbell Standing Concentration Curl	杠铃站姿集中弯举
+0107	Barbell Standing Front Raise Over Head	杠铃站姿前平举过头
+0108	Barbell Standing Leg Calf Raise	杠铃站姿单侧提踵
+0109	Barbell Standing Overhead Triceps Extension	杠铃站姿过头臂屈伸
+0110	Barbell Standing Reverse Grip Curl	杠铃站姿反握弯举
+0111	Barbell Standing Rocking Leg Calf Raise	杠铃站姿摇摆提踵
+0112	Barbell Standing Twist	杠铃站姿转体
+1629	Barbell Standing Wide Grip Biceps Curl	杠铃站姿宽握二头弯举
+1457	Barbell Standing Wide Military Press	杠铃站姿宽握推举
+0113	Barbell Standing Wide-grip Curl	杠铃站姿宽握弯举
+0114	Barbell Step-up	杠铃登台阶
+0115	Barbell Stiff Leg Good Morning	杠铃直腿早安式体前屈
+0116	Barbell Straight Leg Deadlift	杠铃直腿硬拉
+0117	Barbell Sumo Deadlift	杠铃相扑硬拉
+3305	Barbell Thruster	杠铃火箭推
+0120	Barbell Upright Row	杠铃直立划船
+0119	Barbell Upright Row V. 2	杠铃直立划船（变式 2）
+0121	Barbell Upright Row V. 3	杠铃直立划船（变式 3）
+0122	Barbell Wide Bench Press	杠铃宽握卧推
+1258	Barbell Wide Reverse Grip Bench Press	杠铃宽距反握卧推
+0124	Barbell Wide Squat	杠铃宽站距深蹲
+0123	Barbell Wide-grip Upright Row	杠铃宽握直立划船
+0126	Barbell Wrist Curl	杠铃腕弯举
+0125	Barbell Wrist Curl V. 2	杠铃腕弯举（变式 2）
+0127	Barbell Zercher Squat	杠铃泽奇深蹲
+3212	Basic Toe Touch (Male)	基础触脚尖（男）
+0128	Battling Ropes	战绳
+3360	Bear Crawl	熊爬
+1259	Behind Head Chest Stretch	头后胸部拉伸
+0129	Bench Dip (Knees Bent)	凳上臂屈伸（屈膝）
+1399	Bench Dip On Floor	地面凳上臂屈伸
+0130	Bench Hip Extension	凳上髋伸展
+3019	Bench Pull-ups	凳上引体向上
+3639	Bent Knee Lying Twist (Male)	屈膝仰卧转体（男）
+1770	Biceps Leg Concentration Curl	二头腿部阻力集中弯举
+0139	Biceps Narrow Pull-ups	窄握引体向上（练二头）
+0140	Biceps Pull-up	反握引体向上（练二头）
+0137	Body-up	撑起身体
+3543	Bodyweight Drop Jump Squat	自重落地跳蹲
+3544	Bodyweight Incline Side Plank	自重上斜侧平板支撑
+1771	Bodyweight Kneeling Triceps Extension	自重跪姿臂屈伸
+1769	Bodyweight Side Lying Biceps Curl	自重侧卧弯举
+3168	Bodyweight Squatting Row	自重蹲姿划船
+3167	Bodyweight Squatting Row (With Towel)	自重蹲姿划船（毛巾）
+1373	Bodyweight Standing Calf Raise	自重站姿提踵
+3156	Bodyweight Standing Close-grip One Arm Row	自重站姿窄握单臂划船
+3158	Bodyweight Standing Close-grip Row	自重站姿窄握划船
+3162	Bodyweight Standing One Arm Row	自重站姿单臂划船
+3161	Bodyweight Standing One Arm Row (With Towel)	自重站姿单臂划船（毛巾）
+3166	Bodyweight Standing Row	自重站姿划船
+3165	Bodyweight Standing Row (With Towel)	自重站姿划船（毛巾）
+0138	Bottoms-up	仰卧抬臀
+1374	Box Jump Down With One Leg Stabilization	跳箱下落单腿稳定
+2466	Bridge - Mountain Climber (Cross Body)	平板支撑交叉登山
+1160	Burpee	波比跳
+0870	Butt-ups	平板支撑提臀
+1494	Butterfly Yoga Pose	蝴蝶式（瑜伽）
+0148	Cable Alternate Shoulder Press	绳索交替肩推
+0149	Cable Alternate Triceps Extension	绳索交替臂屈伸
+3235	Cable Assisted Inverse Leg Curl	绳索辅助反向腿弯举
+0150	Cable Bar Lateral Pulldown	绳索高位下拉（直杆）
+0151	Cable Bench Press	绳索卧推
+1630	Cable Close Grip Curl	绳索窄握弯举
+1631	Cable Concentration Curl	绳索集中弯举
+0152	Cable Concentration Extension (On Knee)	绳索集中臂屈伸（肘抵膝）
+0153	Cable Cross-over Lateral Pulldown	绳索交叉高位下拉
+0154	Cable Cross-over Revers Fly	绳索交叉反向飞鸟
+0155	Cable Cross-over Variation	绳索夹胸（变式）
+0868	Cable Curl	绳索弯举
+0157	Cable Deadlift	绳索硬拉
+0158	Cable Decline Fly	绳索下斜飞鸟
+1260	Cable Decline One Arm Press	绳索下斜单臂卧推
+1261	Cable Decline Press	绳索下斜卧推
+0159	Cable Decline Seated Wide-grip Row	绳索下斜坐姿宽握划船
+1632	Cable Drag Curl	绳索拖拽弯举
+0160	Cable Floor Seated Wide-grip Row	绳索地面坐姿宽握划船
+0161	Cable Forward Raise	绳索前举
+0162	Cable Front Raise	绳索前平举
+0164	Cable Front Shoulder Raise	绳索前束举肩
+0165	Cable Hammer Curl (With Rope)	绳索锤式弯举（绳把）
+1722	Cable High Pulley Overhead Tricep Extension	绳索高位过头臂屈伸
+0167	Cable High Row (Kneeling)	绳索高位划船（跪姿）
+0168	Cable Hip Adduction	绳索髋内收
+0169	Cable Incline Bench Press	绳索上斜卧推
+1318	Cable Incline Bench Row	绳索上斜凳划船
+0171	Cable Incline Fly	绳索上斜飞鸟
+0170	Cable Incline Fly (On Stability Ball)	绳索上斜飞鸟（健身球）
+0172	Cable Incline Pushdown	绳索上斜下压
+0173	Cable Incline Triceps Extension	绳索上斜臂屈伸
+0174	Cable Judo Flip	绳索柔道转体
+0860	Cable Kickback	绳索臀部后踢
+0175	Cable Kneeling Crunch	绳索跪姿卷腹
+3697	Cable Kneeling Rear Delt Row (With Rope) (Male)	绳索跪姿后束划船（绳把，男）
+0176	Cable Kneeling Triceps Extension	绳索跪姿臂屈伸
+2330	Cable Lat Pulldown Full Range Of Motion	绳索高位下拉（全幅）
+0177	Cable Lateral Pulldown (With Rope Attachment)	绳索高位下拉（绳把）
+2616	Cable Lateral Pulldown With V-bar	绳索高位下拉（V 把）
+0178	Cable Lateral Raise	绳索侧平举
+0179	Cable Low Fly	绳索低位飞鸟
+0180	Cable Low Seated Row	绳索低位坐姿划船
+1634	Cable Lying Bicep Curl	绳索仰卧弯举
+0182	Cable Lying Close-grip Curl	绳索仰卧窄握弯举
+0184	Cable Lying Extension Pullover (With Rope Attachment)	绳索仰卧上拉（绳把）
+0185	Cable Lying Fly	绳索仰卧飞鸟
+0186	Cable Lying Triceps Extension V. 2	绳索仰卧臂屈伸（变式 2）
+0188	Cable Middle Fly	绳索中位飞鸟
+0189	Cable One Arm Bent Over Row	绳索单臂俯身划船
+0190	Cable One Arm Curl	绳索单臂弯举
+1262	Cable One Arm Decline Chest Fly	绳索单臂下斜飞鸟
+1263	Cable One Arm Fly On Exercise Ball	绳索健身球单臂飞鸟
+1264	Cable One Arm Incline Fly On Exercise Ball	绳索健身球单臂上斜飞鸟
+1265	Cable One Arm Incline Press	绳索单臂上斜推胸
+1266	Cable One Arm Incline Press On Exercise Ball	绳索健身球单臂上斜推胸
+0191	Cable One Arm Lateral Bent-over	绳索单臂俯身侧平举
+0192	Cable One Arm Lateral Raise	绳索单臂侧平举
+1633	Cable One Arm Preacher Curl	绳索单臂牧师凳弯举
+1267	Cable One Arm Press On Exercise Ball	绳索健身球单臂推胸
+3563	Cable One Arm Pulldown	绳索单臂下拉
+1635	Cable One Arm Reverse Preacher Curl	绳索单臂反握牧师凳弯举
+0193	Cable One Arm Straight Back High Row (Kneeling)	绳索单臂直背高位划船（跪姿）
+1723	Cable One Arm Tricep Pushdown	绳索单臂三头下压
+1636	Cable Overhead Curl	绳索过头弯举
+1637	Cable Overhead Curl On Exercise Ball	绳索健身球过头弯举
+0194	Cable Overhead Triceps Extension (Rope Attachment)	绳索过头臂屈伸（绳把）
+1319	Cable Palm Rotational Row	绳索旋掌划船
+0195	Cable Preacher Curl	绳索牧师凳弯举
+1268	Cable Press On Exercise Ball	绳索健身球推胸
+0196	Cable Pull Through (With Rope)	绳索胯下拉（绳把）
+0198	Cable Pulldown	绳索下拉
+0197	Cable Pulldown (Pro Lat Bar)	绳索下拉（宽弯把）
+1638	Cable Pulldown Bicep Curl	绳索下拉式弯举
+0201	Cable Pushdown	绳索下压
+0199	Cable Pushdown (Straight Arm) V. 2	绳索直臂下压（变式 2）
+0200	Cable Pushdown (With Rope Attachment)	绳索下压（绳把）
+0202	Cable Rear Delt Row (Stirrups)	绳索后束划船（单手把）
+0203	Cable Rear Delt Row (With Rope)	绳索后束划船（绳把）
+0204	Cable Rear Drive	绳索后摆
+0205	Cable Rear Pulldown	绳索颈后下拉
+0873	Cable Reverse Crunch	绳索反向卷腹
+0206	Cable Reverse Curl	绳索反握弯举
+2406	Cable Reverse Grip Triceps Pushdown (Sz-bar) (With Arm Blaster)	绳索反握三头下压（曲杆，臂托）
+1413	Cable Reverse One Arm Curl	绳索单臂反握弯举
+0209	Cable Reverse Preacher Curl	绳索反握牧师凳弯举
+0210	Cable Reverse Wrist Curl	绳索反握腕弯举
+0207	Cable Reverse-grip Pushdown	绳索反握下压
+0208	Cable Reverse-grip Straight Back Seated High Row	绳索反握直背坐姿高位划船
+1320	Cable Rope Crossover Seated Row	绳索交叉绳把坐姿划船
+1321	Cable Rope Elevated Seated Row	绳索绳把垫高坐姿划船
+1322	Cable Rope Extension Incline Bench Row	绳索绳把上斜凳伸展划船
+1639	Cable Rope Hammer Preacher Curl	绳索绳把锤式牧师凳弯举
+1724	Cable Rope High Pulley Overhead Tricep Extension	绳索绳把高位过头臂屈伸
+1725	Cable Rope Incline Tricep Extension	绳索绳把上斜臂屈伸
+1726	Cable Rope Lying On Floor Tricep Extension	绳索绳把地面仰卧臂屈伸
+1640	Cable Rope One Arm Hammer Preacher Curl	绳索绳把单臂锤式牧师凳弯举
+1323	Cable Rope Seated Row	绳索绳把坐姿划船
+0211	Cable Russian Twists (On Stability Ball)	绳索俄罗斯转体（健身球）
+2144	Cable Seated Chest Press	绳索坐姿推胸
+0212	Cable Seated Crunch	绳索坐姿卷腹
+1641	Cable Seated Curl	绳索坐姿弯举
+0213	Cable Seated High Row (V-bar)	绳索坐姿高位划船（V 把）
+0214	Cable Seated One Arm Alternate Row	绳索坐姿单臂交替划船
+1642	Cable Seated One Arm Concentration Curl	绳索坐姿单臂集中弯举
+1643	Cable Seated Overhead Curl	绳索坐姿过头弯举
+0215	Cable Seated Rear Lateral Raise	绳索坐姿后束侧平举
+0861	Cable Seated Row	绳索坐姿划船
+0216	Cable Seated Shoulder Internal Rotation	绳索坐姿肩内旋
+2399	Cable Seated Twist	绳索坐姿转体
+0218	Cable Seated Wide-grip Row	绳索坐姿宽握划船
+0219	Cable Shoulder Press	绳索肩推
+0220	Cable Shrug	绳索耸肩
+0222	Cable Side Bend	绳索体侧屈
+0221	Cable Side Bend Crunch (Bosu Ball)	绳索体侧屈卷腹（波速球）
+0223	Cable Side Crunch	绳索侧卷腹
+1717	Cable Squat Row (With Rope Attachment)	绳索深蹲划船（绳把）
+1644	Cable Squatting Curl	绳索蹲姿弯举
+0224	Cable Standing Back Wrist Curl	绳索站姿背后腕弯举
+1375	Cable Standing Calf Raise	绳索站姿提踵
+0225	Cable Standing Cross-over High Reverse Fly	绳索站姿交叉高位反向飞鸟
+0226	Cable Standing Crunch	绳索站姿卷腹
+0874	Cable Standing Crunch (With Rope Attachment)	绳索站姿卷腹（绳把）
+0227	Cable Standing Fly	绳索站姿飞鸟
+0228	Cable Standing Hip Extension	绳索站姿髋伸展
+0229	Cable Standing Inner Curl	绳索站姿内侧弯举
+0230	Cable Standing Lift	绳索站姿上提（伐木式）
+0231	Cable Standing One Arm Triceps Extension	绳索站姿单臂臂屈伸
+1376	Cable Standing One Leg Calf Raise	绳索站姿单腿提踵
+0232	Cable Standing Pulldown (With Rope)	绳索站姿下拉（绳把）
+0233	Cable Standing Rear Delt Row (With Rope)	绳索站姿后束划船（绳把）
+1727	Cable Standing Reverse Grip One Arm Overhead Tricep Extension	绳索站姿反握单臂过头臂屈伸
+0234	Cable Standing Row (V-bar)	绳索站姿划船（V 把）
+0235	Cable Standing Shoulder External Rotation	绳索站姿肩外旋
+0236	Cable Standing Twist Row (V-bar)	绳索站姿转体划船（V 把）
+1269	Cable Standing Up Straight Crossovers	绳索站姿直立夹胸
+0238	Cable Straight Arm Pulldown	绳索直臂下拉
+0237	Cable Straight Arm Pulldown (With Rope)	绳索直臂下拉（绳把）
+0239	Cable Straight Back Seated Row	绳索直背坐姿划船
+0240	Cable Supine Reverse Fly	绳索仰卧反向飞鸟
+2464	Cable Thibaudeau Kayak Row	绳索蒂博多皮划艇划船
+0241	Cable Triceps Pushdown (V-bar)	绳索三头下压（V 把）
+2405	Cable Triceps Pushdown (V-bar) (With Arm Blaster)	绳索三头下压（V 把，臂托）
+0242	Cable Tuck Reverse Crunch	绳索团身反向卷腹
+0243	Cable Twist	绳索转体
+0862	Cable Twist (Up-down)	绳索转体（上下）
+0244	Cable Twisting Pull	绳索转体拉
+1645	Cable Two Arm Curl On Incline Bench	绳索上斜凳双臂弯举
+1728	Cable Two Arm Tricep Kickback	绳索双臂俯身臂屈伸
+0245	Cable Underhand Pulldown	绳索反握下拉
+1270	Cable Upper Chest Crossovers	绳索上胸夹胸
+1324	Cable Upper Row	绳索上位划船
+0246	Cable Upright Row	绳索直立划船
+1325	Cable Wide Grip Rear Pulldown Behind Neck	绳索宽握颈后下拉
+0247	Cable Wrist Curl	绳索腕弯举
+1407	Calf Push Stretch With Hands Against Wall	扶墙推小腿拉伸
+1377	Calf Stretch With Hands Against Wall	扶墙小腿拉伸
+1378	Calf Stretch With Rope	绳带小腿拉伸
+0248	Cambered Bar Lying Row	弧形杆俯卧划船
+2963	Captains Chair Straight Leg Raise	罗马椅直腿举
+1548	Chair Leg Extended Stretch	椅上伸腿拉伸
+1271	Chest And Front Of Shoulder Stretch	胸部与肩前侧拉伸
+0251	Chest Dip	双杠臂屈伸（练胸）
+1430	Chest Dip (On Dip-pull-up Cage)	双杠臂屈伸（练胸，引体架）
+2462	Chest Dip On Straight Bar	单杠臂屈伸（练胸）
+1272	Chest Stretch With Exercise Ball	健身球胸部拉伸
+3216	Chest Tap Push-up (Male)	触胸俯卧撑（男）
+1326	Chin-up	反握引体向上
+0253	Chin-ups (Narrow Parallel Grip)	窄距对握引体向上
+0257	Circles Knee Stretch	膝关节绕环拉伸
+1273	Clap Push Up	击掌俯卧撑
+0258	Clock Push-up	时钟俯卧撑
+1327	Close Grip Chin-up	窄握反握引体向上
+0259	Close-grip Push-up	窄距俯卧撑
+2398	Close-grip Push-up (On Knees)	窄距俯卧撑（跪姿）
+0260	Cocoons	蚕茧卷腹
+1468	Crab Twist Toe Touch	螃蟹式转体触脚尖
+0262	Cross Body Crunch	交叉卷腹
+0267	Crunch (Hands Overhead)	卷腹（双手过头）
+0271	Crunch (On Stability Ball)	健身球卷腹
+0272	Crunch (On Stability Ball, Arms Straight)	健身球卷腹（直臂）
+0274	Crunch Floor	地面卷腹
+3016	Curl-up	卷起
+3769	Curtsey Squat	行礼蹲
+2331	Cycle Cross Trainer	单车式交叉训练机
+0276	Dead Bug	死虫式
+0277	Decline Crunch	下斜卷腹
+0279	Decline Push-up	下斜俯卧撑
+0282	Decline Sit-up	下斜仰卧起坐
+1274	Deep Push Up	深幅俯卧撑
+0283	Diamond Push-up	钻石俯卧撑
+0284	Donkey Calf Raise	骑驴提踵
+1275	Drop Push Up	下落俯卧撑
+0285	Dumbbell Alternate Biceps Curl	哑铃交替弯举
+2403	Dumbbell Alternate Biceps Curl (With Arm Blaster)	哑铃交替弯举（臂托）
+1646	Dumbbell Alternate Hammer Preacher Curl	哑铃交替锤式牧师凳弯举
+1647	Dumbbell Alternate Preacher Curl	哑铃交替牧师凳弯举
+1648	Dumbbell Alternate Seated Hammer Curl	哑铃坐姿交替锤式弯举
+0286	Dumbbell Alternate Side Press	哑铃交替侧推举
+1649	Dumbbell Alternating Bicep Curl With Leg Raised On Exercise Ball	哑铃健身球抬腿交替弯举
+1650	Dumbbell Alternating Seated Bicep Curl On Exercise Ball	哑铃健身球坐姿交替弯举
+2137	Dumbbell Arnold Press	哑铃阿诺德推举
+0287	Dumbbell Arnold Press V. 2	哑铃阿诺德推举（变式 2）
+0288	Dumbbell Around Pullover	哑铃环绕上拉
+0289	Dumbbell Bench Press	哑铃卧推
+0290	Dumbbell Bench Seated Press	哑铃凳上坐姿推举
+0291	Dumbbell Bench Squat	哑铃坐凳深蹲
+0293	Dumbbell Bent Over Row	哑铃俯身划船
+1651	Dumbbell Bicep Curl Lunge With Bowling Motion	哑铃弓步保龄球式弯举
+1652	Dumbbell Bicep Curl On Exercise Ball With Leg Raised	哑铃健身球抬腿弯举
+1653	Dumbbell Bicep Curl With Stork Stance	哑铃单脚站立弯举
+0294	Dumbbell Biceps Curl	哑铃二头弯举
+2401	Dumbbell Biceps Curl (With Arm Blaster)	哑铃二头弯举（臂托）
+1654	Dumbbell Biceps Curl Reverse	哑铃反握二头弯举
+1655	Dumbbell Biceps Curl Squat	哑铃弯举深蹲
+1656	Dumbbell Biceps Curl V Sit On Bosu Ball	哑铃波速球 V 字坐弯举
+1201	Dumbbell Burpee	哑铃波比跳
+0295	Dumbbell Clean	哑铃高翻
+1731	Dumbbell Close Grip Press	哑铃窄距推举
+0296	Dumbbell Close-grip Press	哑铃窄握卧推
+0297	Dumbbell Concentration Curl	哑铃集中弯举
+3635	Dumbbell Contralateral Forward Lunge	哑铃对侧前弓步
+0298	Dumbbell Cross Body Hammer Curl	哑铃交叉锤式弯举
+1657	Dumbbell Cross Body Hammer Curl V. 2	哑铃交叉锤式弯举（变式 2）
+0299	Dumbbell Cuban Press	哑铃古巴推举
+2136	Dumbbell Cuban Press V. 2	哑铃古巴推举（变式 2）
+0300	Dumbbell Deadlift	哑铃硬拉
+0301	Dumbbell Decline Bench Press	哑铃下斜卧推
+0302	Dumbbell Decline Fly	哑铃下斜飞鸟
+0303	Dumbbell Decline Hammer Press	哑铃下斜锤式卧推
+1276	Dumbbell Decline One Arm Fly	哑铃下斜单臂飞鸟
+1617	Dumbbell Decline One Arm Hammer Press	哑铃下斜单臂锤式卧推
+0305	Dumbbell Decline Shrug	哑铃下斜耸肩
+0304	Dumbbell Decline Shrug V. 2	哑铃下斜耸肩（变式 2）
+0306	Dumbbell Decline Triceps Extension	哑铃下斜臂屈伸
+0307	Dumbbell Decline Twist Fly	哑铃下斜旋转飞鸟
+1437	Dumbbell Finger Curls	哑铃手指弯举
+0308	Dumbbell Fly	哑铃飞鸟
+1277	Dumbbell Fly On Exercise Ball	哑铃健身球飞鸟
+1732	Dumbbell Forward Lunge Triceps Extension	哑铃前弓步臂屈伸
+0310	Dumbbell Front Raise	哑铃前平举
+0309	Dumbbell Front Raise V. 2	哑铃前平举（变式 2）
+0311	Dumbbell Full Can Lateral Raise	哑铃满罐侧平举
+1760	Dumbbell Goblet Squat	哑铃高脚杯深蹲
+0313	Dumbbell Hammer Curl	哑铃锤式弯举
+1659	Dumbbell Hammer Curl On Exercise Ball	哑铃健身球锤式弯举
+0312	Dumbbell Hammer Curl V. 2	哑铃锤式弯举（变式 2）
+2402	Dumbbell Hammer Curls (With Arm Blaster)	哑铃锤式弯举（臂托）
+1664	Dumbbell High Curl	哑铃高位弯举
+3545	Dumbbell Incline Alternate Press	哑铃上斜交替卧推
+0314	Dumbbell Incline Bench Press	哑铃上斜卧推
+0315	Dumbbell Incline Biceps Curl	哑铃上斜二头弯举
+0316	Dumbbell Incline Breeding	哑铃上斜扩胸
+0318	Dumbbell Incline Curl	哑铃上斜弯举
+0317	Dumbbell Incline Curl V. 2	哑铃上斜弯举（变式 2）
+0319	Dumbbell Incline Fly	哑铃上斜飞鸟
+1278	Dumbbell Incline Fly On Exercise Ball	哑铃健身球上斜飞鸟
+0320	Dumbbell Incline Hammer Curl	哑铃上斜锤式弯举
+0321	Dumbbell Incline Hammer Press	哑铃上斜锤式卧推
+1618	Dumbbell Incline Hammer Press On Exercise Ball	哑铃健身球上斜锤式卧推
+0322	Dumbbell Incline Inner Biceps Curl	哑铃上斜内侧弯举
+1279	Dumbbell Incline One Arm Fly	哑铃上斜单臂飞鸟
+1280	Dumbbell Incline One Arm Fly On Exercise Ball	哑铃健身球上斜单臂飞鸟
+1619	Dumbbell Incline One Arm Hammer Press	哑铃上斜单臂锤式卧推
+1620	Dumbbell Incline One Arm Hammer Press On Exercise Ball	哑铃健身球上斜单臂锤式卧推
+0323	Dumbbell Incline One Arm Lateral Raise	哑铃上斜单臂侧平举
+1281	Dumbbell Incline One Arm Press	哑铃上斜单臂卧推
+1282	Dumbbell Incline One Arm Press On Exercise Ball	哑铃健身球上斜单臂卧推
+0324	Dumbbell Incline Palm-in Press	哑铃上斜对握卧推
+1283	Dumbbell Incline Press On Exercise Ball	哑铃健身球上斜卧推
+0325	Dumbbell Incline Raise	哑铃上斜平举
+0326	Dumbbell Incline Rear Lateral Raise	哑铃上斜后束侧平举
+0327	Dumbbell Incline Row	哑铃上斜划船
+0328	Dumbbell Incline Shoulder Raise	哑铃上斜举肩
+0329	Dumbbell Incline Shrug	哑铃上斜耸肩
+3542	Dumbbell Incline T-raise	哑铃上斜 T 字举
+0330	Dumbbell Incline Triceps Extension	哑铃上斜臂屈伸
+0331	Dumbbell Incline Twisted Flyes	哑铃上斜旋转飞鸟
+1733	Dumbbell Incline Two Arm Extension	哑铃上斜双臂臂屈伸
+3541	Dumbbell Incline Y-raise	哑铃上斜 Y 字举
+0332	Dumbbell Iron Cross	哑铃铁十字
+0333	Dumbbell Kickback	哑铃俯身臂屈伸
+1734	Dumbbell Kickbacks On Exercise Ball	哑铃健身球俯身臂屈伸
+1660	Dumbbell Kneeling Bicep Curl Exercise Ball	哑铃健身球跪姿弯举
+0334	Dumbbell Lateral Raise	哑铃侧平举
+0335	Dumbbell Lateral To Front Raise	哑铃侧平举接前平举
+0336	Dumbbell Lunge	哑铃弓步蹲
+1658	Dumbbell Lunge With Bicep Curl	哑铃弓步弯举
+0337	Dumbbell Lying Extension (Across Face)	哑铃仰卧臂屈伸（过面）
+1729	Dumbbell Lying Alternate Extension	哑铃仰卧交替臂屈伸
+0338	Dumbbell Lying Elbow Press	哑铃仰卧肘推
+0863	Dumbbell Lying External Shoulder Rotation	哑铃侧卧肩外旋
+0339	Dumbbell Lying Femoral	哑铃俯卧腿弯举
+0340	Dumbbell Lying Hammer Press	哑铃仰卧锤式推举
+2470	Dumbbell Lying On Floor Rear Delt Raise	哑铃地面俯卧后束举
+0341	Dumbbell Lying One Arm Deltoid Rear	哑铃俯卧单臂后束举
+0343	Dumbbell Lying One Arm Press	哑铃仰卧单臂推举
+0342	Dumbbell Lying One Arm Press V. 2	哑铃仰卧单臂推举（变式 2）
+0344	Dumbbell Lying One Arm Pronated Triceps Extension	哑铃仰卧单臂正握臂屈伸
+0345	Dumbbell Lying One Arm Rear Lateral Raise	哑铃侧卧单臂后束侧平举
+0346	Dumbbell Lying One Arm Supinated Triceps Extension	哑铃仰卧单臂反握臂屈伸
+0347	Dumbbell Lying Pronation	哑铃俯卧前臂旋前
+2705	Dumbbell Lying Pronation On Floor	哑铃地面俯卧前臂旋前
+1284	Dumbbell Lying Pullover On Exercise Ball	哑铃健身球仰卧上拉
+1328	Dumbbell Lying Rear Delt Row	哑铃俯卧后束划船
+0348	Dumbbell Lying Rear Lateral Raise	哑铃俯卧后束侧平举
+1735	Dumbbell Lying Single Extension	哑铃仰卧单侧臂屈伸
+0349	Dumbbell Lying Supination	哑铃俯卧前臂旋后
+2706	Dumbbell Lying Supination On Floor	哑铃地面俯卧前臂旋后
+1661	Dumbbell Lying Supine Biceps Curl	哑铃仰卧二头弯举
+0350	Dumbbell Lying Supine Curl	哑铃仰卧弯举
+0351	Dumbbell Lying Triceps Extension	哑铃仰卧臂屈伸
+1662	Dumbbell Lying Wide Curl	哑铃仰卧宽距弯举
+0352	Dumbbell Neutral Grip Bench Press	哑铃对握卧推
+1285	Dumbbell One Arm Bench Fly	哑铃单臂卧推凳飞鸟
+0292	Dumbbell One Arm Bent-over Row	哑铃单臂俯身划船
+1286	Dumbbell One Arm Chest Fly On Exercise Ball	哑铃健身球单臂胸部飞鸟
+0353	Dumbbell One Arm Concentration Curl (On Stability Ball)	哑铃健身球单臂集中弯举
+1287	Dumbbell One Arm Decline Chest Press	哑铃单臂下斜推胸
+1288	Dumbbell One Arm Fly On Exercise Ball	哑铃健身球单臂飞鸟
+1736	Dumbbell One Arm French Press On Exercise Ball	哑铃健身球单臂法式推举
+1663	Dumbbell One Arm Hammer Preacher Curl	哑铃单臂锤式牧师凳弯举
+1621	Dumbbell One Arm Hammer Press On Exercise Ball	哑铃健身球单臂锤式卧推
+1289	Dumbbell One Arm Incline Chest Press	哑铃单臂上斜推胸
+0354	Dumbbell One Arm Kickback	哑铃单臂俯身臂屈伸
+0355	Dumbbell One Arm Lateral Raise	哑铃单臂侧平举
+0356	Dumbbell One Arm Lateral Raise With Support	哑铃单臂侧平举（扶撑）
+1290	Dumbbell One Arm Press On Exercise Ball	哑铃健身球单臂卧推
+1665	Dumbbell One Arm Prone Curl	哑铃单臂俯卧弯举
+1666	Dumbbell One Arm Prone Hammer Curl	哑铃单臂俯卧锤式弯举
+1291	Dumbbell One Arm Pullover On Exercise Ball	哑铃健身球单臂上拉
+0358	Dumbbell One Arm Reverse Wrist Curl	哑铃单臂反握腕弯举
+0359	Dumbbell One Arm Reverse Fly (With Support)	哑铃单臂反向飞鸟（扶撑）
+1622	Dumbbell One Arm Reverse Grip Press	哑铃单臂反握卧推
+1414	Dumbbell One Arm Reverse Preacher Curl	哑铃单臂反握牧师凳弯举
+1667	Dumbbell One Arm Reverse Spider Curl	哑铃单臂反握蜘蛛弯举
+1668	Dumbbell One Arm Seated Bicep Curl On Exercise Ball	哑铃健身球单臂坐姿弯举
+1669	Dumbbell One Arm Seated Hammer Curl	哑铃单臂坐姿锤式弯举
+1415	Dumbbell One Arm Seated Neutral Wrist Curl	哑铃单臂坐姿中立腕弯举
+0361	Dumbbell One Arm Shoulder Press	哑铃单臂肩推
+0360	Dumbbell One Arm Shoulder Press V. 2	哑铃单臂肩推（变式 2）
+3888	Dumbbell One Arm Snatch	哑铃单臂抓举
+1670	Dumbbell One Arm Standing Curl	哑铃单臂站姿弯举
+1671	Dumbbell One Arm Standing Hammer Curl	哑铃单臂站姿锤式弯举
+0362	Dumbbell One Arm Triceps Extension (On Bench)	哑铃单臂臂屈伸（凳上）
+0363	Dumbbell One Arm Upright Row	哑铃单臂直立划船
+0364	Dumbbell One Arm Wrist Curl	哑铃单臂腕弯举
+1672	Dumbbell One Arm Zottman Preacher Curl	哑铃单臂佐特曼牧师凳弯举
+1292	Dumbbell One Leg Fly On Exercise Ball	哑铃健身球单腿飞鸟
+0365	Dumbbell Over Bench Neutral Wrist Curl	哑铃凳上中立腕弯举
+0366	Dumbbell Over Bench One Arm Neutral Wrist Curl	哑铃凳上单臂中立腕弯举
+1441	Dumbbell Over Bench One Arm Reverse Wrist Curl	哑铃凳上单臂反握腕弯举
+0367	Dumbbell Over Bench One Arm Wrist Curl	哑铃凳上单臂腕弯举
+0368	Dumbbell Over Bench Revers Wrist Curl	哑铃凳上反握腕弯举
+0369	Dumbbell Over Bench Wrist Curl	哑铃凳上腕弯举
+1329	Dumbbell Palm Rotational Bent Over Row	哑铃旋掌俯身划船
+1623	Dumbbell Palms In Incline Bench Press	哑铃对握上斜卧推
+0370	Dumbbell Peacher Hammer Curl	哑铃牧师凳锤式弯举
+0371	Dumbbell Plyo Squat	哑铃爆发力深蹲
+0372	Dumbbell Preacher Curl	哑铃牧师凳弯举
+1673	Dumbbell Preacher Curl Over Exercise Ball	哑铃健身球牧师凳弯举
+1293	Dumbbell Press On Exercise Ball	哑铃健身球卧推
+0373	Dumbbell Pronate-grip Triceps Extension	哑铃正握臂屈伸
+0374	Dumbbell Prone Incline Curl	哑铃俯卧上斜弯举
+1674	Dumbbell Prone Incline Hammer Curl	哑铃俯卧上斜锤式弯举
+0375	Dumbbell Pullover	哑铃仰卧上拉
+1294	Dumbbell Pullover Hip Extension On Exercise Ball	哑铃健身球上拉髋伸展
+1295	Dumbbell Pullover On Exercise Ball	哑铃健身球上拉
+1700	Dumbbell Push Press	哑铃借力推举
+0376	Dumbbell Raise	哑铃上举
+2292	Dumbbell Rear Delt Raise	哑铃后束举
+0377	Dumbbell Rear Delt Row_shoulder	哑铃后束划船（练肩）
+0378	Dumbbell Rear Fly	哑铃后束飞鸟
+0380	Dumbbell Rear Lateral Raise	哑铃后束侧平举
+0379	Dumbbell Rear Lateral Raise (Support Head)	哑铃后束侧平举（头部支撑）
+0381	Dumbbell Rear Lunge	哑铃后撤弓步蹲
+0382	Dumbbell Revers Grip Biceps Curl	哑铃反握弯举
+1624	Dumbbell Reverse Bench Press	哑铃反握卧推
+0383	Dumbbell Reverse Fly	哑铃反向飞鸟
+1330	Dumbbell Reverse Grip Incline Bench One Arm Row	哑铃反握上斜凳单臂划船
+1331	Dumbbell Reverse Grip Incline Bench Two Arm Row	哑铃反握上斜凳双臂划船
+2327	Dumbbell Reverse Grip Row (Female)	哑铃反握划船（女）
+0384	Dumbbell Reverse Preacher Curl	哑铃反握牧师凳弯举
+1675	Dumbbell Reverse Spider Curl	哑铃反握蜘蛛弯举
+0385	Dumbbell Reverse Wrist Curl	哑铃反握腕弯举
+1459	Dumbbell Romanian Deadlift	哑铃罗马尼亚硬拉
+0386	Dumbbell Rotation Reverse Fly	哑铃旋转反向飞鸟
+2397	Dumbbell Scott Press	哑铃斯科特推举
+0387	Dumbbell Seated Alternate Front Raise	哑铃坐姿交替前平举
+1676	Dumbbell Seated Alternate Hammer Curl On Exercise Ball	哑铃健身球坐姿交替锤式弯举
+0388	Dumbbell Seated Alternate Press	哑铃坐姿交替推举
+3546	Dumbbell Seated Alternate Shoulder	哑铃坐姿交替肩推
+0389	Dumbbell Seated Bench Extension	哑铃凳上坐姿臂屈伸
+2317	Dumbbell Seated Bent Arm Lateral Raise	哑铃坐姿屈臂侧平举
+1730	Dumbbell Seated Bent Over Alternate Kickback	哑铃坐姿俯身交替臂屈伸
+1737	Dumbbell Seated Bent Over Triceps Extension	哑铃坐姿俯身臂屈伸
+1677	Dumbbell Seated Bicep Curl	哑铃坐姿二头弯举
+0390	Dumbbell Seated Biceps Curl (On Stability Ball)	哑铃健身球坐姿二头弯举
+3547	Dumbbell Seated Biceps Curl To Shoulder Press	哑铃坐姿弯举接肩推
+1379	Dumbbell Seated Calf Raise	哑铃坐姿提踵
+0391	Dumbbell Seated Curl	哑铃坐姿弯举
+0392	Dumbbell Seated Front Raise	哑铃坐姿前平举
+1678	Dumbbell Seated Hammer Curl	哑铃坐姿锤式弯举
+0393	Dumbbell Seated Inner Biceps Curl	哑铃坐姿内侧弯举
+0394	Dumbbell Seated Kickback	哑铃坐姿俯身臂后伸
+0396	Dumbbell Seated Lateral Raise	哑铃坐姿侧平举
+0395	Dumbbell Seated Lateral Raise V. 2	哑铃坐姿侧平举（变式 2）
+0397	Dumbbell Seated Neutral Wrist Curl	哑铃坐姿中立腕弯举
+1679	Dumbbell Seated One Arm Bicep Curl On Exercise Ball With Leg Raised	哑铃健身球坐姿抬腿单臂弯举
+0398	Dumbbell Seated One Arm Kickback	哑铃坐姿单臂俯身臂屈伸
+0399	Dumbbell Seated One Arm Rotate	哑铃坐姿单臂旋转
+0400	Dumbbell Seated One Leg Calf Raise	哑铃坐姿单腿提踵
+1380	Dumbbell Seated One Leg Calf Raise - Hammer Grip	哑铃坐姿单腿提踵（锤式握）
+1381	Dumbbell Seated One Leg Calf Raise - Palm Up	哑铃坐姿单腿提踵（掌心向上）
+0401	Dumbbell Seated Palms Up Wrist Curl	哑铃坐姿掌心向上腕弯举
+0402	Dumbbell Seated Preacher Curl	哑铃坐姿牧师凳弯举
+0403	Dumbbell Seated Revers Grip Concentration Curl	哑铃坐姿反握集中弯举
+1738	Dumbbell Seated Reverse Grip One Arm Overhead Tricep Extension	哑铃坐姿反握单臂过头臂屈伸
+0405	Dumbbell Seated Shoulder Press	哑铃坐姿肩推
+0404	Dumbbell Seated Shoulder Press (Parallel Grip)	哑铃坐姿肩推（对握）
+2188	Dumbbell Seated Triceps Extension	哑铃坐姿臂屈伸
+0406	Dumbbell Shrug	哑铃耸肩
+0407	Dumbbell Side Bend	哑铃体侧屈
+0408	Dumbbell Side Lying One Hand Raise	哑铃侧卧单臂举
+3664	Dumbbell Side Plank With Rear Fly	哑铃侧平板支撑后束飞鸟
+3548	Dumbbell Single Arm Overhead Carry	哑铃单臂过头行走
+0409	Dumbbell Single Leg Calf Raise	哑铃单腿提踵
+1757	Dumbbell Single Leg Deadlift	哑铃单腿硬拉
+2805	Dumbbell Single Leg Deadlift With Stepbox Support	哑铃单腿硬拉（踏箱支撑）
+0410	Dumbbell Single Leg Split Squat	哑铃单腿分腿蹲
+0411	Dumbbell Single Leg Squat	哑铃单腿深蹲
+0413	Dumbbell Squat	哑铃深蹲
+3560	Dumbbell Standing Alternate Hammer Curl And Press	哑铃站姿交替锤式弯举接推举
+0414	Dumbbell Standing Alternate Overhead Press	哑铃站姿交替过头推举
+0415	Dumbbell Standing Alternate Raise	哑铃站姿交替平举
+1739	Dumbbell Standing Alternating Tricep Kickback	哑铃站姿交替臂屈伸
+2143	Dumbbell Standing Around World	哑铃站姿环绕世界
+1740	Dumbbell Standing Bent Over One Arm Triceps Extension	哑铃站姿俯身单臂臂屈伸
+1741	Dumbbell Standing Bent Over Two Arm Triceps Extension	哑铃站姿俯身双臂臂屈伸
+0416	Dumbbell Standing Biceps Curl	哑铃站姿二头弯举
+0417	Dumbbell Standing Calf Raise	哑铃站姿提踵
+0418	Dumbbell Standing Concentration Curl	哑铃站姿集中弯举
+0419	Dumbbell Standing Front Raise Above Head	哑铃站姿前平举过头
+2321	Dumbbell Standing Inner Biceps Curl V. 2	哑铃站姿内侧弯举（变式 2）
+0420	Dumbbell Standing Kickback	哑铃站姿俯身臂后伸
+0421	Dumbbell Standing One Arm Concentration Curl	哑铃站姿单臂集中弯举
+0422	Dumbbell Standing One Arm Curl (Over Incline Bench)	哑铃站姿单臂弯举（上斜凳）
+1680	Dumbbell Standing One Arm Curl Over Incline Bench	哑铃站姿上斜凳单臂弯举
+0423	Dumbbell Standing One Arm Extension	哑铃站姿单臂臂屈伸
+0424	Dumbbell Standing One Arm Palm In Press	哑铃站姿单臂对握推举
+0425	Dumbbell Standing One Arm Reverse Curl	哑铃站姿单臂反握弯举
+0426	Dumbbell Standing Overhead Press	哑铃站姿过头推举
+0427	Dumbbell Standing Palms In Press	哑铃站姿对握推举
+0428	Dumbbell Standing Preacher Curl	哑铃站姿牧师凳弯举
+0429	Dumbbell Standing Reverse Curl	哑铃站姿反握弯举
+0430	Dumbbell Standing Triceps Extension	哑铃站姿臂屈伸
+2293	Dumbbell Standing Zottman Preacher Curl	哑铃站姿佐特曼牧师凳弯举
+1684	Dumbbell Step Up Single Leg Balance With Bicep Curl	哑铃登台阶单腿平衡弯举
+0431	Dumbbell Step-up	哑铃登台阶
+2796	Dumbbell Step-up Lunge	哑铃登台阶弓步
+2812	Dumbbell Step-up Split Squat	哑铃登台阶分腿蹲
+0432	Dumbbell Stiff Leg Deadlift	哑铃直腿硬拉
+0433	Dumbbell Straight Arm Pullover	哑铃直臂上拉
+0434	Dumbbell Straight Leg Deadlift	哑铃绷直腿硬拉
+2808	Dumbbell Sumo Pull Through	哑铃相扑胯下拉
+2803	Dumbbell Supported Squat	哑铃扶撑深蹲
+0436	Dumbbell Tate Press	哑铃泰特推举
+1742	Dumbbell Tricep Kickback With Stork Stance	哑铃单脚站立臂屈伸
+1743	Dumbbell Twisting Bench Press	哑铃旋转卧推
+0437	Dumbbell Upright Row	哑铃直立划船
+1765	Dumbbell Upright Row (Back Pov)	哑铃直立划船（后视角）
+0864	Dumbbell Upright Shoulder External Rotation	哑铃直立肩外旋
+5201	Dumbbell Waiter Biceps Curl	哑铃服务员弯举
+0438	Dumbbell W-press	哑铃 W 推举
+0439	Dumbbell Zottman Curl	哑铃佐特曼弯举
+2294	Dumbbell Zottman Preacher Curl	哑铃佐特曼牧师凳弯举
+2189	Dumbbells Seated Triceps Extension	双哑铃坐姿臂屈伸
+1167	Dynamic Chest Stretch (Male)	动态胸部拉伸（男）
+3287	Elbow Dips	肘撑臂屈伸
+1772	Elbow Lift - Reverse Push-up	抬肘反向俯卧撑
+0443	Elbow-to-knee	肘碰膝
+3292	Elevator	肘撑升降（双杠）
+1332	Exercise Ball Alternating Arm Ups	健身球交替抬臂
+1333	Exercise Ball Back Extension With Arms Extended	健身球背部伸展（双臂伸直）
+1334	Exercise Ball Back Extension With Hands Behind Head	健身球背部伸展（双手抱头）
+1335	Exercise Ball Back Extension With Knees Off Ground	健身球背部伸展（膝盖离地）
+1336	Exercise Ball Back Extension With Rotation	健身球背部伸展转体
+1744	Exercise Ball Dip	健身球臂屈伸
+1559	Exercise Ball Hip Flexor Stretch	健身球髋屈肌拉伸
+1338	Exercise Ball Hug	抱健身球
+1339	Exercise Ball Lat Stretch	健身球背阔肌拉伸
+1341	Exercise Ball Lower Back Stretch (Pyramid)	健身球下背拉伸（金字塔式）
+1342	Exercise Ball Lying Side Lat Stretch	健身球侧卧背阔肌拉伸
+1382	Exercise Ball On The Wall Calf Raise	健身球靠墙提踵
+3241	Exercise Ball On The Wall Calf Raise (Tennis Ball Between Ankles)	健身球靠墙提踵（脚踝夹网球）
+3240	Exercise Ball On The Wall Calf Raise (Tennis Ball Between Knees)	健身球靠墙提踵（膝盖夹网球）
+1416	Exercise Ball One Leg Prone Lower Body Rotation	健身球单腿俯卧下身旋转
+1417	Exercise Ball One Legged Diagonal Kick Hamstring Curl	健身球单腿斜踢腿弯举
+1296	Exercise Ball Pike Push Up	健身球屈体俯卧撑
+1343	Exercise Ball Prone Leg Raise	健身球俯卧抬腿
+1560	Exercise Ball Seated Hamstring Stretch	健身球坐姿腘绳肌拉伸
+1745	Exercise Ball Seated Triceps Stretch	健身球坐姿三头肌拉伸
+1746	Exercise Ball Supine Triceps Extension	健身球仰卧臂屈伸
+1747	Ez Bar French Press On Exercise Ball	曲杆健身球法式推举
+3010	Ez Bar Lying Bent Arms Pullover	曲杆仰卧屈臂上拉
+1748	Ez Bar Lying Close Grip Triceps Extension Behind Head	曲杆仰卧窄握头后臂屈伸
+1344	Ez Bar Reverse Grip Bent Over Row	曲杆反握俯身划船
+1682	Ez Bar Seated Close Grip Concentration Curl	曲杆坐姿窄握集中弯举
+1749	Ez Bar Standing French Press	曲杆站姿法式推举
+0445	Ez Barbell Anti Gravity Press	曲杆反重力推举
+1627	Ez Barbell Close Grip Preacher Curl	曲杆窄握牧师凳弯举
+0446	Ez Barbell Close-grip Curl	曲杆窄握弯举
+0447	Ez Barbell Curl	曲杆弯举
+0448	Ez Barbell Decline Close Grip Face Press	曲杆下斜窄握面部推举
+2186	Ez Barbell Decline Triceps Extension	曲杆下斜臂屈伸
+0449	Ez Barbell Incline Triceps Extension	曲杆上斜臂屈伸
+0450	Ez Barbell Jm Bench Press	曲杆 JM 卧推
+0451	Ez Barbell Reverse Grip Curl	曲杆反握弯举
+0452	Ez Barbell Reverse Grip Preacher Curl	曲杆反握牧师凳弯举
+1458	Ez Barbell Seated Curls	曲杆坐姿弯举
+0453	Ez Barbell Seated Triceps Extension	曲杆坐姿臂屈伸
+0454	Ez Barbell Spider Curl	曲杆蜘蛛弯举
+1628	Ez Barbell Spider Curl	曲杆蜘蛛弯举（变式 2）
+2404	Ez-bar Biceps Curl (With Arm Blaster)	曲杆二头弯举（臂托）
+2432	Ez-bar Close-grip Bench Press	曲杆窄握卧推
+2741	Ez-barbell Standing Wide Grip Biceps Curl	曲杆站姿宽握二头弯举
+2133	Farmers Walk	农夫行走
+0455	Finger Curls	手指弯举
+3303	Flag	人体旗帜
+0456	Flexion Leg Sit Up (Bent Knee)	屈膝仰卧起坐
+0457	Flexion Leg Sit Up (Straight Arm)	直臂仰卧起坐
+0458	Floor Fly (With Barbell)	地板飞鸟（杠铃）
+0459	Flutter Kicks	交替打腿
+1472	Forward Jump	向前跳
+3470	Forward Lunge (Male)	前弓步（男）
+3194	Frankenstein Squat	科学怪人深蹲
+2429	Frog Crunch	蛙式卷腹
+3301	Frog Planche	蛙式俄式挺身
+3296	Front Lever	前水平
+3295	Front Lever Reps	前水平（次数）
+0464	Front Plank With Twist	平板支撑转体
+3315	Full Maltese	完整马耳他十字
+3299	Full Planche	完整俄式挺身
+3327	Full Planche Push-up	完整俄式俯卧撑
+0466	Gironda Sternum Chin	吉隆达胸骨引体向上
+3561	Glute Bridge March	臀桥踏步
+3523	Glute Bridge Two Legs On Bench (Male)	凳上双腿臀桥（男）
+3193	Glute-ham Raise	臀腿抬升
+0467	Gorilla Chin	大猩猩引体向上
+0469	Groin Crunch	腹股沟卷腹
+1383	Hack Calf Raise	哈克机提踵
+1384	Hack One Leg Calf Raise	哈克机单腿提踵
+3221	Half Knee Bends (Male)	半屈膝蹲（男）
+3202	Half Sit-up (Male)	半程仰卧起坐（男）
+1511	Hamstring Stretch	腘绳肌拉伸
+2139	Hands Bike	手摇车
+3218	Hands Clasped Circular Toe Touch (Male)	双手交握环绕触脚尖（男）
+3215	Hands Reversed Clasped Circular Toe Touch (Male)	双手反向交握环绕触脚尖（男）
+3302	Handstand	倒立
+0471	Handstand Push-up	倒立撑
+1764	Hanging Leg Hip Raise	悬垂举腿抬臀
+0472	Hanging Leg Raise	悬垂举腿
+1761	Hanging Oblique Knee Raise	悬垂斜向提膝
+0473	Hanging Pike	悬垂屈体
+0474	Hanging Straight Leg Hip Raise	悬垂直腿抬臀
+0475	Hanging Straight Leg Raise	悬垂直腿举
+0476	Hanging Straight Twisting Leg Hip Raise	悬垂直腿转体抬臀
+3636	High Knee Against Wall	靠墙高抬腿
+0484	Hip Raise (Bent Knee)	抬臀（屈膝）
+1418	Hug Keens To Chest	抱膝贴胸拉伸
+3234	Hyght Dumbbell Fly	哑铃海特飞鸟
+0489	Hyperextension	背部伸展（罗马椅）
+0488	Hyperextension (On Bench)	背部伸展（凳上）
+3289	Impossible Dips	不可能臂屈伸
+1471	Inchworm	尺蠖爬行
+3698	Inchworm V. 2	尺蠖爬行（变式 2）
+0490	Incline Close-grip Push-up	上斜窄距俯卧撑
+0491	Incline Leg Hip Raise (Leg Straight)	上斜直腿抬臀
+0492	Incline Push Up Depth Jump	上斜俯卧撑跳深
+0493	Incline Push-up	上斜俯卧撑
+3785	Incline Push-up (On Box)	上斜俯卧撑（跳箱）
+0494	Incline Reverse Grip Push-up	上斜反手俯卧撑
+3011	Incline Scapula Push Up	上斜肩胛俯卧撑
+0495	Incline Twisting Sit-up	上斜转体仰卧起坐
+1564	Intermediate Hip Flexor And Quad Stretch	中级髋屈肌与股四头肌拉伸
+0496	Inverse Leg Curl (Bench Support)	反向腿弯举（凳支撑）
+2400	Inverse Leg Curl (On Pull-up Cable Machine)	反向腿弯举（下拉器械）
+0499	Inverted Row	反向划船
+2300	Inverted Row Bent Knees	反向划船（屈膝）
+2298	Inverted Row On Bench	反向划船（凳上）
+0497	Inverted Row V. 2	反向划船（变式 2）
+0498	Inverted Row With Straps	反向划船（吊带）
+1419	Iron Cross Stretch	铁十字拉伸
+1297	Isometric Chest Squeeze	静力夹胸
+0500	Isometric Wipers	静力雨刷
+0501	Jack Burpee	开合波比跳
+3224	Jack Jump (Male)	开合跳（男）
+0507	Jackknife Sit-up	折刀仰卧起坐
+0508	Janda Sit-up	扬达仰卧起坐
+2612	Jump Rope	跳绳
+0514	Jump Squat	跳蹲
+0513	Jump Squat V. 2	跳蹲（变式 2）
+0517	Kettlebell Advanced Windmill	壶铃高级风车
+0518	Kettlebell Alternating Hang Clean	壶铃交替悬垂翻
+0520	Kettlebell Alternating Press	壶铃交替推举
+0519	Kettlebell Alternating Press On Floor	壶铃地板交替推举
+0521	Kettlebell Alternating Renegade Row	壶铃交替叛徒划船
+0522	Kettlebell Alternating Row	壶铃交替划船
+0523	Kettlebell Arnold Press	壶铃阿诺德推举
+0524	Kettlebell Bent Press	壶铃侧屈推举
+0525	Kettlebell Bottoms Up Clean From The Hang Position	壶铃倒握悬垂翻
+0526	Kettlebell Double Alternating Hang Clean	双壶铃交替悬垂翻
+0527	Kettlebell Double Jerk	双壶铃挺举
+0528	Kettlebell Double Push Press	双壶铃借力推举
+0529	Kettlebell Double Snatch	双壶铃抓举
+0530	Kettlebell Double Windmill	双壶铃风车
+0531	Kettlebell Extended Range One Arm Press On Floor	壶铃地板单臂加幅推举
+0532	Kettlebell Figure 8	壶铃 8 字绕腿
+0533	Kettlebell Front Squat	壶铃前蹲
+0534	Kettlebell Goblet Squat	壶铃高脚杯深蹲
+0535	Kettlebell Hang Clean	壶铃悬垂翻
+0536	Kettlebell Lunge Pass Through	壶铃弓步胯下传递
+0537	Kettlebell One Arm Clean And Jerk	壶铃单臂翻挺
+1298	Kettlebell One Arm Floor Press	壶铃单臂地板推举
+0538	Kettlebell One Arm Jerk	壶铃单臂上挺
+0539	Kettlebell One Arm Military Press To The Side	壶铃单臂侧向推举
+0540	Kettlebell One Arm Push Press	壶铃单臂借力推举
+0541	Kettlebell One Arm Row	壶铃单臂划船
+0542	Kettlebell One Arm Snatch	壶铃单臂抓举
+0543	Kettlebell Pirate Supper Legs	壶铃海盗船式抬腿
+0544	Kettlebell Pistol Squat	壶铃单腿深蹲（手枪式）
+0545	Kettlebell Plyo Push-up	壶铃爆发力俯卧撑
+0546	Kettlebell Seated Press	壶铃坐姿推举
+1438	Kettlebell Seated Two Arm Military Press	壶铃坐姿双臂推举
+0547	Kettlebell Seesaw Press	壶铃跷跷板推举
+0548	Kettlebell Sumo High Pull	壶铃相扑高拉
+0549	Kettlebell Swing	壶铃摇摆
+0550	Kettlebell Thruster	壶铃火箭推
+0551	Kettlebell Turkish Get Up (Squat Style)	壶铃土耳其起立（深蹲式）
+0552	Kettlebell Two Arm Clean	壶铃双臂翻
+0553	Kettlebell Two Arm Military Press	壶铃双臂推举
+1345	Kettlebell Two Arm Row	壶铃双臂划船
+0554	Kettlebell Windmill	壶铃风车
+0555	Kick Out Sit	坐姿踢腿穿越
+0558	Kipping Muscle Up	摆荡双力臂
+3640	Knee Touch Crunch	触膝卷腹
+1420	Kneeling Jump Squat	跪姿跳蹲
+1346	Kneeling Lat Stretch	跪姿背阔肌拉伸
+3239	Kneeling Plank Tap Shoulder (Male)	跪姿平板支撑触肩（男）
+3211	Kneeling Push-up (Male)	跪姿俯卧撑（男）
+3288	Korean Dips	韩式臂屈伸
+3418	L-pull-up	L 形引体向上
+3419	L-sit On Floor	地面 L 形支撑
+0562	Landmine 180	地雷管 180 度转体
+3237	Landmine Lateral Raise	地雷管侧平举
+3300	Lean Planche	倾身俄式挺身
+2271	Left Hook. Boxing	左勾拳（拳击）
+0570	Leg Pull In Flat Bench	平凳收腿
+1576	Leg Up Hamstring Stretch	抬腿腘绳肌拉伸
+2287	Lever Alternate Leg Press	器械交替腿举
+0571	Lever Alternating Narrow Grip Seated Row	器械交替窄握坐姿划船
+0572	Lever Assisted Chin-up	器械辅助反握引体向上
+0573	Lever Back Extension	器械背部伸展
+0574	Lever Bent Over Row	器械俯身划船
+3200	Lever Bent-over Row With V-bar	器械俯身划船（V 把）
+0575	Lever Bicep Curl	器械二头弯举
+2289	Lever Calf Press	器械小腿推举
+0577	Lever Chest Press	器械推胸
+0576	Lever Chest Press	器械推胸（变式 2）
+0578	Lever Deadlift	器械硬拉
+1300	Lever Decline Chest Press	器械下斜推胸
+1253	Lever Donkey Calf Raise	器械骑驴提踵
+0579	Lever Front Pulldown	器械颈前下拉
+0580	Lever Gripless Shrug	器械无握耸肩
+1439	Lever Gripless Shrug V. 2	器械无握耸肩（变式 2）
+2288	Lever Gripper Hands	握力器械
+1615	Lever Hammer Grip Preacher Curl	器械锤式握牧师凳弯举
+0581	Lever High Row	器械高位划船
+2286	Lever Hip Extension V. 2	器械髋伸展（变式 2）
+2611	Lever Horizontal One Leg Press	器械水平单腿腿举
+1299	Lever Incline Chest Press	器械上斜推胸
+1479	Lever Incline Chest Press V. 2	器械上斜推胸（变式 2）
+0582	Lever Kneeling Leg Curl	器械跪姿腿弯举
+0583	Lever Kneeling Twist	器械跪姿转体
+0584	Lever Lateral Raise	器械侧平举
+0585	Lever Leg Extension	器械腿屈伸
+0586	Lever Lying Leg Curl	器械俯卧腿弯举
+3195	Lever Lying Two-one Leg Curl	器械俯卧腿弯举（双起单落）
+0587	Lever Military Press	器械推举
+0588	Lever Narrow Grip Seated Row	器械窄握坐姿划船
+0589	Lever One Arm Bent Over Row	器械单臂俯身划船
+1356	Lever One Arm Lateral High Row	器械单臂侧向高位划船
+1347	Lever One Arm Lateral Wide Pulldown	器械单臂宽距下拉
+0590	Lever One Arm Shoulder Press	器械单臂肩推
+0591	Lever Overhand Triceps Dip	器械正握三头臂屈伸
+0592	Lever Preacher Curl	器械牧师凳弯举
+1614	Lever Preacher Curl V. 2	器械牧师凳弯举（变式 2）
+2285	Lever Pullover	器械上拉
+2736	Lever Reverse Grip Lateral Pulldown	器械反握高位下拉
+1616	Lever Reverse Grip Preacher Curl	器械反握牧师凳弯举
+1348	Lever Reverse Grip Vertical Row	器械反握垂直划船
+0593	Lever Reverse Hyperextension	器械反向背部伸展
+1349	Lever Reverse T-bar Row	器械反握 T 杠划船
+2315	Lever Rotary Calf	器械旋转小腿训练
+2335	Lever Seated Calf Press	器械坐姿小腿推举
+0594	Lever Seated Calf Raise	器械坐姿提踵
+1452	Lever Seated Crunch	器械坐姿卷腹
+0595	Lever Seated Crunch (Chest Pad)	器械坐姿卷腹（胸垫）
+3760	Lever Seated Crunch V. 2	器械坐姿卷腹（变式 2）
+1451	Lever Seated Dip	器械坐姿臂屈伸
+0596	Lever Seated Fly	器械坐姿夹胸
+3759	Lever Seated Good Morning	器械坐姿早安式体前屈
+0597	Lever Seated Hip Abduction	器械坐姿髋外展
+0598	Lever Seated Hip Adduction	器械坐姿髋内收
+0599	Lever Seated Leg Curl	器械坐姿腿弯举
+0600	Lever Seated Leg Raise Crunch	器械坐姿举腿卷腹
+0602	Lever Seated Reverse Fly	器械坐姿反向飞鸟
+0601	Lever Seated Reverse Fly (Parallel Grip)	器械坐姿反向飞鸟（对握）
+1350	Lever Seated Row	器械坐姿划船
+1385	Lever Seated Squat Calf Raise On Leg Press Machine	腿举机坐姿提踵
+0603	Lever Shoulder Press	器械肩推
+0869	Lever Shoulder Press V. 2	器械肩推（变式 2）
+2318	Lever Shoulder Press V. 3	器械肩推（变式 3）
+0604	Lever Shrug	器械耸肩
+0605	Lever Standing Calf Raise	器械站姿提踵
+3758	Lever Standing Chest Press	器械站姿推胸
+0606	Lever T Bar Row	T 杠划船
+1351	Lever T-bar Reverse Grip Row	T 杠反握划船
+0607	Lever Triceps Extension	器械臂屈伸
+1313	Lever Unilateral Row	器械单侧划船
+0609	London Bridge	伦敦桥（绳索攀爬）
+3013	Low Glute Bridge On Floor	地面低位臀桥
+1352	Lower Back Curl	下背卷曲拉伸
+3582	Lunge With Jump	弓步跳
+1688	Lunge With Twist	弓步转体
+0613	Lying (Side) Quads Stretch	侧卧股四头肌拉伸
+2312	Lying Elbow To Knee	仰卧肘碰膝
+0620	Lying Leg Raise Flat Bench	平凳仰卧举腿
+0865	Lying Leg-hip Raise	仰卧举腿抬臀
+1301	Machine Inner Chest Press	器械内侧推胸
+0624	March Sit (Wall)	靠墙静蹲踏步
+1353	Medicine Ball Catch And Overhead Throw	药球接球过头抛
+1302	Medicine Ball Chest Pass	药球胸前传球
+1303	Medicine Ball Chest Push From 3 Point Stance	药球三点站姿胸推
+1304	Medicine Ball Chest Push Multiple Response	药球连续胸推
+1305	Medicine Ball Chest Push Single Response	药球单次胸推
+1312	Medicine Ball Chest Push With Run Release	药球跑动胸推
+1701	Medicine Ball Close Grip Push Up	药球窄距俯卧撑
+1354	Medicine Ball Overhead Slam	药球过头砸球
+1750	Medicine Ball Supine Chest Throw	药球仰卧胸前抛
+0627	Mixed Grip Chin-up	正反握引体向上
+3217	Modified Hindu Push-up (Male)	改良印度俯卧撑（男）
+1421	Modified Push Up To Lower Arms	改良俯卧撑至前臂
+0628	Monster Walk	怪兽行走
+0630	Mountain Climber	登山者
+0631	Muscle Up	双力臂
+1401	Muscle-up (On Vertical Bar)	双力臂（单杠）
+2328	Narrow Push-up On Exercise Ball	健身球窄距俯卧撑
+1403	Neck Side Stretch	颈部侧向拉伸
+0634	Negative Crunch	离心卷腹
+1495	Oblique Crunch V. 2	斜向卷腹（变式 2）
+0635	Oblique Crunches Floor	地面斜向卷腹
+0636	Olympic Barbell Hammer Curl	奥林匹克杠铃锤式弯举
+0637	Olympic Barbell Triceps Extension	奥林匹克杠铃臂屈伸
+1355	One Arm Against Wall	单臂扶墙拉伸
+0638	One Arm Chin-up	单臂引体向上
+0639	One Arm Dip	单臂臂屈伸
+0640	One Arm Slam (With Medicine Ball)	单臂药球砸球
+1773	One Arm Towel Row	单臂毛巾划船
+1386	One Leg Donkey Calf Raise	单腿骑驴提踵
+1387	One Leg Floor Calf Raise	单腿平地提踵
+1476	One Leg Squat	单腿深蹲
+0641	Otis Up	奥的斯仰卧起坐
+0642	Outside Leg Kick Push-up	外侧踢腿俯卧撑
+0643	Overhead Triceps Stretch	过头三头肌拉伸
+3147	Pelvic Tilt	骨盆倾斜
+1422	Pelvic Tilt Into Bridge	骨盆倾斜接臀桥
+1388	Peroneals Stretch	腓骨肌拉伸
+3662	Pike-to-cobra Push-up	屈体接眼镜蛇俯卧撑
+1306	Plyo Push Up	爆发力俯卧撑
+1687	Posterior Step To Overhead Reach	后撤步过头伸展
+1389	Posterior Tibialis Stretch	胫骨后肌拉伸
+3119	Potty Squat	全蹲静态拉伸
+3132	Potty Squat With Support	扶撑全蹲静态拉伸
+0648	Power Clean	高翻
+3665	Power Point Plank	四点支撑平板
+3203	Prisoner Half Sit-up (Male)	囚徒式半程仰卧起坐（男）
+1707	Prone Twist On Stability Ball	健身球俯卧转体
+0651	Pull Up (Neutral Grip)	对握引体向上
+0650	Pull-in (On Stability Ball)	健身球收腿
+0652	Pull-up	引体向上
+1689	Push And Pull Bodyweight	自重推拉
+3638	Push To Run	推地起跑
+1307	Push Up On Bosu Ball	波速球俯卧撑（手撑球）
+0662	Push-up	俯卧撑
+0653	Push-up (Bosu Ball)	波速球俯卧撑
+0655	Push-up (On Stability Ball)	健身球俯卧撑
+0656	Push-up (On Stability Ball)	健身球俯卧撑（变式 2）
+0659	Push-up (Wall)	靠墙俯卧撑
+0658	Push-up (Wall) V. 2	靠墙俯卧撑（变式 2）
+0660	Push-up Close-grip Off Dumbbell	哑铃窄距俯卧撑
+0661	Push-up Inside Leg Kick	内侧踢腿俯卧撑
+0663	Push-up Medicine Ball	药球俯卧撑
+1467	Push-up On Lower Arms	前臂俯卧撑
+3145	Push-up Plus	肩胛前伸俯卧撑
+0664	Push-up To Side Plank	俯卧撑接侧平板支撑
+3533	Quads	股四头肌训练
+3201	Quarter Sit-up	四分之一仰卧起坐
+3552	Quick Feet V. 2	快速小碎步（变式 2）
+0666	Raise Single Arm Push-up	抬单臂俯卧撑
+0668	Rear Decline Bridge	下斜反向桥
+0669	Rear Deltoid Stretch	三角肌后束拉伸
+0670	Rear Pull-up	颈后引体向上
+1582	Reclining Big Toe Pose With Rope	绳带仰卧手抓大脚趾式
+3236	Resistance Band Hip Thrusts On Knees (Female)	弹力带跪姿挺髋（女）
+3007	Resistance Band Leg Extension	弹力带腿屈伸
+3123	Resistance Band Seated Biceps Curl	弹力带坐姿二头弯举
+3124	Resistance Band Seated Chest Press	弹力带坐姿推胸
+3006	Resistance Band Seated Hip Abduction	弹力带坐姿髋外展
+3122	Resistance Band Seated Shoulder Press	弹力带坐姿肩推
+3144	Resistance Band Seated Straight Back Row	弹力带坐姿直背划船
+0872	Reverse Crunch	反向卷腹
+0672	Reverse Dip	反向臂屈伸
+0673	Reverse Grip Machine Lat Pulldown	器械反握高位下拉（背阔肌）
+0674	Reverse Grip Pull-up	反手握引体向上
+0675	Reverse Hyper Extension (On Stability Ball)	健身球反向背部伸展
+1423	Reverse Hyper On Flat Bench	平凳反向背部伸展
+3663	Reverse Plank With Leg Lift	反向平板支撑抬腿
+0677	Ring Dips	吊环臂屈伸
+2571	Rocking Frog Stretch	蛙式摇摆拉伸
+0678	Rocky Pull-up Pulldown	颈前颈后交替引体向上
+2208	Roller Back Stretch	泡沫轴背部放松
+2204	Roller Body Saw	泡沫轴平板锯式
+2205	Roller Hip Lat Stretch	泡沫轴髋部与背阔肌放松
+2202	Roller Hip Stretch	泡沫轴髋部放松
+2206	Roller Reverse Crunch	泡沫轴反向卷腹
+2203	Roller Seated Shoulder Flexor Depresor Retractor	泡沫轴坐姿肩屈伸与肩胛下沉后缩
+2209	Roller Seated Single Leg Shoulder Flexor Depresor Retractor	泡沫轴坐姿单腿肩屈伸与肩胛下沉后缩
+2207	Roller Side Lat Stretch	泡沫轴侧卧背阔肌放松
+0680	Rope Climb	爬绳
+0685	Run	跑步
+0684	Run (Equipment)	跑步机跑步
+1585	Runners Stretch	跑者拉伸
+0687	Russian Twist	俄罗斯转体
+3012	Scapula Dips	肩胛臂屈伸
+3021	Scapula Push-up	肩胛俯卧撑
+0688	Scapular Pull-up	肩胛引体向上
+3219	Scissor Jumps (Male)	剪刀跳（男）
+1390	Seated Calf Stretch (Male)	坐姿小腿拉伸（男）
+1424	Seated Glute Stretch	坐姿臀部拉伸
+0689	Seated Leg Raise	坐姿抬腿
+0690	Seated Lower Back Stretch	坐姿下背拉伸
+2567	Seated Piriformis Stretch	坐姿梨状肌拉伸
+0691	Seated Side Crunch (Wall)	靠墙坐姿侧卷腹
+1587	Seated Wide Angle Pose Sequence	坐角式序列（瑜伽）
+0697	Self Assisted Inverse Leg Curl	自助反向腿弯举
+1766	Self Assisted Inverse Leg Curl	自助反向腿弯举（变式 2）
+0696	Self Assisted Inverse Leg Curl (On Floor)	地面自助反向腿弯举
+3222	Semi Squat Jump (Male)	半蹲跳（男）
+3656	Short Stride Run	小步跑
+1763	Shoulder Grip Pull-up	搭肩引体向上
+3699	Shoulder Tap	触肩
+0699	Shoulder Tap Push-up	触肩俯卧撑
+1774	Side Bridge Hip Abduction	侧桥髋外展
+0705	Side Bridge V. 2	侧桥（变式 2）
+0709	Side Hip (On Parallel Bars)	双杠侧抬髋
+0710	Side Hip Abduction	侧卧髋外展
+1358	Side Lying Floor Stretch	侧卧地面拉伸
+3667	Side Lying Hip Adduction (Male)	侧卧髋内收（男）
+1775	Side Plank Hip Adduction	侧平板支撑髋内收
+0716	Side Push Neck Stretch	侧推颈部拉伸
+0717	Side Push-up	侧向俯卧撑
+0721	Side Wrist Pull Stretch	侧拉手腕拉伸
+0720	Side-to-side Chin	左右移动引体向上
+3213	Side-to-side Toe Touch (Male)	左右触脚尖（男）
+0725	Single Arm Push-up	单臂俯卧撑
+3645	Single Leg Bridge With Outstretched Leg	单腿伸直臀桥
+0727	Single Leg Calf Raise (On A Dumbbell)	单腿提踵（踩哑铃）
+0730	Single Leg Platform Slide	单腿滑板滑动
+1759	Single Leg Squat (Pistol) Male	单腿深蹲（手枪式，男）
+1489	Sissy Squat	西西里深蹲
+0735	Sit-up V. 2	仰卧起坐（变式 2）
+3679	Sit-up With Arms On Chest	双手抱胸仰卧起坐
+3361	Skater Hops	滑冰跳
+2142	Ski Ergometer	滑雪机
+3671	Ski Step	滑雪步
+3304	Skin The Cat	吊杠翻身（剥猫皮）
+1425	Sled 45 Degrees One Leg Press	45°单腿倒蹬
+0738	Sled 45в° Calf Press	45°倒蹬机小腿推举
+0739	Sled 45в° Leg Press	45°倒蹬腿举
+1464	Sled 45в° Leg Press (Back Pov)	45°倒蹬腿举（后视角）
+1463	Sled 45° Leg Press (Side Pov)	45°倒蹬腿举（侧视角）
+0740	Sled 45в° Leg Wide Press	45°宽站距倒蹬腿举
+1391	Sled Calf Press On Leg Press	倒蹬机小腿推举
+0741	Sled Closer Hack Squat	窄站距哈克机深蹲
+0742	Sled Forward Angled Calf Raise	雪橇机前倾提踵
+0743	Sled Hack Squat	哈克机深蹲
+2334	Sled Lying Calf Press	雪橇机仰卧小腿推举
+0744	Sled Lying Squat	雪橇机仰卧深蹲
+1392	Sled One Leg Calf Press On Leg Press	倒蹬机单腿小腿推举
+1496	Sledge Hammer	大锤砸轮胎
+0746	Smith Back Shrug	史密斯背后耸肩
+0747	Smith Behind Neck Press	史密斯颈后推举
+0748	Smith Bench Press	史密斯卧推
+0749	Smith Bent Knee Good Morning	史密斯屈膝早安式体前屈
+1359	Smith Bent Over Row	史密斯俯身划船
+0750	Smith Chair Squat	史密斯靠椅深蹲
+0751	Smith Close-grip Bench Press	史密斯窄握卧推
+0752	Smith Deadlift	史密斯硬拉
+0753	Smith Decline Bench Press	史密斯下斜卧推
+0754	Smith Decline Reverse-grip Press	史密斯下斜反握卧推
+1433	Smith Front Squat (Clean Grip)	史密斯前蹲（翻握）
+3281	Smith Full Squat	史密斯全蹲
+0755	Smith Hack Squat	史密斯哈克深蹲
+0756	Smith Hip Raise	史密斯抬臀
+0757	Smith Incline Bench Press	史密斯上斜卧推
+0758	Smith Incline Reverse-grip Press	史密斯上斜反握卧推
+0759	Smith Incline Shoulder Raises	史密斯上斜举肩
+0760	Smith Leg Press	史密斯腿举
+1434	Smith Low Bar Squat	史密斯低杠深蹲
+1683	Smith Machine Bicep Curl	史密斯二头弯举
+1625	Smith Machine Decline Close Grip Bench Press	史密斯下斜窄握卧推
+1752	Smith Machine Incline Tricep Extension	史密斯上斜臂屈伸
+1626	Smith Machine Reverse Decline Close Grip Bench Press	史密斯反握下斜窄距卧推
+0761	Smith Narrow Row	史密斯窄握划船
+1360	Smith One Arm Row	史密斯单臂划船
+1393	Smith One Leg Floor Calf Raise	史密斯单腿平地提踵
+0762	Smith Rear Delt Row	史密斯后束划船
+0763	Smith Reverse Calf Raises	史密斯反向提踵
+1394	Smith Reverse Calf Raises	史密斯反向提踵（变式 2）
+1361	Smith Reverse Grip Bent Over Row	史密斯反握俯身划船
+0764	Smith Reverse-grip Press	史密斯反握卧推
+1395	Smith Seated One Leg Calf Raise	史密斯坐姿单腿提踵
+0765	Smith Seated Shoulder Press	史密斯坐姿肩推
+1426	Smith Seated Wrist Curl	史密斯坐姿腕弯举
+0766	Smith Shoulder Press	史密斯肩推
+0767	Smith Shrug	史密斯耸肩
+0768	Smith Single Leg Split Squat	史密斯单腿分腿蹲
+0769	Smith Sprint Lunge	史密斯冲刺弓步
+0770	Smith Squat	史密斯深蹲
+0771	Smith Standing Back Wrist Curl	史密斯站姿背后腕弯举
+0772	Smith Standing Behind Head Military Press	史密斯站姿颈后推举
+0773	Smith Standing Leg Calf Raise	史密斯站姿提踵
+0774	Smith Standing Military Press	史密斯站姿推举
+3142	Smith Sumo Squat	史密斯相扑深蹲
+1396	Smith Toe Raise	史密斯抬脚尖
+0775	Smith Upright Row	史密斯直立划船
+1308	Smith Wide Grip Bench Press	史密斯宽握卧推
+1309	Smith Wide Grip Decline Bench Press	史密斯宽握下斜卧推
+0776	Snatch Pull	抓举拉
+0777	Spell Caster	哑铃施法者摆动
+1362	Sphinx	狮身人面式
+0778	Spider Crawl Push Up	蜘蛛爬俯卧撑
+1363	Spine Stretch	脊柱拉伸
+2329	Spine Twist	脊柱扭转
+2368	Split Squats	分腿蹲
+0786	Squat Jerk	半蹲上挺
+1705	Squat On Bosu Ball	波速球深蹲
+1685	Squat To Overhead Reach	深蹲接过头伸展
+1686	Squat To Overhead Reach With Twist	深蹲接过头伸展转体
+2297	Stability Ball Crunch (Full Range Hands Behind Head)	健身球卷腹（全幅，双手抱头）
+3291	Stalder Press	斯塔德推起倒立
+3669	Standing Archer	站姿弓箭手拉伸
+0788	Standing Behind Neck Press	站姿颈后推举
+1490	Standing Calf Raise (On A Staircase)	台阶站姿提踵
+1397	Standing Calves	站姿提踵
+1398	Standing Calves Calf Stretch	站姿小腿拉伸
+1599	Standing Hamstring And Calf Stretch With Strap	绳带站姿腘绳肌与小腿拉伸
+0794	Standing Lateral Stretch	站姿侧向拉伸
+1364	Standing Pelvic Tilt	站姿骨盆倾斜
+0795	Standing Single Leg Curl	站姿单腿弯举
+0796	Standing Wheel Rollerout	站姿健腹轮
+3223	Star Jump (Male)	星形跳（男）
+2138	Stationary Bike Run V. 3	动感单车骑行（快，变式 3）
+0798	Stationary Bike Walk	动感单车骑行（慢）
+3314	Straddle Maltese	分腿马耳他十字
+3298	Straddle Planche	分腿俄式挺身
+1427	Straight Leg Outer Hip Abductor	直腿髋外展
+0803	Superman Push-up	超人俯卧撑
+0805	Suspended Abdominal Fallout	悬吊带腹肌前倾
+0806	Suspended Push-up	悬吊带俯卧撑
+0807	Suspended Reverse Crunch	悬吊带反向卷腹
+0808	Suspended Row	悬吊带划船
+0809	Suspended Split Squat	悬吊带分腿蹲
+3433	Swimmer Kicks V. 2 (Male)	游泳打腿（变式 2，男）
+3318	Swing 360	单杠 360 度大回环
+1753	Three Bench Dip	三凳臂屈伸
+2459	Tire Flip	翻轮胎
+0811	Trap Bar Deadlift	六角杠硬拉
+0814	Triceps Dip	双杠臂屈伸（练三头）
+0812	Triceps Dip (Bench Leg)	凳上臂屈伸（脚搭凳）
+0813	Triceps Dip (Between Benches)	双凳间臂屈伸
+0815	Triceps Dips Floor	地面臂屈伸
+0816	Triceps Press	三头推举
+0817	Triceps Stretch	三头肌拉伸
+0871	Tuck Crunch	团身卷腹
+0818	Twin Handle Parallel Grip Lat Pulldown	双把对握高位下拉
+1466	Twist Hip Lift	转体抬髋
+2802	Twisted Leg Raise	转体抬腿
+2801	Twisted Leg Raise (Female)	转体抬腿（女）
+3231	Two Toe Touch (Male)	双脚触脚尖（男）
+1365	Upper Back Stretch	上背部拉伸
+1366	Upward Facing Dog	上犬式
+3420	V-sit On Floor	地面 V 字支撑
+0826	Vertical Leg Raise (On Parallel Bars)	双杠垂直举腿
+2141	Walk Elliptical Cross Trainer	椭圆机行走
+3655	Walking High Knees Lunge	行进高抬腿弓步
+1460	Walking Lunge	行进弓步蹲
+3666	Walking On Incline Treadmill	上坡跑步机行走
+2311	Walking On Stepmill	登楼梯机
+0830	Weighted Bench Dip	负重凳上臂屈伸
+2987	Weighted Close Grip Chin-up On Dip Cage	引体架负重窄握反握引体向上
+3643	Weighted Cossack Squats (Male)	负重哥萨克深蹲（男）
+0832	Weighted Crunch	负重卷腹
+3670	Weighted Decline Sit-up	负重下斜仰卧起坐
+0833	Weighted Donkey Calf Raise	负重骑驴提踵
+1310	Weighted Drop Push Up	负重下落俯卧撑
+2135	Weighted Front Plank	负重平板支撑
+0834	Weighted Front Raise	负重前平举
+0866	Weighted Hanging Leg-hip Raise	负重悬垂举腿抬臀
+0835	Weighted Hyperextension (On Stability Ball)	负重健身球背部伸展
+3641	Weighted Kneeling Step With Swing	负重跪姿跨步摆动
+3644	Weighted Lunge With Swing	负重弓步摆动
+3286	Weighted Muscle Up	负重双力臂
+3312	Weighted Muscle Up (On Bar)	负重双力臂（单杠）
+3290	Weighted One Hand Pull Up	负重单手引体向上
+0840	Weighted Overhead Crunch (On Stability Ball)	负重健身球过头卷腹
+0841	Weighted Pull-up	负重引体向上
+0844	Weighted Round Arm	负重绕臂
+0846	Weighted Russian Twist	负重俄罗斯转体
+0845	Weighted Russian Twist (Legs Up)	负重俄罗斯转体（抬腿）
+2371	Weighted Russian Twist V. 2	负重俄罗斯转体（变式 2）
+0847	Weighted Seated Bicep Curl (On Stability Ball)	负重健身球坐姿弯举
+0849	Weighted Seated Twist (On Stability Ball)	负重健身球坐姿转体
+0850	Weighted Side Bend (On Stability Ball)	负重健身球体侧屈
+0851	Weighted Sissy Squat	负重西西里深蹲
+0852	Weighted Squat	负重深蹲
+0853	Weighted Standing Curl	负重站姿弯举
+0854	Weighted Standing Hand Squeeze	负重站姿握力挤压
+3313	Weighted Straight Bar Dip	负重单杠臂屈伸
+3642	Weighted Stretch Lunge	负重拉伸弓步
+0856	Weighted Svend Press	负重斯文德推举（夹胸）
+1754	Weighted Three Bench Dips	负重三凳臂屈伸
+1755	Weighted Tricep Dips	负重三头臂屈伸
+1767	Weighted Triceps Dip On High Parallel Bars	负重高双杠臂屈伸（练三头）
+0857	Wheel Rollerout	健腹轮
+3637	Wheel Run	踩轮奔跑
+1429	Wide Grip Pull-up	宽握引体向上
+1367	Wide Grip Rear Pull-up	宽握颈后引体向上
+1311	Wide Hand Push Up	宽距俯卧撑
+2363	Wide-grip Chest Dip On High Parallel Bars	宽握高双杠臂屈伸（练胸）
+0858	Wind Sprints	冲刺跑
+1604	World Greatest Stretch	世界最伟大拉伸
+1428	Wrist Circles	手腕绕环
+0859	Wrist Rollerer	手腕卷绳器

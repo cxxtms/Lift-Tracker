@@ -21,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkoutMechanicsTest {
+    init { TestTexts.use("en") }
+
 
     @Test
     fun timerVolumeMappingMatchesTargetDex() {

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Muscle groups and equipment -->
+    <string name="muscle_group_chest">胸部</string>
+    <string name="muscle_group_back">背部</string>
+    <string name="muscle_group_legs">腿部</string>
+    <string name="muscle_group_shoulders">肩部</string>
+    <string name="muscle_group_arms">手臂</string>
+    <string name="muscle_group_core">核心</string>
+    <string name="muscle_group_full_body">全身</string>
+    <string name="equipment_barbell">杠铃</string>
+    <string name="equipment_dumbbell">哑铃</string>
+    <string name="equipment_machine">器械</string>
+    <string name="equipment_cable">绳索</string>
+    <string name="equipment_bodyweight">自重</string>
+    <string name="equipment_kettlebell">壶铃</string>
+    <string name="exercise_source_custom">自定义</string>
+
+    <!-- Set types -->
+    <string name="set_type_warmup">热身组</string>
+    <string name="set_type_normal">正式组</string>
+    <string name="set_type_failure">力竭组</string>
+    <string name="set_type_dropset">递减组</string>
+
+    <!-- Heart rate zones -->
+    <string name="zone_below">低于各区间</string>
+    <string name="zone_1">非常轻松</string>
+    <string name="zone_2">轻松</string>
+    <string name="zone_3">中等</string>
+    <string name="zone_4">较难</string>
+    <string name="zone_5">极限</string>
+
+    <!-- Units and dates -->
+    <string name="rest_off">关闭</string>
+    <string name="set_summary_seconds">%1$s × %2$s 秒</string>
+    <string name="set_summary_reps">%1$s 次</string>
+    <string name="duration_hours">%1$s 小时</string>
+    <string name="quarter_of_year">%2$s年第%1$s季度</string>
+
+    <!-- AI set-up answers -->
+    <string name="setup_level_beginner">新手（不到 6 个月）</string>
+    <string name="setup_level_intermediate">中级（6 个月至 2 年）</string>
+    <string name="setup_level_advanced">高级（2 年以上）</string>
+    <string name="setup_goal_muscle">增肌</string>
+    <string name="setup_goal_strength">增强力量</string>
+    <string name="setup_goal_fat">减脂</string>
+    <string name="setup_goal_fitness">综合体能</string>
+    <string name="setup_equipment_gym">器械齐全的健身房</string>
+    <string name="setup_equipment_dumbbells">只有哑铃</string>
+    <string name="setup_equipment_home">家庭健身房（杠铃和深蹲架）</string>
+    <string name="setup_equipment_machines">固定器械和绳索</string>
+    <string name="setup_equipment_bodyweight">只做自重训练</string>
+
+    <!-- Coach's quick questions -->
+    <string name="quick_review_title">回顾最近 4 周</string>
+    <string name="quick_review">回顾我最近 4 周的训练：各肌群的容量和频率、主要动作的进步，以及我最该调整的 3 件事。</string>
+    <string name="quick_plan_title">安排下一次训练</string>
+    <string name="quick_plan">根据我最近的训练和各肌群的恢复情况，安排我的下一次训练：动作、组数、次数和重量。</string>
+    <string name="quick_stall_title">哪里停滞了？</string>
+    <string name="quick_stall">哪些动作停滞或退步了？你认为原因是什么？我该怎么突破？</string>
+    <string name="quick_balance_title">训练均衡吗？</string>
+    <string name="quick_balance">我的推、拉、腿训练均衡吗？请指出被忽略的肌群以及如何改进。</string>
+
+    <!-- AI replies -->
+    <string name="ai_reply_empty">模型返回了空的回答。</string>
+    <string name="ai_reply_not_json">模型没有按要求的格式回答。请重试，或调高该服务商的最大输出 token 数。它的回答：“%1$s”</string>
+    <string name="ai_reply_no_routine">模型的回答里没有计划。请重试。</string>
+    <string name="ai_reply_no_routines">模型的回答里没有计划。请重试。</string>
+
+    <!-- What a backup holds -->
+    <string name="backup_count_settings">%1$s 项设置</string>
+    <string name="backup_count_providers">%1$s 个 AI 服务商</string>
+    <string name="backup_count_exercises">%1$s 个自定义动作</string>
+    <string name="backup_count_workouts">%1$s 次训练</string>
+    <string name="backup_count_routines">%1$s 个计划</string>
+    <string name="backup_count_chats">%1$s 个 AI 对话</string>
+    <string name="backup_count_analyses">%1$s 份 AI 分析</string>
+    <string name="list_separator">、</string>
+
+    <!-- Health Connect permissions -->
+    <string name="permission_read_body_fat">从 Health Connect 读取体脂率</string>
+    <string name="permission_read_weight">从 Health Connect 读取体重（kg）</string>
+    <string name="permission_read_height">读取身高，用于身体数据（BMI）</string>
+    <string name="permission_read_resting_heart_rate">读取静息心率，用于训练分析的心率区间</string>
+    <string name="permission_write_body_fat">写入体脂率（替换 Lift Tracker 今天写入的数据）</string>
+    <string name="permission_write_weight">写入体重，单位 kg（替换 Lift Tracker 今天写入的数据）</string>
+    <string name="permission_write_workout">写入已完成的力量训练</string>
+    <string name="permission_write_calories">写入训练消耗的热量（千卡）</string>
+    <string name="permission_write_heart_rate">写入训练期间手表传来的心率</string>
+    <string name="polar_bluetooth_permission">连接胸带需要蓝牙权限。如果没有弹出提示，请在“Android 设置 › 应用”中为 Lift Tracker 允许“附近的设备”。</string>
+    <string name="import_custom_exercise_note">导入时添加的自定义动作。</string>
+
+    <!-- Sample routines and workouts of a fresh install -->
+    <string name="sample_folder_ppl">推 / 拉 / 腿</string>
+    <string name="sample_folder_upper_lower">上下肢分化</string>
+    <string name="sample_push">推日 A — 大重量胸部与三角肌</string>
+    <string name="sample_push_notes">以杠铃卧推的渐进超负荷为主（RPE 8–9），之后做上胸和三角肌中束的增肌训练。</string>
+    <string name="sample_pull">拉日 A — 后链与背阔肌</string>
+    <string name="sample_pull_notes">硬拉顶组，接着做减重组，再做有控制的垂直拉。</string>
+    <string name="sample_legs">腿日 A — 深蹲与腘绳肌髋铰链</string>
+    <string name="sample_legs_notes">全幅深蹲，以及离心 3 秒的杠铃罗马尼亚硬拉。</string>
+    <string name="sample_upper">上肢力量与容量</string>
+    <string name="sample_upper_notes">拮抗肌超级组：水平推搭配垂直拉。</string>
+    <string name="sample_active_notes">注意离心有控制，锁定干脆。</string>
+    <string name="sample_bench_note">胸前停顿，按比赛标准</string>
+    <string name="sample_press_note">严格坐姿推举</string>
+    <string name="sample_incline_note">凳子 45°，充分拉伸</string>
+    <string name="sample_baseline">推日 A — 基准训练</string>
+    <string name="sample_ex_note_1">胸前停顿 1 秒</string>
+    <string name="sample_ex_note_2">严格坐姿推举</string>
+    <string name="sample_ex_note_3">凳子 45°</string>
+    <string name="sample_ex_note_4">高杠，穿举重鞋</string>
+    <string name="sample_ex_note_5">正式组用助力带</string>
+    <string name="sample_ex_note_6">镁粉 + 锁握</string>
+    <string name="sample_ex_note_7">拉到胸骨停顿 1 秒</string>
+    <string name="sample_note_1">102.5 kg 卧推杠速很快！心率由 Galaxy Watch7 Ultra 同步。</string>
+    <string name="sample_note_2">全幅高杠深蹲和有控制的罗马尼亚硬拉。</string>
+    <string name="sample_note_3">硬拉顶组完成得很干净。</string>
+    <string name="sample_note_4">第 1 周卧推和推举的基准训练。</string>
+</resources>

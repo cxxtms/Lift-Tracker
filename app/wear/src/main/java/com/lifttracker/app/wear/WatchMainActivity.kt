@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,7 +175,7 @@ private fun IdleScreen(
         if (phoneReachable == false) {
             item {
                 Text(
-                    "Phone not reachable. Open Lift Tracker on your phone.",
+                    stringResource(R.string.phone_not_reachable),
                     color = Amber,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
@@ -185,19 +186,19 @@ private fun IdleScreen(
         item {
             Chip(
                 onClick = { send(WearProtocol.MSG_WORKOUT_STARTED, "") },
-                label = { Text("Start empty workout") },
+                label = { Text(stringResource(R.string.start_empty_workout)) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
         if (routines.isNotEmpty()) {
-            item { Text("Routines", color = Muted, fontSize = 12.sp) }
+            item { Text(stringResource(R.string.routines), color = Muted, fontSize = 12.sp) }
         }
         items(routines, key = { it.id }) { routine ->
             Chip(
                 onClick = { send(WearProtocol.MSG_START_ROUTINE, routine.id) },
                 label = { Text(routine.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                secondaryLabel = { Text("${routine.exerciseCount} exercises") },
+                secondaryLabel = { Text(stringResource(R.string.exercise_count, routine.exerciseCount)) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -315,7 +316,7 @@ private fun CurrentSetPage(
         }
         item {
             Text(
-                text = if (allDone) "All sets done" else state.exerciseTitle,
+                text = if (allDone) stringResource(R.string.all_sets_done) else state.exerciseTitle,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
@@ -326,7 +327,7 @@ private fun CurrentSetPage(
         }
         if (rest > 0) {
             item {
-                Text("Rest ${formatClock(rest.toLong())}", color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(stringResource(R.string.rest_time, formatClock(rest.toLong())), color = Amber, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -337,7 +338,7 @@ private fun CurrentSetPage(
                     Button(
                         onClick = { send(WearProtocol.MSG_SKIP_REST, "") },
                         colors = ButtonDefaults.secondaryButtonColors()
-                    ) { Text("Skip") }
+                    ) { Text(stringResource(R.string.skip)) }
                     Button(
                         onClick = { send(WearProtocol.MSG_ADJUST_REST, "15") },
                         colors = ButtonDefaults.secondaryButtonColors()
@@ -362,9 +363,9 @@ private fun CurrentSetPage(
                         if (hasEdit) send(WearProtocol.MSG_EDIT_SET, editPayload())
                         send(WearProtocol.MSG_COMPLETE_SET, "")
                     },
-                    label = { Text("✓ Complete set") },
+                    label = { Text(stringResource(R.string.complete_set)) },
                     secondaryLabel = if (state.nextSetLabel.isNotBlank()) {
-                        { Text("Next: ${state.nextSetLabel}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        { Text(stringResource(R.string.next_set, state.nextSetLabel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     } else {
                         null
                     },
@@ -382,7 +383,7 @@ private fun CurrentSetPage(
             }
             item {
                 StepperRow(
-                    label = "reps",
+                    label = stringResource(R.string.reps),
                     value = reps.toString(),
                     onMinus = { editReps = (reps - 1).coerceAtLeast(1) },
                     onPlus = { editReps = reps + 1 }
@@ -391,7 +392,7 @@ private fun CurrentSetPage(
         }
         item {
             Text(
-                "${state.completedSets}/${state.totalSets} sets · swipe to finish",
+                stringResource(R.string.sets_swipe_to_finish, state.completedSets, state.totalSets),
                 color = Muted,
                 fontSize = 11.sp,
                 maxLines = 1,
@@ -402,7 +403,7 @@ private fun CurrentSetPage(
         item {
             Chip(
                 onClick = { send(WearProtocol.MSG_TOGGLE_PAUSE, "") },
-                label = { Text(if (state.paused) "Resume" else "Pause") },
+                label = { Text(stringResource(if (state.paused) R.string.resume else R.string.pause)) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -424,13 +425,13 @@ private fun ConfirmDialog(
         Alert(
             title = { Text(title, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
             negativeButton = {
-                Button(onClick = onDismiss, colors = ButtonDefaults.secondaryButtonColors()) { Text("No") }
+                Button(onClick = onDismiss, colors = ButtonDefaults.secondaryButtonColors()) { Text(stringResource(R.string.no)) }
             },
             positiveButton = {
                 Button(
                     onClick = onConfirm,
                     colors = ButtonDefaults.buttonColors(backgroundColor = confirmColor)
-                ) { Text("Yes") }
+                ) { Text(stringResource(R.string.yes)) }
             }
         ) {
             Text(message, textAlign = TextAlign.Center, fontSize = 12.sp, color = Muted)
@@ -451,8 +452,8 @@ private fun ExerciseListPage(
 
     ConfirmDialog(
         show = confirmFinish,
-        title = "Finish workout?",
-        message = if (remaining > 0) "$remaining set(s) are not completed. The workout is saved as it is." else "The workout is saved to your history.",
+        title = stringResource(R.string.finish_workout_title),
+        message = if (remaining > 0) stringResource(R.string.sets_not_completed, remaining) else stringResource(R.string.workout_saved_to_history),
         confirmColor = Green,
         onConfirm = {
             confirmFinish = false
@@ -462,8 +463,8 @@ private fun ExerciseListPage(
     )
     ConfirmDialog(
         show = confirmDiscard,
-        title = "Discard workout?",
-        message = "Everything logged in this workout is lost. This cannot be undone.",
+        title = stringResource(R.string.discard_workout_title),
+        message = stringResource(R.string.discard_workout_message),
         confirmColor = Red,
         onConfirm = {
             confirmDiscard = false
@@ -472,11 +473,11 @@ private fun ExerciseListPage(
         onDismiss = { confirmDiscard = false }
     )
     ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
-        item { Text("Exercises", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+        item { Text(stringResource(R.string.exercises), color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
         if (state.exercises.isEmpty()) {
             item {
                 Text(
-                    "No exercises yet. Add them on your phone.",
+                    stringResource(R.string.no_exercises_yet),
                     color = Muted,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
@@ -492,8 +493,10 @@ private fun ExerciseListPage(
                 label = { Text(exercise.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 secondaryLabel = {
                     Text(
-                        (if (isCurrent) "Current · " else if (done) "Done · " else "") +
-                            "${exercise.completedSets}/${exercise.totalSets} sets"
+                        stringResource(
+                            if (isCurrent) R.string.current_sets else if (done) R.string.done_sets else R.string.sets_of,
+                            exercise.completedSets, exercise.totalSets
+                        )
                     )
                 },
                 colors = if (isCurrent) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
@@ -503,7 +506,7 @@ private fun ExerciseListPage(
         item {
             Chip(
                 onClick = { confirmFinish = true },
-                label = { Text("Finish workout") },
+                label = { Text(stringResource(R.string.finish_workout)) },
                 colors = ChipDefaults.chipColors(backgroundColor = Green),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -511,7 +514,7 @@ private fun ExerciseListPage(
         item {
             Chip(
                 onClick = { confirmDiscard = true },
-                label = { Text("Discard workout") },
+                label = { Text(stringResource(R.string.discard_workout)) },
                 colors = ChipDefaults.chipColors(backgroundColor = Color(0xFF5A1F1F)),
                 modifier = Modifier.fillMaxWidth()
             )

@@ -80,6 +80,13 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # Speech recognition runtime; not on Maven and too big for the repository (see README, "Build").
+      - name: Download sherpa-onnx
+        run: |
+          curl -fsSL --retry 3 -o app/libs/sherpa-onnx-1.13.8.aar --create-dirs \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+          echo "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96  app/libs/sherpa-onnx-1.13.8.aar" | sha256sum -c -
+
       - name: Run Unit Tests
         run: ./gradlew testDebugUnitTest
 

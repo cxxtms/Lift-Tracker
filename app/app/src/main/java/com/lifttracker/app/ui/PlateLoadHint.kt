@@ -1,5 +1,7 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,14 +28,14 @@ import com.lifttracker.app.domain.PlateLoad
 
 /** The words of a plate hint, kept apart from the drawing so tests and talkback read the same. */
 internal fun plateHintText(target: Double, load: PlateLoad?, bar: Double, unit: String): String {
-    val barText = "${PlateCalculator.formatWeight(bar)} $unit bar"
+    val barText = str(R.string.bar, PlateCalculator.formatWeight(bar), unit)
     return when {
-        load == null && target < bar -> "Lighter than the $barText"
-        load == null -> "No plate combination"
-        load.emptyBar && !load.exact -> "Nearest: empty $barText"
-        load.emptyBar -> "Empty $barText"
-        load.exact -> "Each side: ${PlateCalculator.describePerSide(load.perSide)}"
-        else -> "Each side: ${PlateCalculator.describePerSide(load.perSide)} = ${PlateCalculator.formatWeight(load.total)} $unit"
+        load == null && target < bar -> str(R.string.lighter_than_the, barText)
+        load == null -> str(R.string.no_plate_combination)
+        load.emptyBar && !load.exact -> str(R.string.nearest_empty, barText)
+        load.emptyBar -> str(R.string.empty, barText)
+        load.exact -> str(R.string.each_side, PlateCalculator.describePerSide(load.perSide))
+        else -> str(R.string.each_side_2, PlateCalculator.describePerSide(load.perSide), PlateCalculator.formatWeight(load.total), unit)
     }
 }
 
@@ -86,7 +88,7 @@ internal fun PlateLoadHint(
         )
         if (load != null && !load.exact) {
             Text(
-                text = "Use",
+                text = str(R.string.use),
                 color = colors.secondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,

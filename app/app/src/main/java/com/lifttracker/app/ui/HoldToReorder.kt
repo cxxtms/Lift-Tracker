@@ -1,5 +1,7 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -243,7 +245,7 @@ internal fun HoldToReorderOverlay(state: HoldToReorderState) {
             .testTag("hold_reorder_layer")
     ) {
         Text(
-            text = "Move to the new place, then let go",
+            text = str(R.string.move_to_the_new_place_then_let_go),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier

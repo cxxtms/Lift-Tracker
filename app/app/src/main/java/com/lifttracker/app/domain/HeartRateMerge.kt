@@ -1,5 +1,7 @@
 package com.lifttracker.app.domain
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -51,14 +53,22 @@ object HeartRateMerge {
     }
 
     /** What to show as the heart rate's source; null for the watch alone (the usual case, shown as before). */
-    fun describeSource(samples: List<HeartRateSamplePoint>): String? {
-        val strap = samples.count { it.source == HeartRateSampleSource.POLAR_H10 }
-        return when {
-            strap == 0 -> null
-            strap == samples.size -> "Polar H10 chest strap"
-            else -> "Polar H10 chest strap, watch where the strap dropped out"
+    fun describeSource(samples: List<HeartRateSamplePoint>): String? = describeSource(
+        samples,
+        strapOnly = str(R.string.polar_h10_chest_strap_2),
+        strapAndWatch = str(R.string.polar_h10_chest_strap_watch_where_the_strap),
+    )
+
+    /** [describeSource] for the AI coach, whose briefing is in English in every interface language. */
+    fun describeSourceInEnglish(samples: List<HeartRateSamplePoint>): String? =
+        describeSource(samples, "Polar H10 chest strap", "Polar H10 chest strap, watch where the strap dropped out")
+
+    private fun describeSource(samples: List<HeartRateSamplePoint>, strapOnly: String, strapAndWatch: String): String? =
+        when (samples.count { it.source == HeartRateSampleSource.POLAR_H10 }) {
+            0 -> null
+            samples.size -> strapOnly
+            else -> strapAndWatch
         }
-    }
 
     /**
      * Strap against watch for [session]; null unless the watch was recording while the strap was.

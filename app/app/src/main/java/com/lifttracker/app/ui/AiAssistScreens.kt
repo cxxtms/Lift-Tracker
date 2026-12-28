@@ -1,5 +1,12 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.l10n.shownSetupAnswer
+import com.lifttracker.app.l10n.shownSource
+import com.lifttracker.app.l10n.shownName
+import com.lifttracker.app.l10n.shownTitle
+import com.lifttracker.app.viewmodel.ExerciseTask
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -99,7 +106,7 @@ private fun AssistLayer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Chip("← Back", onClick = onBack)
+                    Chip(str(R.string.back), onClick = onBack)
                     Column(Modifier.weight(1f)) {
                         Text(title, color = OnSurface, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (subtitle.isNotBlank()) {
@@ -153,7 +160,7 @@ private fun BusyRow(text: String, onStop: () -> Unit) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Accent)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(text, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = onStop) { Text("Stop", color = ErrorRed, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+            OutlinedButton(onClick = onStop) { Text(str(R.string.stop), color = ErrorRed, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
         }
     }
 }
@@ -170,14 +177,14 @@ private fun openAiSettings(viewModel: LiftTrackerViewModel) {
 @Composable
 private fun NeedsProviderCard(viewModel: LiftTrackerViewModel, what: String) {
     AssistCard(highlighted = true) {
-        CardTitle("Set up an AI provider first", sparkle = true)
-        Text("$what needs an AI provider with a model. Add one with your own API key in Settings → AI Coach.", color = Muted, fontSize = 13.sp)
-        Button(onClick = { openAiSettings(viewModel) }) { Text("Open AI settings", fontWeight = FontWeight.Bold) }
+        CardTitle(str(R.string.set_up_an_ai_provider_first), sparkle = true)
+        Text(str(R.string.needs_an_ai_provider_with_a_model_add_one_wi, what), color = Muted, fontSize = 13.sp)
+        Button(onClick = { openAiSettings(viewModel) }) { Text(str(R.string.open_ai_settings), fontWeight = FontWeight.Bold) }
     }
 }
 
 private fun setLine(set: WorkoutSetEntry, measure: ExerciseMeasure, unit: WeightUnit): String =
-    if (measure == ExerciseMeasure.WEIGHT_REPS && set.weightKg <= 0.0) "${set.reps} reps"
+    if (measure == ExerciseMeasure.WEIGHT_REPS && set.weightKg <= 0.0) str(R.string.reps_2, set.reps)
     else WorkoutMechanics.formatSetSummary(set, measure, unit)
 
 /** "W 40 kg × 10 · 3× 60 kg × 8": the sets of a routine exercise, equal neighbours folded together. */
@@ -190,7 +197,7 @@ private fun setsLine(ex: RoutineTemplateExercise, unit: WeightUnit): String {
         if (last != null && last.first == text) groups[groups.lastIndex] = text to last.second + 1 else groups.add(text to 1)
     }
     return groups.joinToString(" · ") { (text, n) -> if (n > 1) "$n× $text" else text } +
-        " · rest ${WorkoutMechanics.formatRest(ex.restSeconds)}"
+        str(R.string.rest_4, WorkoutMechanics.formatRest(ex.restSeconds))
 }
 
 @Composable
@@ -213,23 +220,24 @@ private fun ProposedExerciseRow(
     viewModel: LiftTrackerViewModel,
     ex: RoutineTemplateExercise,
     badge: String? = null,
+    isNew: Boolean = false,
     before: String? = null,
 ) {
     val def = viewModel.findExercise(ex.exerciseId, ex.exerciseTitle)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        DatasetExerciseImage(imagePath = def?.imagePath.orEmpty(), contentDescription = ex.exerciseTitle, modifier = Modifier.size(38.dp))
+        DatasetExerciseImage(imagePath = def?.imagePath.orEmpty(), contentDescription = ex.shownTitle, modifier = Modifier.size(38.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    ex.exerciseTitle, color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    ex.shownTitle, color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
-                if (badge != null) Badge(badge, if (badge == "NEW") Color(0xFF27AE60) else Accent)
-                if (def == null) Badge("NOT IN LIBRARY", Color(0xFFF2994A))
+                if (badge != null) Badge(badge, if (isNew) Color(0xFF27AE60) else Accent)
+                if (def == null) Badge(str(R.string.not_in_library), Color(0xFFF2994A))
             }
             Text(setsLine(ex, viewModel.weightUnit), color = Muted, fontSize = 12.sp)
             if (before != null) {
-                Text("was: $before", color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, textDecoration = TextDecoration.LineThrough)
+                Text(str(R.string.was, before), color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, textDecoration = TextDecoration.LineThrough)
             }
         }
     }
@@ -239,8 +247,7 @@ private fun ProposedExerciseRow(
 private fun NewExercisesNote(titles: List<String>) {
     if (titles.isEmpty()) return
     Text(
-        text = "Not in your library yet: ${titles.joinToString(", ")}. Accepting adds ${if (titles.size == 1) "it as a custom exercise" else "them as custom exercises"}, " +
-            "which you can fill in and illustrate in Settings → Exercise Library.",
+        text = str(R.string.not_in_your_library_yet_accepting_adds_which, titles.joinToString(", "), if (titles.size == 1) str(R.string.it_as_a_custom_exercise) else str(R.string.them_as_custom_exercises)),
         color = Color(0xFFF2994A),
         fontSize = 12.sp,
     )
@@ -264,9 +271,9 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
     val close: () -> Unit = {
         if (state != initial) {
             viewModel.requestConfirmation(
-                title = "Discard changes?",
-                message = "What you entered or generated for this exercise will be lost.",
-                confirmLabel = "Discard",
+                title = str(R.string.discard_changes),
+                message = str(R.string.what_you_entered_or_generated_for_this_exerc),
+                confirmLabel = str(R.string.discard),
             ) { assist.closeExerciseEditor() }
         } else {
             assist.closeExerciseEditor()
@@ -276,7 +283,7 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
 
     if (templatePickerOpen) {
         ExercisePickerDialog(
-            title = "Picture to use as the style template",
+            title = str(R.string.picture_to_use_as_the_style_template),
             exercises = viewModel.exercises.filter { it.imagePath.isNotBlank() && it.id != state.editingId },
             otherNames = viewModel::otherNameTitles,
             onDismiss = { templatePickerOpen = false },
@@ -289,7 +296,7 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
 
     if (aliasPickerOpen) {
         ExercisePickerDialog(
-            title = "This exercise is another name for…",
+            title = str(R.string.this_exercise_is_another_name_for),
             exercises = viewModel.aliasCandidates(state.editingId),
             otherNames = viewModel::otherNameTitles,
             onDismiss = { aliasPickerOpen = false },
@@ -302,35 +309,36 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
     }
 
     AssistLayer(
-        title = if (state.editingId == null) "New exercise" else "Edit exercise",
-        subtitle = "Your own exercise, saved to the library",
+        title = if (state.editingId == null) str(R.string.new_exercise) else str(R.string.edit_exercise),
+        subtitle = str(R.string.your_own_exercise_saved_to_the_library),
         onBack = close,
     ) {
         // ---- AI: write the details
         item(key = "ai_text") {
             AssistCard(highlighted = true) {
-                CardTitle("Fill in with AI", sparkle = true)
+                CardTitle(str(R.string.fill_in_with_ai), sparkle = true)
                 if (!ai.isConfigured) {
-                    Text("Add an AI provider in Settings → AI Coach to have the details written for you. You can still fill in everything by hand below.", color = Muted, fontSize = 12.sp)
-                    OutlinedButton(onClick = { openAiSettings(viewModel) }) { Text("Open AI settings", fontSize = 12.sp) }
+                    Text(str(R.string.add_an_ai_provider_in_settings_ai_coach_to_h), color = Muted, fontSize = 12.sp)
+                    OutlinedButton(onClick = { openAiSettings(viewModel) }) { Text(str(R.string.open_ai_settings), fontSize = 12.sp) }
                 } else {
-                    OutlinedTextField(
+                    VoiceTextField(
                         value = state.aiRequest,
                         onValueChange = { v -> assist.updateExercise { it.copy(aiRequest = v) } },
-                        label = { Text(if (state.editingId == null) "Exercise name or description" else "What should change? (optional)") },
-                        placeholder = { Text("e.g. Landmine press, half-kneeling, one arm") },
+                        label = { Text(if (state.editingId == null) str(R.string.exercise_name_or_description) else str(R.string.what_should_change_optional)) },
+                        voiceTag = "exercise_ai_mic",
+                        placeholder = { Text(str(R.string.e_g_landmine_press_half_kneeling_one_arm)) },
                         minLines = 1,
                         maxLines = 4,
                         enabled = busy == null,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (busy != null && !busy.startsWith("Drawing") && !busy.startsWith("Copying")) {
+                    if (busy != null && assist.exerciseTask == ExerciseTask.DETAILS) {
                         BusyRow(busy) { assist.stopExerciseAi() }
                     } else {
                         Button(onClick = { assist.fillExerciseWithAi() }, enabled = busy == null, modifier = Modifier.fillMaxWidth()) {
-                            Text("Write the details", fontWeight = FontWeight.Bold)
+                            Text(str(R.string.write_the_details), fontWeight = FontWeight.Bold)
                         }
-                        Text("Fills the fields below with ${ai.activeProvider?.label}. Nothing is saved until you tap Save.", color = Muted, fontSize = 11.sp)
+                        Text(str(R.string.fills_the_fields_below_with_nothing_is_saved, ai.activeProvider?.label), color = Muted, fontSize = 11.sp)
                     }
                 }
             }
@@ -339,7 +347,7 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
         // ---- Picture
         item(key = "picture") {
             AssistCard {
-                CardTitle("Picture")
+                CardTitle(str(R.string.picture))
                 val template = remember(state.useTemplate, state.templateExerciseId, state.title, state.equipment, state.primaryMuscle) {
                     assist.templateFor(state)
                 }
@@ -367,64 +375,65 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FieldLabel("Style template")
+                        FieldLabel(str(R.string.style_template))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (template != null) {
-                                DatasetExerciseImage(imagePath = template.imagePath, contentDescription = template.title, modifier = Modifier.size(40.dp))
+                                DatasetExerciseImage(imagePath = template.imagePath, contentDescription = template.shownTitle, modifier = Modifier.size(40.dp))
                             }
                             Text(
                                 text = when {
-                                    template == null -> "None — drawn from the description"
-                                    state.templateExerciseId == null -> "Auto: ${template.title}"
-                                    else -> template.title
+                                    template == null -> str(R.string.none_drawn_from_the_description)
+                                    state.templateExerciseId == null -> str(R.string.auto, template.shownTitle)
+                                    else -> template.shownTitle
                                 },
                                 color = OnSurface, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                             )
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Chip("Choose…", enabled = busy == null) { templatePickerOpen = true }
-                            Chip("Auto", selected = state.useTemplate && state.templateExerciseId == null, enabled = busy == null) {
+                            Chip(str(R.string.choose_2), enabled = busy == null) { templatePickerOpen = true }
+                            Chip(str(R.string.auto_2), selected = state.useTemplate && state.templateExerciseId == null, enabled = busy == null) {
                                 assist.updateExercise { it.copy(useTemplate = true, templateExerciseId = null) }
                             }
-                            Chip("None", selected = !state.useTemplate, enabled = busy == null) {
+                            Chip(str(R.string.none), selected = !state.useTemplate, enabled = busy == null) {
                                 assist.updateExercise { it.copy(useTemplate = false) }
                             }
                         }
                     }
                 }
                 Text(
-                    "The template is an existing exercise picture. It is sent to the picture model so the new picture matches the library's style.",
+                    str(R.string.the_template_is_an_existing_exercise_picture),
                     color = Muted, fontSize = 11.sp,
                 )
                 if (ai.imageModel == null) {
-                    Text("No picture model is set up yet. Add one in Settings → AI Coach → Picture model.", color = Muted, fontSize = 12.sp)
-                    OutlinedButton(onClick = { openAiSettings(viewModel) }) { Text("Open AI settings", fontSize = 12.sp) }
+                    Text(str(R.string.no_picture_model_is_set_up_yet_add_one_in_se), color = Muted, fontSize = 12.sp)
+                    OutlinedButton(onClick = { openAiSettings(viewModel) }) { Text(str(R.string.open_ai_settings), fontSize = 12.sp) }
                 } else {
-                    OutlinedTextField(
+                    VoiceTextField(
                         value = state.imageNotes,
                         onValueChange = { v -> assist.updateExercise { it.copy(imageNotes = v) } },
-                        label = { Text("Picture wishes (optional)") },
-                        placeholder = { Text("e.g. side view, show start and end position") },
+                        voiceTag = "picture_wishes_mic",
+                        label = { Text(str(R.string.picture_wishes_optional)) },
+                        placeholder = { Text(str(R.string.e_g_side_view_show_start_and_end_position)) },
                         maxLines = 3,
                         enabled = busy == null,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (busy != null && busy.startsWith("Drawing")) {
+                    if (busy != null && assist.exerciseTask == ExerciseTask.PICTURE) {
                         BusyRow(busy) { assist.stopExerciseAi() }
                     } else {
                         val hasPicture = state.newImage != null || (state.savedImagePath.isNotBlank() && !state.removeImage)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(onClick = { assist.generateExercisePicture() }, enabled = busy == null, modifier = Modifier.weight(1f)) {
-                                Text(if (hasPicture) "Draw again" else "Generate picture", fontWeight = FontWeight.Bold)
+                                Text(if (hasPicture) str(R.string.draw_again) else str(R.string.generate_picture), fontWeight = FontWeight.Bold)
                             }
                             if (hasPicture) {
                                 OutlinedButton(
                                     onClick = { assist.updateExercise { it.copy(newImage = null, removeImage = true) } },
                                     enabled = busy == null,
-                                ) { Text("Remove", color = ErrorRed, fontSize = 12.sp) }
+                                ) { Text(str(R.string.remove), color = ErrorRed, fontSize = 12.sp) }
                             }
                         }
-                        Text("Uses ${ai.imageModel?.label}. Picture models charge per picture.", color = Muted, fontSize = 11.sp)
+                        Text(str(R.string.uses_picture_models_charge_per_picture, ai.imageModel?.label), color = Muted, fontSize = 11.sp)
                     }
                 }
                 assist.exerciseNote?.let { Text(it, color = Color(0xFFF2994A), fontSize = 12.sp) }
@@ -438,38 +447,38 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
         // ---- Fields
         item(key = "fields") {
             AssistCard {
-                CardTitle("Details")
+                CardTitle(str(R.string.details))
                 OutlinedTextField(
                     value = state.title,
                     onValueChange = { v -> assist.updateExercise { it.copy(title = v) } },
-                    label = { Text("Name (required)") },
+                    label = { Text(str(R.string.name_required)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                FieldLabel("Main muscle group")
+                FieldLabel(str(R.string.main_muscle_group))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     MuscleGroup.entries.forEach { m ->
-                        Chip(m.displayName, selected = state.primaryMuscle == m) {
+                        Chip(m.shownName, selected = state.primaryMuscle == m) {
                             assist.updateExercise { it.copy(primaryMuscle = m, secondaryMuscles = it.secondaryMuscles - m) }
                         }
                     }
                 }
-                FieldLabel("Also works")
+                FieldLabel(str(R.string.also_works))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     MuscleGroup.entries.filter { it != state.primaryMuscle }.forEach { m ->
-                        Chip(m.displayName, selected = m in state.secondaryMuscles) {
+                        Chip(m.shownName, selected = m in state.secondaryMuscles) {
                             assist.updateExercise { it.copy(secondaryMuscles = if (m in it.secondaryMuscles) it.secondaryMuscles - m else it.secondaryMuscles + m) }
                         }
                     }
                 }
-                FieldLabel("Equipment")
+                FieldLabel(str(R.string.equipment_2))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     EquipmentType.entries.forEach { e ->
-                        Chip(e.displayName, selected = state.equipment == e) { assist.updateExercise { it.copy(equipment = e) } }
+                        Chip(e.shownName, selected = state.equipment == e) { assist.updateExercise { it.copy(equipment = e) } }
                     }
                 }
-                FieldLabel("Logged as")
+                FieldLabel(str(R.string.logged_as_2))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ExerciseMeasure.entries.forEach { m ->
                         Chip(m.shortLabel, selected = state.measure == m) { assist.updateExercise { it.copy(measure = m) } }
@@ -478,15 +487,15 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                 OutlinedTextField(
                     value = state.targetMuscle,
                     onValueChange = { v -> assist.updateExercise { it.copy(targetMuscle = v) } },
-                    label = { Text("Target muscle") },
-                    placeholder = { Text("e.g. biceps") },
+                    label = { Text(str(R.string.target_muscle)) },
+                    placeholder = { Text(str(R.string.e_g_biceps)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = state.summary,
                     onValueChange = { v -> assist.updateExercise { it.copy(summary = v) } },
-                    label = { Text("Summary") },
+                    label = { Text(str(R.string.summary)) },
                     minLines = 2,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth(),
@@ -494,7 +503,7 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                 OutlinedTextField(
                     value = state.instructionsText,
                     onValueChange = { v -> assist.updateExercise { it.copy(instructionsText = v) } },
-                    label = { Text("How to do it — one step per line") },
+                    label = { Text(str(R.string.how_to_do_it_one_step_per_line)) },
                     minLines = 4,
                     maxLines = 12,
                     modifier = Modifier.fillMaxWidth(),
@@ -502,7 +511,7 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                 OutlinedTextField(
                     value = state.cuesText,
                     onValueChange = { v -> assist.updateExercise { it.copy(cuesText = v) } },
-                    label = { Text("Coaching cues — one per line") },
+                    label = { Text(str(R.string.coaching_cues_one_per_line)) },
                     minLines = 3,
                     maxLines = 10,
                     modifier = Modifier.fillMaxWidth(),
@@ -513,26 +522,26 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
         // ---- Alias of an existing exercise
         item(key = "alias") {
             AssistCard {
-                CardTitle("Alias of an existing exercise")
+                CardTitle(str(R.string.alias_of_an_existing_exercise))
                 val target = viewModel.exercises.find { it.id == state.aliasOfId }
                 if (target == null) {
                     Text(
-                        "If this is your own name for an exercise that is already in the library, pick that exercise. Both then share one history, one set of personal records and the same \"previous\" values.",
+                        str(R.string.if_this_is_your_own_name_for_an_exercise_tha),
                         color = Muted, fontSize = 12.sp,
                     )
                     OutlinedButton(onClick = { aliasPickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Choose exercise", fontWeight = FontWeight.Bold)
+                        Text(str(R.string.choose_exercise), fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DatasetExerciseImage(imagePath = target.imagePath, contentDescription = target.title, modifier = Modifier.size(44.dp))
+                        DatasetExerciseImage(imagePath = target.imagePath, contentDescription = target.shownTitle, modifier = Modifier.size(44.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(target.title, color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("${target.sourceLabel} · ${target.primaryMuscle.displayName} · ${target.equipment.displayName}", color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(target.shownTitle, color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("${target.shownSource} · ${target.primaryMuscle.shownName} · ${target.equipment.shownName}", color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Text("Workouts logged under either name count as the same exercise in history and personal records.", color = Muted, fontSize = 12.sp)
-                    if (busy != null && busy.startsWith("Copying")) {
+                    Text(str(R.string.workouts_logged_under_either_name_count_as_t), color = Muted, fontSize = 12.sp)
+                    if (busy != null && assist.exerciseTask == ExerciseTask.COPY) {
                         BusyRow(busy) { assist.stopExerciseAi() }
                     } else {
                         Button(
@@ -541,9 +550,9 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                     state.targetMuscle.isNotBlank() || state.newImage != null || (state.savedImagePath.isNotBlank() && !state.removeImage)
                                 if (hasOwnContent) {
                                     viewModel.requestConfirmation(
-                                        title = "Replace details and picture?",
-                                        message = "The details and picture in this form will be replaced with those of \"${target.title}\". The name stays. Nothing is saved until you tap Save.",
-                                        confirmLabel = "Replace",
+                                        title = str(R.string.replace_details_and_picture),
+                                        message = str(R.string.the_details_and_picture_in_this_form_will_be, target.shownTitle),
+                                        confirmLabel = str(R.string.replace_2),
                                     ) { assist.fillFromAliasTarget() }
                                 } else {
                                     assist.fillFromAliasTarget()
@@ -551,12 +560,12 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                             },
                             enabled = busy == null,
                             modifier = Modifier.fillMaxWidth().testTag("alias_fill_button"),
-                        ) { Text("Copy details & picture from it", fontWeight = FontWeight.Bold) }
+                        ) { Text(str(R.string.copy_details_picture_from_it), fontWeight = FontWeight.Bold) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { aliasPickerOpen = true }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text("Change") }
+                        OutlinedButton(onClick = { aliasPickerOpen = true }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(str(R.string.change)) }
                         OutlinedButton(onClick = { assist.updateExercise { it.copy(aliasOfId = "") } }, enabled = busy == null, modifier = Modifier.weight(1f)) {
-                            Text("Remove alias", color = ErrorRed)
+                            Text(str(R.string.remove_alias), color = ErrorRed)
                         }
                     }
                 }
@@ -573,22 +582,22 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                         },
                         enabled = busy == null && state.title.isNotBlank(),
                         modifier = Modifier.weight(1f),
-                    ) { Text("Save exercise", fontWeight = FontWeight.Bold) }
-                    OutlinedButton(onClick = close, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                    ) { Text(str(R.string.save_exercise), fontWeight = FontWeight.Bold) }
+                    OutlinedButton(onClick = close, modifier = Modifier.weight(1f)) { Text(str(R.string.cancel)) }
                 }
                 state.editingId?.let { id ->
                     TextButton(
                         onClick = {
                             viewModel.requestConfirmation(
-                                title = "Delete exercise?",
-                                message = "\"${state.title}\" and its picture will be removed from your library. Logged workouts and routines keep their entries of it.",
-                                confirmLabel = "Delete",
+                                title = str(R.string.delete_exercise),
+                                message = str(R.string.and_its_picture_will_be_removed_from_your_li, state.title),
+                                confirmLabel = str(R.string.delete),
                             ) {
                                 assist.closeExerciseEditor()
                                 viewModel.deleteCustomExercise(id)
                             }
                         },
-                    ) { Text("Delete exercise", color = ErrorRed) }
+                    ) { Text(str(R.string.delete_exercise_2), color = ErrorRed) }
                 }
             }
         }
@@ -599,12 +608,12 @@ internal fun ExerciseEditorLayerScreen(viewModel: LiftTrackerViewModel) {
 // Routine optimizer (proposal → accept, save as copy, or discard)
 // ============================================================================
 
-private val OPTIMIZE_GOALS = listOf(
-    "More muscle-building volume",
-    "Fit it in 45 minutes",
-    "Break my plateau",
-    "Easier on my joints",
-    "Update the loads from my last sessions",
+private val OPTIMIZE_GOALS: List<String> get() = listOf(
+    str(R.string.more_muscle_building_volume),
+    str(R.string.fit_it_in_45_minutes),
+    str(R.string.break_my_plateau),
+    str(R.string.easier_on_my_joints),
+    str(R.string.update_the_loads_from_my_last_sessions),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -618,23 +627,24 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
     BackHandler(enabled = true) { if (proposal != null) assist.discardOptimizeProposal() else assist.closeOptimize() }
 
     AssistLayer(
-        title = "Optimize routine",
+        title = str(R.string.optimize_routine),
         subtitle = routine.title,
         onBack = { assist.closeOptimize() },
     ) {
         if (!viewModel.ai.isConfigured) {
-            item { NeedsProviderCard(viewModel, "Optimizing a routine") }
+            item { NeedsProviderCard(viewModel, str(R.string.optimizing_a_routine)) }
             return@AssistLayer
         }
         if (proposal == null) {
             item(key = "ask") {
                 AssistCard(highlighted = true) {
-                    CardTitle("What should the AI improve?", sparkle = true)
-                    OutlinedTextField(
+                    CardTitle(str(R.string.what_should_the_ai_improve), sparkle = true)
+                    VoiceTextField(
                         value = assist.optimizeGoal,
                         onValueChange = { assist.optimizeGoal = it },
-                        label = { Text("Your goal for this routine (optional)") },
-                        placeholder = { Text("Leave empty for a general review") },
+                        voiceTag = "optimize_goal_mic",
+                        label = { Text(str(R.string.your_goal_for_this_routine_optional)) },
+                        placeholder = { Text(str(R.string.leave_empty_for_a_general_review)) },
                         minLines = 2,
                         maxLines = 5,
                         enabled = assist.optimizeBusy == null,
@@ -652,21 +662,20 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
                         BusyRow(busy) { assist.stopOptimize() }
                     } else {
                         Button(onClick = { assist.runOptimize() }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Optimize with AI", fontWeight = FontWeight.Bold)
+                            Text(str(R.string.optimize_with_ai_2), fontWeight = FontWeight.Bold)
                         }
                     }
                     assist.optimizeError?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
                     Text(
-                        "Sends this routine, your recent sets of its exercises, your weekly totals and your other routines' " +
-                            "outlines to ${viewModel.ai.activeProvider?.label}. You see the result before anything changes.",
+                        str(R.string.sends_this_routine_your_recent_sets_of_its_e, viewModel.ai.activeProvider?.label),
                         color = Muted, fontSize = 11.sp,
                     )
                 }
             }
             item(key = "current") {
                 AssistCard {
-                    CardTitle("Current routine")
-                    if (routine.exercises.isEmpty()) Text("No exercises yet.", color = Muted, fontSize = 12.sp)
+                    CardTitle(str(R.string.current_routine))
+                    if (routine.exercises.isEmpty()) Text(str(R.string.no_exercises_yet), color = Muted, fontSize = 12.sp)
                     routine.exercises.forEach { ex -> ProposedExerciseRow(viewModel, ex) }
                 }
             }
@@ -679,9 +688,9 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
 
             item(key = "summary") {
                 AssistCard(highlighted = true) {
-                    CardTitle("What the AI suggests", sparkle = true)
+                    CardTitle(str(R.string.what_the_ai_suggests), sparkle = true)
                     if (proposal.summary.isNotBlank()) MarkdownText(proposal.summary)
-                    if (unchanged) Text("The exercises and sets are the same as in your routine.", color = Muted, fontSize = 12.sp)
+                    if (unchanged) Text(str(R.string.the_exercises_and_sets_are_the_same_as_in_yo), color = Muted, fontSize = 12.sp)
                     proposal.changes.forEach { change ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("•", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -692,7 +701,7 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
             }
             item(key = "proposed") {
                 AssistCard {
-                    CardTitle("Proposed routine")
+                    CardTitle(str(R.string.proposed_routine))
                     Text(proposal.proposed.title, color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     if (proposal.proposed.notes.isNotBlank()) Text(proposal.proposed.notes, color = Muted, fontSize = 12.sp)
                     HorizontalDivider(color = CardHigh)
@@ -704,18 +713,19 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
                             viewModel = viewModel,
                             ex = ex,
                             badge = when {
-                                was == null -> "NEW"
-                                wasLine != line -> "CHANGED"
+                                was == null -> str(R.string.text_new)
+                                wasLine != line -> str(R.string.changed)
                                 else -> null
                             },
+                            isNew = was == null,
                             before = wasLine?.takeIf { it != line },
                         )
                     }
                     if (removed.isNotEmpty()) {
                         HorizontalDivider(color = CardHigh)
-                        FieldLabel("Removed")
+                        FieldLabel(str(R.string.removed))
                         removed.forEach { ex ->
-                            Text("${ex.exerciseTitle} — ${setsLine(ex, unit)}", color = Muted, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
+                            Text("${ex.shownTitle} — ${setsLine(ex, unit)}", color = Muted, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
                         }
                     }
                     NewExercisesNote(proposal.newExerciseTitles)
@@ -724,14 +734,14 @@ internal fun RoutineOptimizeLayerScreen(viewModel: LiftTrackerViewModel) {
             item(key = "decide") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { assist.acceptOptimize(asCopy = false) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Accept — replace my routine", fontWeight = FontWeight.Bold)
+                        Text(str(R.string.accept_replace_my_routine), fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(onClick = { assist.acceptOptimize(asCopy = true) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Keep both — save as a copy")
+                        Text(str(R.string.keep_both_save_as_a_copy))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { assist.discardOptimizeProposal() }, modifier = Modifier.weight(1f)) { Text("Ask again") }
-                        OutlinedButton(onClick = { assist.closeOptimize() }, modifier = Modifier.weight(1f)) { Text("Discard", color = ErrorRed) }
+                        OutlinedButton(onClick = { assist.discardOptimizeProposal() }, modifier = Modifier.weight(1f)) { Text(str(R.string.ask_again)) }
+                        OutlinedButton(onClick = { assist.closeOptimize() }, modifier = Modifier.weight(1f)) { Text(str(R.string.discard), color = ErrorRed) }
                     }
                 }
             }
@@ -754,31 +764,31 @@ internal fun RoutineSetupLayerScreen(viewModel: LiftTrackerViewModel) {
     BackHandler(enabled = true) { if (proposal != null) assist.discardSetupProposal() else assist.closeSetup() }
 
     AssistLayer(
-        title = "AI routine set-up",
-        subtitle = "A program built for you, as routines",
+        title = str(R.string.ai_routine_set_up),
+        subtitle = str(R.string.a_program_built_for_you_as_routines),
         onBack = { assist.closeSetup() },
     ) {
         if (!viewModel.ai.isConfigured) {
-            item { NeedsProviderCard(viewModel, "Setting up routines") }
+            item { NeedsProviderCard(viewModel, str(R.string.setting_up_routines)) }
             return@AssistLayer
         }
         if (proposal == null) {
             item(key = "source") {
                 AssistCard(highlighted = true) {
-                    CardTitle("What should the program be based on?", sparkle = true)
+                    CardTitle(str(R.string.what_should_the_program_be_based_on), sparkle = true)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Chip("My answers", selected = !answers.useHistory, enabled = busy == null) {
+                        Chip(str(R.string.my_answers), selected = !answers.useHistory, enabled = busy == null) {
                             assist.setupAnswers = answers.copy(useHistory = false)
                         }
-                        Chip("My workout history", selected = answers.useHistory, enabled = busy == null && assist.canSetupFromHistory) {
+                        Chip(str(R.string.my_workout_history), selected = answers.useHistory, enabled = busy == null && assist.canSetupFromHistory) {
                             assist.setupAnswers = answers.copy(useHistory = true)
                         }
                     }
                     Text(
                         text = when {
-                            !assist.canSetupFromHistory -> "Log at least 3 workouts to build a program from your history."
-                            answers.useHistory -> "Your level, exercises and loads are read from ${viewModel.workoutHistory.size} logged workouts (last 8 weeks in detail)."
-                            else -> "Tell the AI your level and it starts from there. Loads are left for you to set."
+                            !assist.canSetupFromHistory -> str(R.string.log_at_least_3_workouts_to_build_a_program_f)
+                            answers.useHistory -> str(R.string.your_level_exercises_and_loads_are_read_from, viewModel.workoutHistory.size)
+                            else -> str(R.string.tell_the_ai_your_level_and_it_starts_from_th)
                         },
                         color = Muted, fontSize = 12.sp,
                     )
@@ -787,45 +797,46 @@ internal fun RoutineSetupLayerScreen(viewModel: LiftTrackerViewModel) {
             item(key = "questions") {
                 AssistCard {
                     if (!answers.useHistory) {
-                        FieldLabel("How long have you been lifting?")
+                        FieldLabel(str(R.string.how_long_have_you_been_lifting))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             SetupAnswers.LEVELS.forEach { v ->
-                                Chip(v, selected = answers.level == v, enabled = busy == null) { assist.setupAnswers = answers.copy(level = v) }
+                                Chip(shownSetupAnswer(v), selected = answers.level == v, enabled = busy == null) { assist.setupAnswers = answers.copy(level = v) }
                             }
                         }
                     }
-                    FieldLabel("Main goal")
+                    FieldLabel(str(R.string.main_goal))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SetupAnswers.GOALS.forEach { v ->
-                            Chip(v, selected = answers.goal == v, enabled = busy == null) { assist.setupAnswers = answers.copy(goal = v) }
+                            Chip(shownSetupAnswer(v), selected = answers.goal == v, enabled = busy == null) { assist.setupAnswers = answers.copy(goal = v) }
                         }
                     }
-                    FieldLabel("Training days per week")
+                    FieldLabel(str(R.string.training_days_per_week))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         (2..6).forEach { v ->
                             Chip("$v", selected = answers.daysPerWeek == v, enabled = busy == null) { assist.setupAnswers = answers.copy(daysPerWeek = v) }
                         }
                     }
-                    FieldLabel("Time per session")
+                    FieldLabel(str(R.string.time_per_session))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SetupAnswers.MINUTES.forEach { v ->
-                            Chip("$v min", selected = answers.sessionMinutes == v, enabled = busy == null) { assist.setupAnswers = answers.copy(sessionMinutes = v) }
+                            Chip(str(R.string.min, v), selected = answers.sessionMinutes == v, enabled = busy == null) { assist.setupAnswers = answers.copy(sessionMinutes = v) }
                         }
                     }
-                    FieldLabel("Equipment you can use")
+                    FieldLabel(str(R.string.equipment_you_can_use))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SetupAnswers.EQUIPMENT.forEach { v ->
-                            Chip(v, selected = v in answers.equipment, enabled = busy == null) {
+                            Chip(shownSetupAnswer(v), selected = v in answers.equipment, enabled = busy == null) {
                                 val next = if (v in answers.equipment) answers.equipment - v else answers.equipment + v
                                 assist.setupAnswers = answers.copy(equipment = next)
                             }
                         }
                     }
-                    OutlinedTextField(
+                    VoiceTextField(
                         value = answers.notes,
                         onValueChange = { assist.setupAnswers = answers.copy(notes = it) },
-                        label = { Text("Anything else? (optional)") },
-                        placeholder = { Text("e.g. sore lower back, want bigger shoulders, no deadlifts") },
+                        voiceTag = "setup_notes_mic",
+                        label = { Text(str(R.string.anything_else_optional)) },
+                        placeholder = { Text(str(R.string.e_g_sore_lower_back_want_bigger_shoulders_no)) },
                         minLines = 2,
                         maxLines = 5,
                         enabled = busy == null,
@@ -835,13 +846,13 @@ internal fun RoutineSetupLayerScreen(viewModel: LiftTrackerViewModel) {
                         BusyRow(busy) { assist.stopSetup() }
                     } else {
                         Button(onClick = { assist.runSetup() }, enabled = answers.equipment.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                            Text("Build my program", fontWeight = FontWeight.Bold)
+                            Text(str(R.string.build_my_program), fontWeight = FontWeight.Bold)
                         }
                     }
                     assist.setupError?.let { Text(it, color = ErrorRed, fontSize = 13.sp) }
                     Text(
-                        text = "Sends your answers" + (if (answers.useHistory) ", your logged workouts, body weight and saved routines" else "") +
-                            " to ${viewModel.ai.activeProvider?.label}. You choose which routines to keep.",
+                        text = str(R.string.sends_your_answers) + (if (answers.useHistory) str(R.string.your_logged_workouts_body_weight_and_saved_r) else "") +
+                            str(R.string.to_you_choose_which_routines_to_keep, viewModel.ai.activeProvider?.label),
                         color = Muted, fontSize = 11.sp,
                     )
                 }
@@ -849,7 +860,7 @@ internal fun RoutineSetupLayerScreen(viewModel: LiftTrackerViewModel) {
         } else {
             item(key = "summary") {
                 AssistCard(highlighted = true) {
-                    CardTitle("Your program", sparkle = true)
+                    CardTitle(str(R.string.your_program), sparkle = true)
                     if (proposal.summary.isNotBlank()) MarkdownText(proposal.summary)
                     NewExercisesNote(proposal.newExerciseTitles)
                 }
@@ -863,11 +874,11 @@ internal fun RoutineSetupLayerScreen(viewModel: LiftTrackerViewModel) {
                 val count = assist.setupSelected.size
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { assist.acceptSetup() }, enabled = count > 0, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (count == 1) "Add 1 routine" else "Add $count routines", fontWeight = FontWeight.Bold)
+                        Text(if (count == 1) str(R.string.add_1_routine) else str(R.string.add_routines, count), fontWeight = FontWeight.Bold)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { assist.discardSetupProposal() }, modifier = Modifier.weight(1f)) { Text("Change answers") }
-                        OutlinedButton(onClick = { assist.closeSetup() }, modifier = Modifier.weight(1f)) { Text("Discard", color = ErrorRed) }
+                        OutlinedButton(onClick = { assist.discardSetupProposal() }, modifier = Modifier.weight(1f)) { Text(str(R.string.change_answers)) }
+                        OutlinedButton(onClick = { assist.closeSetup() }, modifier = Modifier.weight(1f)) { Text(str(R.string.discard), color = ErrorRed) }
                     }
                 }
             }
@@ -894,7 +905,7 @@ private fun SetupRoutineCard(viewModel: LiftTrackerViewModel, routine: RoutineTe
                 Column(Modifier.weight(1f)) {
                     Text(routine.title, color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "${routine.exercises.size} exercises · ${routine.exercises.sumOf { it.sets.size }} sets" +
+                        text = str(R.string.exercises_sets, routine.exercises.size, routine.exercises.sumOf { it.sets.size }) +
                             if (routine.folderName.isBlank()) "" else " · ${routine.folderName}",
                         color = Muted, fontSize = 11.sp,
                     )
@@ -922,24 +933,24 @@ internal fun ImageModelSettingsCard(viewModel: LiftTrackerViewModel) {
     val plainText = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
 
     AssistCard(highlighted = draft != null) {
-        CardTitle("Picture model")
-        Text("Draws the pictures of exercises you create. It is separate from the chat provider, because most chat models can't draw.", color = Muted, fontSize = 12.sp)
+        CardTitle(str(R.string.picture_model))
+        Text(str(R.string.draws_the_pictures_of_exercises_you_create_i), color = Muted, fontSize = 12.sp)
         val d = draft
         if (d == null) {
             if (saved == null) {
-                Text("Not set up.", color = OnSurface, fontSize = 13.sp)
+                Text(str(R.string.not_set_up_2), color = OnSurface, fontSize = 13.sp)
             } else {
                 Text(saved.model, color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text("${saved.protocol.label} · ${saved.baseUrl}", color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Button(onClick = { draft = ai.imageDraft(); error = null }) {
-                Text(if (saved == null) "Set up picture model" else "Edit", fontWeight = FontWeight.Bold)
+                Text(if (saved == null) str(R.string.set_up_picture_model) else str(R.string.edit_2), fontWeight = FontWeight.Bold)
             }
         } else {
-            FieldLabel("API type")
+            FieldLabel(str(R.string.api_type))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ImageModel.PROTOCOLS.forEach { p ->
-                    Chip(if (p == com.lifttracker.app.ai.Protocol.OPENAI) "OpenAI Images API" else "Google Gemini", selected = d.protocol == p) {
+                    Chip(if (p == com.lifttracker.app.ai.Protocol.OPENAI) str(R.string.openai_images_api) else "Google Gemini", selected = d.protocol == p) {
                         if (d.protocol != p) {
                             draft = d.copy(
                                 protocol = p, baseUrl = ImageModel.defaultBaseUrl(p), model = ImageModel.defaultModel(p),
@@ -951,7 +962,7 @@ internal fun ImageModelSettingsCard(viewModel: LiftTrackerViewModel) {
             }
             val reusable = ai.imageCapableProviders.filter { it.protocol == d.protocol }
             if (reusable.isNotEmpty()) {
-                FieldLabel("Use the address and key of a chat provider")
+                FieldLabel(str(R.string.use_the_address_and_key_of_a_chat_provider))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     reusable.forEach { p ->
                         Chip(p.name, selected = d.keyFromProviderId == p.id) {
@@ -963,7 +974,7 @@ internal fun ImageModelSettingsCard(viewModel: LiftTrackerViewModel) {
             OutlinedTextField(
                 value = d.baseUrl,
                 onValueChange = { draft = d.copy(baseUrl = it) },
-                label = { Text("Base URL") },
+                label = { Text(str(R.string.base_url)) },
                 singleLine = true,
                 keyboardOptions = plainText.copy(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -971,11 +982,11 @@ internal fun ImageModelSettingsCard(viewModel: LiftTrackerViewModel) {
             OutlinedTextField(
                 value = d.apiKey,
                 onValueChange = { draft = d.copy(apiKey = it) },
-                label = { Text("API key") },
+                label = { Text(str(R.string.api_key)) },
                 placeholder = {
                     when {
-                        d.keyFromProviderId != null -> Text("Using the chat provider's key")
-                        d.hasSavedKey -> Text("Saved — leave empty to keep it")
+                        d.keyFromProviderId != null -> Text(str(R.string.using_the_chat_providers_key))
+                        d.hasSavedKey -> Text(str(R.string.saved_leave_empty_to_keep_it))
                     }
                 },
                 singleLine = true,
@@ -986,11 +997,11 @@ internal fun ImageModelSettingsCard(viewModel: LiftTrackerViewModel) {
             OutlinedTextField(
                 value = d.model,
                 onValueChange = { draft = d.copy(model = it) },
-                label = { Text("Model") },
+                label = { Text(str(R.string.model)) },
                 supportingText = {
                     Text(
-                        if (d.protocol == com.lifttracker.app.ai.Protocol.GEMINI) "A Gemini model with image output, e.g. gemini-2.5-flash-image"
-                        else "A model of the Images API, e.g. gpt-image-1. Template pictures need its /images/edits endpoint.",
+                        if (d.protocol == com.lifttracker.app.ai.Protocol.GEMINI) str(R.string.a_gemini_model_with_image_output_e_g_gemini)
+                        else str(R.string.a_model_of_the_images_api_e_g_gpt_image_1_te),
                     )
                 },
                 singleLine = true,
@@ -1005,11 +1016,11 @@ internal fun ImageModelSettingsCard(viewModel: LiftTrackerViewModel) {
                         if (error == null) draft = null
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text("Save", fontWeight = FontWeight.Bold) }
-                OutlinedButton(onClick = { draft = null; error = null }, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                ) { Text(str(R.string.save_2), fontWeight = FontWeight.Bold) }
+                OutlinedButton(onClick = { draft = null; error = null }, modifier = Modifier.weight(1f)) { Text(str(R.string.cancel)) }
             }
             if (saved != null) {
-                TextButton(onClick = { ai.removeImageModel(); draft = null }) { Text("Remove picture model", color = ErrorRed) }
+                TextButton(onClick = { ai.removeImageModel(); draft = null }) { Text(str(R.string.remove_picture_model), color = ErrorRed) }
             }
         }
     }
@@ -1029,9 +1040,9 @@ internal fun UserExercisesSettingsCard(viewModel: LiftTrackerViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(onClickLabel = if (expanded) "Fold" else "Unfold") { viewModel.toggleUserExercisesExpanded() },
+                .clickable(onClickLabel = if (expanded) str(R.string.fold) else str(R.string.unfold)) { viewModel.toggleUserExercisesExpanded() },
         ) {
-            Box(Modifier.weight(1f)) { CardTitle("Your exercises (${mine.size})") }
+            Box(Modifier.weight(1f)) { CardTitle(str(R.string.your_exercises, mine.size)) }
             if (expanded) {
                 AppIcons.ChevronDown(modifier = Modifier.size(18.dp), tint = Accent)
             } else {
@@ -1040,11 +1051,11 @@ internal fun UserExercisesSettingsCard(viewModel: LiftTrackerViewModel) {
         }
         if (!expanded) return@AssistCard
         Text(
-            "Exercises you created or that came in with an import. They are included in both backups (Settings → Backup & Restore), pictures too.",
+            str(R.string.exercises_you_created_or_that_came_in_with_a),
             color = Muted, fontSize = 12.sp,
         )
         if (mine.isEmpty()) {
-            Text("None yet.", color = OnSurface, fontSize = 13.sp)
+            Text(str(R.string.none_yet), color = OnSurface, fontSize = 13.sp)
         }
         mine.forEach { ex ->
             Row(
@@ -1059,25 +1070,25 @@ internal fun UserExercisesSettingsCard(viewModel: LiftTrackerViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(ex.title, color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        text = (viewModel.aliasTargetOf(ex)?.let { "Alias of ${it.title} · " } ?: "") +
-                            "${ex.primaryMuscle.displayName} · ${ex.equipment.displayName}" +
-                            (if (ex.instructions.isEmpty()) " · no how-to yet" else "") +
-                            (if (ex.imagePath.isBlank()) " · no picture" else ""),
+                        text = (viewModel.aliasTargetOf(ex)?.let { str(R.string.alias_of_2, it.shownTitle) } ?: "") +
+                            "${ex.primaryMuscle.shownName} · ${ex.equipment.shownName}" +
+                            (if (ex.instructions.isEmpty()) str(R.string.no_how_to_yet) else "") +
+                            (if (ex.imagePath.isBlank()) str(R.string.no_picture) else ""),
                         color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Chip("Edit") { viewModel.assist.openEditExercise(ex) }
-                Chip("Delete") {
+                Chip(str(R.string.edit_2)) { viewModel.assist.openEditExercise(ex) }
+                Chip(str(R.string.delete)) {
                     viewModel.requestConfirmation(
-                        title = "Delete exercise?",
-                        message = "\"${ex.title}\" and its picture will be removed from your library. Logged workouts and routines keep their entries of it.",
-                        confirmLabel = "Delete",
+                        title = str(R.string.delete_exercise),
+                        message = str(R.string.and_its_picture_will_be_removed_from_your_li, ex.title),
+                        confirmLabel = str(R.string.delete),
                     ) { viewModel.deleteCustomExercise(ex.id) }
                 }
             }
         }
         Button(onClick = { viewModel.assist.openNewExercise() }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ New exercise", fontWeight = FontWeight.Bold)
+            Text(str(R.string.new_exercise_2), fontWeight = FontWeight.Bold)
         }
     }
 }

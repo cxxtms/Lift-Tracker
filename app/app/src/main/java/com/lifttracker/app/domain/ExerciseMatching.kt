@@ -1,5 +1,7 @@
 package com.lifttracker.app.domain
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import java.util.Locale
 
 /**
@@ -7,7 +9,8 @@ import java.util.Locale
  * "Barbell Bench Press", or "Pull Up" and "Pull-up", and builds definitions for names with no match.
  */
 object ExerciseMatching {
-    private val WORD = Regex("[a-z0-9]+")
+    /** Words of a-z and digits, and runs of letters of other scripts ("哑铃弯举"), which would all look alike if dropped. */
+    private val WORD = Regex("[a-z0-9]+|[\\p{L}&&[^\\p{IsLatin}]]+")
     private val SYNONYMS = mapOf("machine" to "lever", "triceps" to "tricep", "biceps" to "bicep")
 
     /** Order-independent key: lowercase words, simple plurals and equipment synonyms folded. */
@@ -18,8 +21,17 @@ object ExerciseMatching {
             .map { SYNONYMS[it] ?: it }
             .toSet()
 
-    fun customId(title: String): String =
-        "custom_" + title.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    /** What the ids of the user's own exercises start with. */
+    const val CUSTOM_ID = "custom_"
+
+    fun customId(title: String): String {
+        val name = title.trim().lowercase(Locale.US)
+        val latin = name.replace(Regex("[^a-z0-9]+"), "_").trim('_')
+        // Only letters and digits a-z are kept, so names in other scripts ("哑铃弯举") need more to differ.
+        // Accented Latin names keep the ids they have always had.
+        val otherScript = name.any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }
+        return CUSTOM_ID + if (otherScript) listOf(latin, Integer.toHexString(name.hashCode())).filter { it.isNotEmpty() }.joinToString("_") else latin
+    }
 
     fun guessMuscle(title: String): MuscleGroup {
         val t = title.lowercase(Locale.US)
@@ -41,7 +53,7 @@ object ExerciseMatching {
         primaryMuscle = guessMuscle(title),
         secondaryMuscles = emptyList(),
         equipment = WorkoutMechanics.mapEquipmentString(title),
-        summaryNotes = "Custom exercise added from an import.",
+        summaryNotes = str(R.string.import_custom_exercise_note),
         instructions = emptyList(),
         coachingCues = emptyList(),
         isCustom = true

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The watch app follows the language of the watch. #...# places are filled in by Wear OS. -->
+    <string name="phone_not_reachable">Phone not reachable. Open Lift Tracker on your phone.</string>
+    <string name="start_empty_workout">Start empty workout</string>
+    <string name="routines">Routines</string>
+    <string name="exercise_count">%1$d exercises</string>
+    <string name="all_sets_done">All sets done</string>
+    <string name="rest_time">Rest %1$s</string>
+    <string name="skip">Skip</string>
+    <string name="complete_set">✓ Complete set</string>
+    <string name="next_set">Next: %1$s</string>
+    <string name="reps">reps</string>
+    <string name="sets_swipe_to_finish">%1$d/%2$d sets · swipe to finish</string>
+    <string name="resume">Resume</string>
+    <string name="pause">Pause</string>
+    <string name="no">No</string>
+    <string name="yes">Yes</string>
+    <string name="finish_workout_title">Finish workout?</string>
+    <string name="sets_not_completed">%1$d set(s) are not completed. The workout is saved as it is.</string>
+    <string name="workout_saved_to_history">The workout is saved to your history.</string>
+    <string name="discard_workout_title">Discard workout?</string>
+    <string name="discard_workout_message">Everything logged in this workout is lost. This cannot be undone.</string>
+    <string name="exercises">Exercises</string>
+    <string name="no_exercises_yet">No exercises yet. Add them on your phone.</string>
+    <string name="current_sets">Current · %1$d/%2$d sets</string>
+    <string name="done_sets">Done · %1$d/%2$d sets</string>
+    <string name="sets_of">%1$d/%2$d sets</string>
+    <string name="finish_workout">Finish workout</string>
+    <string name="discard_workout">Discard workout</string>
+    <string name="channel_name">Workout in progress</string>
+    <string name="channel_description">Shows the running workout on the watch face and in the Now Bar</string>
+    <string name="workout">Workout</string>
+    <string name="title_and_sets">%1$s · %2$s sets</string>
+    <string name="paused">Paused</string>
+    <string name="resting">Resting</string>
+    <string name="resting_next">Resting · next: %1$s</string>
+    <string name="paused_sets_template">Paused · #sets#</string>
+    <string name="rest_template">Rest #rest#</string>
+</resources>

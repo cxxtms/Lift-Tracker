@@ -1,5 +1,10 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.l10n.shownName
+import com.lifttracker.app.l10n.shownTitle
+import com.lifttracker.app.l10n.L10n
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -74,6 +79,7 @@ import com.lifttracker.app.ai.CoachPrompts
 import com.lifttracker.app.ai.PROVIDER_PRESETS
 import com.lifttracker.app.ai.Protocol
 import com.lifttracker.app.ai.ProviderDraft
+import com.lifttracker.app.ai.shownName
 import com.lifttracker.app.ai.Thinking
 import com.lifttracker.app.domain.WorkoutSession
 import com.lifttracker.app.viewmodel.LiftTrackerViewModel
@@ -100,10 +106,12 @@ internal fun Chip(
     label: String,
     selected: Boolean = false,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
+        modifier = modifier,
         enabled = enabled,
         shape = RoundedCornerShape(8.dp),
         color = if (selected) MaterialTheme.colorScheme.tertiaryContainer else CardHigh,
@@ -277,7 +285,7 @@ internal fun SetUpAiCard(viewModel: LiftTrackerViewModel, message: String) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppIcons.Sparkles(modifier = Modifier.size(20.dp), tint = Accent)
-                Text("Set up the AI coach", color = OnSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(str(R.string.set_up_the_ai_coach), color = OnSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
             Text(message, color = Muted, fontSize = 13.sp)
             Button(
@@ -286,7 +294,7 @@ internal fun SetUpAiCard(viewModel: LiftTrackerViewModel, message: String) {
                     viewModel.openSettingsLayer(SettingsSection.AI)
                 },
             ) {
-                Text("Open AI settings", fontWeight = FontWeight.Bold)
+                Text(str(R.string.open_ai_settings), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -319,9 +327,9 @@ internal fun AiSettingsSubScreen(
         val current = draft
         if (current != null && initialDraft != null && current != initialDraft) {
             viewModel.requestConfirmation(
-                title = "Discard unsaved changes?",
-                message = "Your edits to this AI provider have not been saved. Quit without saving?",
-                confirmLabel = "Quit without saving",
+                title = str(R.string.discard_unsaved_changes),
+                message = str(R.string.your_edits_to_this_ai_provider_have_not_been),
+                confirmLabel = str(R.string.quit_without_saving),
             ) { closeForm() }
         } else {
             closeForm()
@@ -338,8 +346,8 @@ internal fun AiSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "AI Coach",
-                subtitle = "Connect the AI provider of your choice for workout analysis, coach chat, and the exercise and routine helpers.",
+                title = str(R.string.ai_coach),
+                subtitle = str(R.string.connect_the_ai_provider_of_your_choice_for_w),
                 onBack = { if (draft != null) requestCloseForm() else onBack() },
             )
         }
@@ -360,9 +368,9 @@ internal fun AiSettingsSubScreen(
                     onDelete = current.id?.let { id ->
                         {
                             viewModel.requestConfirmation(
-                                title = "Delete provider?",
-                                message = "\"${current.name}\" and its saved API key will be removed.",
-                                confirmLabel = "Delete",
+                                title = str(R.string.delete_provider),
+                                message = str(R.string.and_its_saved_api_key_will_be_removed, current.name),
+                                confirmLabel = str(R.string.delete),
                             ) {
                                 ai.deleteProvider(id)
                                 closeForm()
@@ -381,8 +389,7 @@ internal fun AiSettingsSubScreen(
                         border = BorderStroke(1.dp, Outline),
                     ) {
                         Text(
-                            text = "No provider yet. Add one with your own API key, or point the app at a model " +
-                                "running on your network (Ollama, LM Studio).",
+                            text = str(R.string.no_provider_yet_add_one_with_your_own_api_ke),
                             color = Muted,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(16.dp),
@@ -405,14 +412,14 @@ internal fun AiSettingsSubScreen(
             item {
                 Box {
                     Button(onClick = { presetMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("+ Add provider", fontWeight = FontWeight.Bold)
+                        Text(str(R.string.add_provider), fontWeight = FontWeight.Bold)
                     }
                     DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
                         PROVIDER_PRESETS.forEach { preset ->
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text(preset.name, fontWeight = FontWeight.SemiBold)
+                                        Text(preset.shownName, fontWeight = FontWeight.SemiBold)
                                         Text(preset.protocol.label, fontSize = 11.sp, color = Muted)
                                     }
                                 },
@@ -436,20 +443,15 @@ internal fun AiSettingsSubScreen(
                     border = BorderStroke(1.dp, Outline),
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Privacy", color = OnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(str(R.string.privacy), color = OnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Text(
-                            text = "Nothing is sent until you ask for an analysis, send a chat message, or use an AI " +
-                                "helper (exercise details and pictures, routine optimizing and set-up). The request " +
-                                "then goes straight from this phone to the provider you chose and includes the workout " +
-                                "data in the prompt (sets, loads, notes, body weight). API keys are encrypted with " +
-                                "the Android Keystore and stay on this device. Anything sent to an http:// address " +
-                                "is not encrypted in transit.",
+                            text = str(R.string.nothing_is_sent_until_you_ask_for_an_analysi),
                             color = Muted,
                             fontSize = 12.sp,
                         )
                         if (ai.chats.isNotEmpty() || ai.analyses.isNotEmpty()) {
                             Text(
-                                text = "${ai.chats.size} chats and ${ai.analyses.size} workout analyses are saved on this phone.",
+                                text = str(R.string.chats_and_workout_analyses_are_saved_on_this, ai.chats.size, ai.analyses.size),
                                 color = Muted,
                                 fontSize = 12.sp,
                             )
@@ -488,11 +490,11 @@ private fun ProviderCard(provider: AiProvider, active: Boolean, onSelect: () -> 
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (active) {
-                        Text("IN USE", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(str(R.string.in_use), color = Accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
                 Text(
-                    text = provider.model.ifBlank { "No model chosen" },
+                    text = provider.model.ifBlank { str(R.string.no_model_chosen) },
                     color = Muted,
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -506,7 +508,7 @@ private fun ProviderCard(provider: AiProvider, active: Boolean, onSelect: () -> 
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Chip("Edit", onClick = onEdit)
+            Chip(str(R.string.edit_2), onClick = onEdit)
         }
     }
 }
@@ -534,7 +536,7 @@ private fun ProviderForm(
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = if (draft.id == null) "New provider" else "Edit provider",
+                text = if (draft.id == null) str(R.string.new_provider) else str(R.string.edit_provider),
                 color = OnSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
@@ -543,13 +545,13 @@ private fun ProviderForm(
             OutlinedTextField(
                 value = draft.name,
                 onValueChange = { onChange(draft.copy(name = it)) },
-                label = { Text("Name") },
+                label = { Text(str(R.string.name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("API type", color = Muted, fontSize = 12.sp)
+                Text(str(R.string.api_type), color = Muted, fontSize = 12.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Protocol.entries.forEach { p ->
                         Chip(p.label, selected = draft.protocol == p) {
@@ -563,14 +565,14 @@ private fun ProviderForm(
             OutlinedTextField(
                 value = draft.baseUrl,
                 onValueChange = { onChange(draft.copy(baseUrl = it)) },
-                label = { Text("Base URL") },
+                label = { Text(str(R.string.base_url)) },
                 singleLine = true,
                 keyboardOptions = plainText.copy(keyboardType = KeyboardType.Uri),
                 supportingText = {
                     Text(
                         when (draft.protocol) {
-                            Protocol.OPENAI -> "Usually ends with /v1"
-                            Protocol.ANTHROPIC -> "https://api.anthropic.com, or an Anthropic-compatible endpoint"
+                            Protocol.OPENAI -> str(R.string.usually_ends_with_v1)
+                            Protocol.ANTHROPIC -> str(R.string.https_api_anthropic_com_or_an_anthropic_comp)
                             Protocol.GEMINI -> "https://generativelanguage.googleapis.com"
                         },
                     )
@@ -581,8 +583,8 @@ private fun ProviderForm(
             OutlinedTextField(
                 value = draft.apiKey,
                 onValueChange = { onChange(draft.copy(apiKey = it)) },
-                label = { Text(if (draft.needsKey) "API key" else "API key (optional)") },
-                placeholder = { if (draft.hasSavedKey) Text("Saved — leave empty to keep it") },
+                label = { Text(if (draft.needsKey) str(R.string.api_key) else str(R.string.api_key_optional)) },
+                placeholder = { if (draft.hasSavedKey) Text(str(R.string.saved_leave_empty_to_keep_it)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = plainText.copy(keyboardType = KeyboardType.Password),
@@ -593,19 +595,19 @@ private fun ProviderForm(
                 OutlinedTextField(
                     value = draft.model,
                     onValueChange = { onChange(draft.copy(model = it)) },
-                    label = { Text("Model") },
+                    label = { Text(str(R.string.model)) },
                     singleLine = true,
                     keyboardOptions = plainText,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(
-                        label = if (ai.isLoadingModels) "Connecting…" else "Fetch models",
+                        label = if (ai.isLoadingModels) str(R.string.connecting) else str(R.string.fetch_models),
                         enabled = !ai.isLoadingModels,
                     ) { ai.fetchModels(draft) }
                     if (ai.availableModels.isNotEmpty()) {
                         Box {
-                            Chip("Choose model ▾") { modelMenuOpen = true }
+                            Chip(str(R.string.choose_model)) { modelMenuOpen = true }
                             DropdownMenu(
                                 expanded = modelMenuOpen,
                                 onDismissRequest = { modelMenuOpen = false },
@@ -627,7 +629,7 @@ private fun ProviderForm(
                 ai.modelsMessage?.let { msg ->
                     Text(
                         text = msg,
-                        color = if (msg.startsWith("Connected")) Accent else ErrorRed,
+                        color = if (ai.modelsFailed) ErrorRed else Accent,
                         fontSize = 12.sp,
                     )
                 }
@@ -637,7 +639,7 @@ private fun ProviderForm(
             if (levels.size > 1) {
                 val selected = Thinking.resolve(draft.protocol, draft.model.trim(), draft.thinkingLevel)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Thinking effort", color = Muted, fontSize = 12.sp)
+                    Text(str(R.string.thinking_effort), color = Muted, fontSize = 12.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         levels.forEach { level ->
                             Chip(level.label, selected = level == selected) { onChange(draft.copy(thinkingLevel = level)) }
@@ -650,17 +652,18 @@ private fun ProviderForm(
             OutlinedTextField(
                 value = draft.maxTokens,
                 onValueChange = { v -> onChange(draft.copy(maxTokens = v.filter { it.isDigit() }.take(6))) },
-                label = { Text("Max output tokens") },
+                label = { Text(str(R.string.max_output_tokens)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            OutlinedTextField(
+            VoiceTextField(
                 value = draft.extraSystem,
                 onValueChange = { onChange(draft.copy(extraSystem = it)) },
-                label = { Text("Coach instructions (optional)") },
-                placeholder = { Text("e.g. I train 4 days a week for powerlifting; my left shoulder is sensitive.") },
+                voiceTag = "coach_instructions_mic",
+                label = { Text(str(R.string.coach_instructions_optional)) },
+                placeholder = { Text(str(R.string.e_g_i_train_4_days_a_week_for_powerlifting_m)) },
                 minLines = 2,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth(),
@@ -670,15 +673,15 @@ private fun ProviderForm(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = onSave, modifier = Modifier.weight(1f)) {
-                    Text("Save", fontWeight = FontWeight.Bold)
+                    Text(str(R.string.save_2), fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-                    Text("Cancel")
+                    Text(str(R.string.cancel))
                 }
             }
             if (onDelete != null) {
                 TextButton(onClick = onDelete) {
-                    Text("Delete provider", color = ErrorRed)
+                    Text(str(R.string.delete_provider_2), color = ErrorRed)
                 }
             }
         }
@@ -689,7 +692,7 @@ private fun ProviderForm(
 // Coach tab: chat panel
 // ============================================================================
 
-private fun chatDate(epochMs: Long): String = SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(epochMs))
+private fun chatDate(epochMs: Long): String = SimpleDateFormat(str(R.string.mmm_d_hh_mm), L10n.locale).format(Date(epochMs))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -724,7 +727,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                 AppIcons.Sparkles(modifier = Modifier.size(18.dp), tint = Accent)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = chat?.title ?: "New chat",
+                        text = chat?.title ?: str(R.string.new_chat),
                         color = OnSurface,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -733,7 +736,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                     )
                     Box {
                         Text(
-                            text = (ai.activeProvider?.label ?: "No provider") + if (ai.providers.size > 1) " ▾" else "",
+                            text = (ai.activeProvider?.label ?: str(R.string.no_provider)) + if (ai.providers.size > 1) " ▾" else "",
                             color = Accent,
                             fontSize = 11.sp,
                             maxLines = 1,
@@ -753,8 +756,8 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                         }
                     }
                 }
-                Chip("History", enabled = ai.chats.isNotEmpty()) { ai.isHistoryOpen = true }
-                Chip("+ New", enabled = chat != null) { ai.startNewChat() }
+                Chip(str(R.string.history), enabled = ai.chats.isNotEmpty()) { ai.isHistoryOpen = true }
+                Chip(str(R.string.text_new_2), enabled = chat != null) { ai.startNewChat() }
             }
         }
 
@@ -762,8 +765,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
             Box(Modifier.padding(16.dp)) {
                 SetUpAiCard(
                     viewModel,
-                    "Add an AI provider with your own API key (Claude, an OpenAI-compatible service, Gemini) or a " +
-                        "local model. The coach can then read your training log and answer questions about it.",
+                    str(R.string.add_an_ai_provider_with_your_own_api_key_cla),
                 )
             }
             return@Column
@@ -781,14 +783,13 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            text = "Ask about your training",
+                            text = str(R.string.ask_about_your_training),
                             color = OnSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                         )
                         Text(
-                            text = "Choose below what the coach can see: your whole training log, or specific " +
-                                "routines, exercises and workouts to focus on.",
+                            text = str(R.string.choose_below_what_the_coach_can_see_your_who),
                             color = Muted,
                             fontSize = 13.sp,
                         )
@@ -817,7 +818,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                 item(key = "streaming") {
                     AssistantBubble {
                         if (ai.chatStreamingText.isEmpty()) {
-                            Text("Thinking…", color = Muted, fontSize = 14.sp)
+                            Text(str(R.string.thinking), color = Muted, fontSize = 14.sp)
                         } else {
                             MarkdownText(ai.chatStreamingText)
                         }
@@ -833,23 +834,24 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text("Context", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.context), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Chip(
-                        label = if (ai.includeTrainingInChat) "✓ Training log" else "Training log",
+                        label = if (ai.includeTrainingInChat) str(R.string.training_log) else str(R.string.training_log_2),
                         selected = ai.includeTrainingInChat,
                     ) { ai.setIncludeTrainingInChat(!ai.includeTrainingInChat) }
                     ai.chatContext.forEach { item ->
-                        Chip(label = "${item.kindLabel}: ${item.title.take(28)}  ✕", selected = true) {
+                        Chip(label = "${item.kindLabel}: ${item.shownTitle.take(28)}  ✕", selected = true) {
                             ai.toggleContextItem(item)
                         }
                     }
-                    Chip("+ Add") { ai.isContextPickerOpen = true }
+                    Chip(str(R.string.add)) { ai.isContextPickerOpen = true }
                 }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    VoiceTextField(
                         value = input,
                         onValueChange = { input = it },
-                        placeholder = { Text("Message your coach") },
+                        voiceTag = "coach_mic",
+                        placeholder = { Text(str(R.string.message_your_coach)) },
                         maxLines = 5,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.weight(1f),
@@ -859,7 +861,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                             onClick = { ai.stopChatReply() },
                             colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),
                         ) {
-                            Text("Stop", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.stop), color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Button(
@@ -869,7 +871,7 @@ internal fun AiCoachPanel(viewModel: LiftTrackerViewModel) {
                                 input = ""
                             },
                         ) {
-                            Text("Send", fontWeight = FontWeight.Bold)
+                            Text(str(R.string.send), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -890,7 +892,7 @@ private fun CoachLayerHeader(title: String, onBack: () -> Unit, action: @Composa
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Chip("← Back", onClick = onBack)
+            Chip(str(R.string.back), onClick = onBack)
             Text(
                 text = title,
                 color = OnSurface,
@@ -922,8 +924,8 @@ internal fun AiChatHistoryLayerScreen(viewModel: LiftTrackerViewModel) {
                 .navigationBarsPadding()
                 .imePadding(),
         ) {
-            CoachLayerHeader("Chat history", close) {
-                Chip("+ New chat") {
+            CoachLayerHeader(str(R.string.chat_history), close) {
+                Chip(str(R.string.new_chat_2)) {
                     ai.startNewChat()
                     close()
                 }
@@ -941,7 +943,7 @@ internal fun AiChatHistoryLayerScreen(viewModel: LiftTrackerViewModel) {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Search chats") },
+                        placeholder = { Text(str(R.string.search_chats)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -949,7 +951,7 @@ internal fun AiChatHistoryLayerScreen(viewModel: LiftTrackerViewModel) {
                 if (shown.isEmpty()) {
                     item {
                         Text(
-                            text = if (ai.chats.isEmpty()) "No chats yet." else "No chats match \"$q\".",
+                            text = if (ai.chats.isEmpty()) str(R.string.no_chats_yet) else str(R.string.no_chats_match, q),
                             color = Muted,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(top = 12.dp),
@@ -988,8 +990,8 @@ internal fun AiChatHistoryLayerScreen(viewModel: LiftTrackerViewModel) {
                                     )
                                 }
                                 Text(
-                                    text = chatDate(c.updatedEpochMs) + " · ${c.messages.size} messages" +
-                                        if (c.contextItems.isEmpty()) "" else " · " + c.contextItems.joinToString(", ") { it.title },
+                                    text = chatDate(c.updatedEpochMs) + str(R.string.messages, c.messages.size) +
+                                        if (c.contextItems.isEmpty()) "" else " · " + c.contextItems.joinToString(", ") { it.shownTitle },
                                     color = if (isCurrent) Accent else Muted.copy(alpha = 0.8f),
                                     fontSize = 11.sp,
                                     maxLines = 1,
@@ -999,13 +1001,13 @@ internal fun AiChatHistoryLayerScreen(viewModel: LiftTrackerViewModel) {
                             TextButton(
                                 onClick = {
                                     viewModel.requestConfirmation(
-                                        title = "Delete chat?",
-                                        message = "\"${c.title}\" will be removed from this phone.",
-                                        confirmLabel = "Delete",
+                                        title = str(R.string.delete_chat),
+                                        message = str(R.string.will_be_removed_from_this_phone, c.title),
+                                        confirmLabel = str(R.string.delete),
                                     ) { ai.deleteChat(c.id) }
                                 },
                             ) {
-                                Text("Delete", color = ErrorRed, fontSize = 12.sp)
+                                Text(str(R.string.delete), color = ErrorRed, fontSize = 12.sp)
                             }
                         }
                     }
@@ -1033,7 +1035,7 @@ internal fun AiContextPickerLayerScreen(viewModel: LiftTrackerViewModel) {
     val rows: List<Pair<AiContextItem, String>> = when (kind) {
         AiContextItem.ROUTINE -> viewModel.routines.map { r ->
             AiContextItem(AiContextItem.ROUTINE, r.id, r.title) to
-                (if (r.folderName.isBlank()) "" else "${r.folderName} · ") + "${r.exercises.size} exercises"
+                (if (r.folderName.isBlank()) "" else "${r.folderName} · ") + str(R.string.exercises, r.exercises.size)
         }
         AiContextItem.EXERCISE -> {
             // Exercises you have logged come first, most-trained on top.
@@ -1045,13 +1047,13 @@ internal fun AiContextPickerLayerScreen(viewModel: LiftTrackerViewModel) {
             viewModel.exercises.sortedByDescending { counts[it.id] ?: 0 }.map { e ->
                 val n = counts[e.id] ?: 0
                 AiContextItem(AiContextItem.EXERCISE, e.id, e.title) to
-                    e.primaryMuscle.displayName + if (n > 0) " · logged in $n workouts" else ""
+                    e.primaryMuscle.shownName + if (n > 0) str(R.string.logged_in_workouts, n) else ""
             }
         }
         else -> viewModel.workoutHistory.sortedByDescending { it.endTimeEpochSeconds }.map { s ->
             AiContextItem(AiContextItem.WORKOUT, s.id, s.title) to
-                SimpleDateFormat("EEE, MMM d yyyy", Locale.US).format(Date(s.endTimeEpochSeconds * 1000)) +
-                " · ${s.exercises.size} exercises"
+                SimpleDateFormat(str(R.string.eee_mmm_d_yyyy), L10n.locale).format(Date(s.endTimeEpochSeconds * 1000)) +
+                str(R.string.exercises_3, s.exercises.size)
         }
     }.filter { q.isEmpty() || it.first.title.contains(q, ignoreCase = true) || it.second.contains(q, ignoreCase = true) }
 
@@ -1062,23 +1064,22 @@ internal fun AiContextPickerLayerScreen(viewModel: LiftTrackerViewModel) {
                 .navigationBarsPadding()
                 .imePadding(),
         ) {
-            CoachLayerHeader("Add context", close) {
+            CoachLayerHeader(str(R.string.add_context), close) {
                 Button(onClick = close) {
-                    Text(if (selected.isEmpty()) "Done" else "Done (${selected.size})", fontWeight = FontWeight.Bold)
+                    Text(if (selected.isEmpty()) str(R.string.done) else str(R.string.done_2, selected.size), fontWeight = FontWeight.Bold)
                 }
             }
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "The coach gets the full details and your logged history of whatever you select here, in every " +
-                        "message of this chat.",
+                    text = str(R.string.the_coach_gets_the_full_details_and_your_log),
                     color = Muted,
                     fontSize = 12.sp,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        AiContextItem.ROUTINE to "Routines",
-                        AiContextItem.EXERCISE to "Exercises",
-                        AiContextItem.WORKOUT to "Workouts",
+                        AiContextItem.ROUTINE to str(R.string.routines),
+                        AiContextItem.EXERCISE to str(R.string.exercises_4),
+                        AiContextItem.WORKOUT to str(R.string.workouts_4),
                     ).forEach { (k, label) ->
                         val n = selected.count { it.kind == k }
                         Chip(label = if (n > 0) "$label ($n)" else label, selected = kind == k) {
@@ -1090,7 +1091,7 @@ internal fun AiContextPickerLayerScreen(viewModel: LiftTrackerViewModel) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search") },
+                    placeholder = { Text(str(R.string.search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1101,7 +1102,7 @@ internal fun AiContextPickerLayerScreen(viewModel: LiftTrackerViewModel) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (rows.isEmpty()) {
-                    item { Text("Nothing here.", color = Muted, fontSize = 13.sp) }
+                    item { Text(str(R.string.nothing_here), color = Muted, fontSize = 13.sp) }
                 }
                 items(rows, key = { it.first.kind + it.first.id }) { (item, subtitle) ->
                     val isOn = selected.any { it.kind == item.kind && it.id == item.id }
@@ -1187,7 +1188,7 @@ private fun ChatBubble(message: AiChatMessage, onRetry: (() -> Unit)?) {
             } ?: Spacer(Modifier.weight(1f))
             if (message.text.isNotBlank()) {
                 Text(
-                    text = "Copy",
+                    text = str(R.string.copy),
                     color = Accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1196,7 +1197,7 @@ private fun ChatBubble(message: AiChatMessage, onRetry: (() -> Unit)?) {
             }
             if (onRetry != null) {
                 Text(
-                    text = "Retry",
+                    text = str(R.string.retry),
                     color = Accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1215,7 +1216,7 @@ private fun ChatBubble(message: AiChatMessage, onRetry: (() -> Unit)?) {
 internal fun WorkoutAiAnalysisCard(viewModel: LiftTrackerViewModel, session: WorkoutSession) {
     val ai = viewModel.ai
     if (!ai.isConfigured) {
-        SetUpAiCard(viewModel, "Add an AI provider to get a coach's analysis of this workout.")
+        SetUpAiCard(viewModel, str(R.string.add_an_ai_provider_to_get_a_coachs_analysis))
         return
     }
     val saved = ai.analyses[session.id]
@@ -1231,17 +1232,17 @@ internal fun WorkoutAiAnalysisCard(viewModel: LiftTrackerViewModel, session: Wor
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppIcons.Sparkles(modifier = Modifier.size(18.dp), tint = Accent)
-                Text("AI Coach Analysis", color = Accent, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                Text(str(R.string.ai_coach_analysis), color = Accent, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
             when {
                 running -> {
                     if (ai.analysisStreamingText.isEmpty()) {
-                        Text("Reading your workout…", color = Muted, fontSize = 13.sp)
+                        Text(str(R.string.reading_your_workout), color = Muted, fontSize = 13.sp)
                     } else {
                         MarkdownText(ai.analysisStreamingText)
                     }
                     OutlinedButton(onClick = { ai.stopAnalysis() }) {
-                        Text("Stop", color = ErrorRed, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(str(R.string.stop), color = ErrorRed, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
                 saved != null -> {
@@ -1251,7 +1252,7 @@ internal fun WorkoutAiAnalysisCard(viewModel: LiftTrackerViewModel, session: Wor
                     saved.error?.let { Text(it, color = ErrorRed, fontSize = 12.sp) }
                     Text(
                         text = saved.model + " · " +
-                            SimpleDateFormat("MMM d, yyyy HH:mm", Locale.US).format(Date(saved.createdEpochMs)),
+                            SimpleDateFormat(str(R.string.mmm_d_yyyy_hh_mm), L10n.locale).format(Date(saved.createdEpochMs)),
                         color = Muted.copy(alpha = 0.7f),
                         fontSize = 10.sp,
                     )
@@ -1261,7 +1262,7 @@ internal fun WorkoutAiAnalysisCard(viewModel: LiftTrackerViewModel, session: Wor
                             onClick = { ai.analyzeWorkout(session) },
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text("↻ Analyze again", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.analyze_again), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         if (saved.output.isNotBlank()) {
                             OutlinedButton(
@@ -1269,20 +1270,19 @@ internal fun WorkoutAiAnalysisCard(viewModel: LiftTrackerViewModel, session: Wor
                                 onClick = { if (ai.discussAnalysis(session)) viewModel.openCoachTab() },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Discuss in chat", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(str(R.string.discuss_in_chat), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
                 else -> {
                     Text(
-                        text = "Compares this session with your previous performances of the same exercises and " +
-                            "suggests what to change next time.",
+                        text = str(R.string.compares_this_session_with_your_previous_per),
                         color = Muted,
                         fontSize = 12.sp,
                     )
                     Button(enabled = !busyElsewhere, onClick = { ai.analyzeWorkout(session) }) {
-                        Text("Analyze this workout", fontWeight = FontWeight.Bold)
+                        Text(str(R.string.analyze_this_workout), fontWeight = FontWeight.Bold)
                     }
                 }
             }

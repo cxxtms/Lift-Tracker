@@ -1,5 +1,7 @@
 package com.lifttracker.app.ai
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -56,6 +58,9 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         private set
     /** Result of the last "fetch models" call, shown under the form. */
     var modelsMessage by mutableStateOf<String?>(null)
+        private set
+    /** True when [modelsMessage] is an error. */
+    var modelsFailed by mutableStateOf(false)
         private set
     private var modelsJob: Job? = null
 
@@ -118,7 +123,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
     // ---------------------------------------------------------------- providers
 
     fun draftFromPreset(preset: ProviderPreset) = ProviderDraft(
-        name = preset.name,
+        name = preset.shownName,
         protocol = preset.protocol,
         baseUrl = preset.baseUrl,
         model = preset.defaultModel,
@@ -140,15 +145,15 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
     /** Saves the form. Returns an error message, or null when it was saved. */
     fun saveProvider(draft: ProviderDraft): String? {
         val baseUrl = draft.baseUrl.trim()
-        if (draft.name.isBlank()) return "Give the provider a name."
+        if (draft.name.isBlank()) return str(R.string.give_the_provider_a_name)
         if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://") || baseUrl.substringAfter("://").isBlank()) {
-            return "The base URL must start with https:// (or http:// for a model on your network)."
+            return str(R.string.the_base_url_must_start_with_https_or_http_f)
         }
-        if (draft.model.isBlank()) return "Enter a model name, or fetch the list and pick one."
+        if (draft.model.isBlank()) return str(R.string.enter_a_model_name_or_fetch_the_list_and_pic)
         val existing = providers.find { it.id == draft.id }
         val encryptedKey = when {
             draft.apiKey.isNotBlank() -> runCatching { KeyCipher.encrypt(draft.apiKey.trim()) }
-                .getOrElse { return "Couldn't encrypt the API key on this device: ${it.message}" }
+                .getOrElse { return str(R.string.couldnt_encrypt_the_api_key_on_this_device, it.message) }
             else -> existing?.encryptedKey.orEmpty()
         }
         val provider = AiProvider(
@@ -201,12 +206,14 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
             try {
                 val models = LlmClients.forProtocol(draft.protocol).listModels(config)
                 availableModels = models
-                modelsMessage = if (models.isEmpty()) "Connected, but the server listed no models." else "Connected · ${models.size} models"
+                modelsFailed = false
+                modelsMessage = if (models.isEmpty()) str(R.string.connected_but_the_server_listed_no_models) else str(R.string.connected_models, models.size)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 availableModels = emptyList()
-                modelsMessage = "Couldn't list models: ${e.message ?: e.javaClass.simpleName}"
+                modelsFailed = true
+                modelsMessage = str(R.string.couldnt_list_models, e.message ?: e.javaClass.simpleName)
             } finally {
                 isLoadingModels = false
             }
@@ -238,12 +245,12 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
     fun saveImageModel(draft: ImageModelDraft): String? {
         val baseUrl = draft.baseUrl.trim()
         if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://") || baseUrl.substringAfter("://").isBlank()) {
-            return "The base URL must start with https:// (or http:// for a model on your network)."
+            return str(R.string.the_base_url_must_start_with_https_or_http_f)
         }
-        if (draft.model.isBlank()) return "Enter the name of a picture model."
+        if (draft.model.isBlank()) return str(R.string.enter_the_name_of_a_picture_model)
         val encryptedKey = when {
             draft.apiKey.isNotBlank() -> runCatching { KeyCipher.encrypt(draft.apiKey.trim()) }
-                .getOrElse { return "Couldn't encrypt the API key on this device: ${it.message}" }
+                .getOrElse { return str(R.string.couldnt_encrypt_the_api_key_on_this_device, it.message) }
             draft.keyFromProviderId != null -> providers.find { it.id == draft.keyFromProviderId }?.encryptedKey.orEmpty()
             else -> imageModel?.encryptedKey.orEmpty()
         }
@@ -260,7 +267,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
 
     /** Draws a picture with the saved picture model. Throws [LlmException] with a readable message. */
     suspend fun generateImage(prompt: String, template: ByteArray?, templateMime: String): GeneratedImage {
-        val m = imageModel ?: throw LlmException("No picture model is set up. Add one in Settings → AI Coach.")
+        val m = imageModel ?: throw LlmException(str(R.string.no_picture_model_is_set_up_add_one_in_settin))
         val key = runCatching { KeyCipher.decrypt(m.encryptedKey) }.getOrDefault("")
         return ImageClients.generate(ImageConfig(m.protocol, m.baseUrl, key, m.model), prompt, template, templateMime)
     }
@@ -273,7 +280,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
      */
     suspend fun complete(user: String, onProgress: (Int) -> Unit = {}): String {
         val provider = activeProvider?.takeIf { it.model.isNotBlank() }
-            ?: throw LlmException("No AI provider is set up. Add one in Settings → AI Coach.")
+            ?: throw LlmException(str(R.string.no_ai_provider_is_set_up_add_one_in_settings))
         val out = StringBuilder()
         LlmClients.forProtocol(provider.protocol)
             .stream(configFor(provider), AssistPrompts.system(provider.extraSystem), user)
@@ -325,7 +332,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         val now = System.currentTimeMillis()
         val chat = AiChat(
             id = newId("chat"),
-            title = title.replace('\n', ' ').trim().take(48).ifBlank { "New chat" },
+            title = title.replace('\n', ' ').trim().take(48).ifBlank { str(R.string.new_chat) },
             createdEpochMs = now,
             updatedEpochMs = now,
             includeTraining = newChatIncludesTraining,
@@ -374,7 +381,7 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         val chat = chats.find { it.id == chatId } ?: return
         val provider = activeProvider
         if (provider == null || provider.model.isBlank()) {
-            appendReply(chatId, "", "No AI provider is set up. Add one in Settings → AI Coach.", null)
+            appendReply(chatId, "", str(R.string.no_ai_provider_is_set_up_add_one_in_settings), null)
             return
         }
         val system = CoachPrompts.system(
@@ -394,9 +401,9 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
                     out.append(it)
                     chatStreamingText = out.toString()
                 }
-                if (out.isBlank()) error = "The model returned an empty answer."
+                if (out.isBlank()) error = str(R.string.the_model_returned_an_empty_answer)
             } catch (e: CancellationException) {
-                error = "Stopped."
+                error = str(R.string.stopped)
             } catch (e: Exception) {
                 error = e.message ?: e.javaClass.simpleName
             } finally {
@@ -442,21 +449,23 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         analysisJob = scope.launch {
             val out = StringBuilder()
             var error: String? = null
+            var stopped = false
             try {
                 LlmClients.forProtocol(provider.protocol).stream(configFor(provider), system, user).collect {
                     out.append(it)
                     analysisStreamingText = out.toString()
                 }
-                if (out.isBlank()) error = "The model returned an empty answer."
+                if (out.isBlank()) error = str(R.string.the_model_returned_an_empty_answer)
             } catch (e: CancellationException) {
-                error = "Stopped."
+                error = str(R.string.stopped)
+                stopped = true
             } catch (e: Exception) {
                 error = e.message ?: e.javaClass.simpleName
             } finally {
                 analyzingSessionId = null
                 analysisStreamingText = ""
                 // A stopped run with nothing written keeps the previous analysis.
-                if (out.isNotBlank() || error != "Stopped.") {
+                if (out.isNotBlank() || !stopped) {
                     analyses[session.id] = AiAnalysis(session.id, System.currentTimeMillis(), provider.label, out.toString(), error)
                     store?.saveAnalyses(analyses.values)
                 }
@@ -483,10 +492,10 @@ class AiController(private val scope: CoroutineScope, private val data: AiDataSo
         if (isChatStreaming) return false
         newChatContext = emptyList()
         createChat(
-            title = "About: ${session.title}",
+            title = str(R.string.about_2, session.title),
             pinnedContext = "# Workout under discussion\n" + TrainingContext.sessionDetail(session, data.unit),
             messages = listOf(
-                message(ChatTurn.USER, "Analyze my workout \"${session.title}\"."),
+                message(ChatTurn.USER, str(R.string.analyze_my_workout, session.title)),
                 message(ChatTurn.ASSISTANT, analysis.output, model = analysis.model),
             ),
         )

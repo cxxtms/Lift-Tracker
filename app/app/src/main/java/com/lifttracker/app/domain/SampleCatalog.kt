@@ -1,5 +1,9 @@
 package com.lifttracker.app.domain
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.shownWord
+import com.lifttracker.app.l10n.str
+
 object SampleCatalog {
     val canonicalDatasetIds: Map<String, String> = mapOf(
         "0025" to "ex_bench_press",
@@ -12,7 +16,14 @@ object SampleCatalog {
         "0178" to "ex_cable_lateral_raise"
     )
 
-    val defaultExercises: List<ExerciseDefinition> = listOf(
+    /** What the dataset says about an exercise, worded like the summaries of the loaded library. */
+    private fun summary(datasetId: String, bodyPart: String, target: String, secondary: String, equipment: String): String =
+        str(R.string.dataset_body_part_target, datasetId, shownWord(bodyPart), shownWord(target)) +
+            str(R.string.secondary_2, secondary.split(", ").joinToString(", ") { shownWord(it) }) +
+            str(R.string.equipment, shownWord(equipment))
+
+    /** Made anew each time, in the interface language of the moment. */
+    val defaultExercises: List<ExerciseDefinition> get() = listOf(
         ExerciseDefinition(
             id = "ex_bench_press",
             datasetId = "0025",
@@ -24,7 +35,7 @@ object SampleCatalog {
             bodyPart = "chest",
             imagePath = "images/0025-EIeI8Vf.jpg",
             gifPath = "videos/0025-EIeI8Vf.gif",
-            summaryNotes = "Dataset #0025 • Body part: chest • Target: pectorals • Secondary: triceps, shoulders • Equipment: barbell.",
+            summaryNotes = summary("0025", "chest", "pectorals", "triceps, shoulders", "barbell"),
             instructions = listOf(
                 "Lie flat on a bench with your feet flat on the ground and your back pressed against the bench.",
                 "Grasp the barbell with an overhand grip slightly wider than shoulder-width apart.",
@@ -51,7 +62,7 @@ object SampleCatalog {
             bodyPart = "upper legs",
             imagePath = "images/0043-qXTaZnJ.jpg",
             gifPath = "videos/0043-qXTaZnJ.gif",
-            summaryNotes = "Dataset #0043 • Body part: upper legs • Target: glutes • Secondary: quadriceps, hamstrings, calves, core • Equipment: barbell.",
+            summaryNotes = summary("0043", "upper legs", "glutes", "quadriceps, hamstrings, calves, core", "barbell"),
             instructions = listOf(
                 "Stand with your feet shoulder-width apart, toes slightly turned out.",
                 "Hold the barbell across your upper back, resting it on your traps or rear delts.",
@@ -79,7 +90,7 @@ object SampleCatalog {
             bodyPart = "upper legs",
             imagePath = "images/0032-ila4NZS.jpg",
             gifPath = "videos/0032-ila4NZS.gif",
-            summaryNotes = "Dataset #0032 • Body part: upper legs • Target: glutes • Secondary: hamstrings, lower back • Equipment: barbell.",
+            summaryNotes = summary("0032", "upper legs", "glutes", "hamstrings, lower back", "barbell"),
             instructions = listOf(
                 "Stand with your feet shoulder-width apart and the barbell on the ground in front of you.",
                 "Bend your knees and hinge at the hips to lower your torso and grip the barbell with an overhand grip, hands slightly wider than shoulder-width apart.",
@@ -105,7 +116,7 @@ object SampleCatalog {
             bodyPart = "shoulders",
             imagePath = "images/0091-kTbSH9h.jpg",
             gifPath = "videos/0091-kTbSH9h.gif",
-            summaryNotes = "Dataset #0091 • Body part: shoulders • Target: delts • Secondary: triceps, upper back • Equipment: barbell.",
+            summaryNotes = summary("0091", "shoulders", "delts", "triceps, upper back", "barbell"),
             instructions = listOf(
                 "Sit on a bench with your back straight and feet flat on the ground.",
                 "Hold the barbell with an overhand grip, slightly wider than shoulder-width apart.",
@@ -131,7 +142,7 @@ object SampleCatalog {
             bodyPart = "back",
             imagePath = "images/2330-LEprlgG.jpg",
             gifPath = "videos/2330-LEprlgG.gif",
-            summaryNotes = "Dataset #2330 • Body part: back • Target: lats • Secondary: biceps, rhomboids, rear deltoids • Equipment: cable.",
+            summaryNotes = summary("2330", "back", "lats", "biceps, rhomboids, rear deltoids", "cable"),
             instructions = listOf(
                 "Sit on the lat pulldown machine with your knees positioned under the pads.",
                 "Grasp the cable bar with an overhand grip, slightly wider than shoulder-width apart.",
@@ -157,7 +168,7 @@ object SampleCatalog {
             bodyPart = "chest",
             imagePath = "images/0314-ns0SIbU.jpg",
             gifPath = "videos/0314-ns0SIbU.gif",
-            summaryNotes = "Dataset #0314 • Body part: chest • Target: pectorals • Secondary: triceps, shoulders • Equipment: dumbbell.",
+            summaryNotes = summary("0314", "chest", "pectorals", "triceps, shoulders", "dumbbell"),
             instructions = listOf(
                 "Set up an incline bench at a 45-degree angle.",
                 "Sit on the bench with your feet flat on the ground and your back pressed firmly against the bench.",
@@ -183,7 +194,7 @@ object SampleCatalog {
             bodyPart = "upper legs",
             imagePath = "images/0085-wQ2c4XD.jpg",
             gifPath = "videos/0085-wQ2c4XD.gif",
-            summaryNotes = "Dataset #0085 • Body part: upper legs • Target: glutes • Secondary: hamstrings, lower back • Equipment: barbell.",
+            summaryNotes = summary("0085", "upper legs", "glutes", "hamstrings, lower back", "barbell"),
             instructions = listOf(
                 "Stand with your feet shoulder-width apart and your toes pointing forward.",
                 "Hold the barbell with an overhand grip, hands slightly wider than shoulder-width apart.",
@@ -211,7 +222,7 @@ object SampleCatalog {
             bodyPart = "shoulders",
             imagePath = "images/0178-goJ6ezq.jpg",
             gifPath = "videos/0178-goJ6ezq.gif",
-            summaryNotes = "Dataset #0178 • Body part: shoulders • Target: delts • Secondary: traps, triceps • Equipment: cable.",
+            summaryNotes = summary("0178", "shoulders", "delts", "traps, triceps", "cable"),
             instructions = listOf(
                 "Stand with your feet shoulder-width apart and grasp the cable handles with an overhand grip.",
                 "Keep your arms straight and your core engaged.",
@@ -236,7 +247,7 @@ object SampleCatalog {
             bodyPart = "upper arms",
             imagePath = "images/0294-NbVPDMW.jpg",
             gifPath = "videos/0294-NbVPDMW.gif",
-            summaryNotes = "Dataset #0294 • Body part: upper arms • Target: biceps • Secondary: forearms • Equipment: dumbbell.",
+            summaryNotes = summary("0294", "upper arms", "biceps", "forearms", "dumbbell"),
             instructions = listOf(
                 "Stand up straight with a dumbbell in each hand, palms facing forward and arms fully extended.",
                 "Keeping your upper arms stationary, exhale and curl the weights while contracting your biceps.",
@@ -261,7 +272,7 @@ object SampleCatalog {
             bodyPart = "back",
             imagePath = "images/0652-lBDjFxJ.jpg",
             gifPath = "videos/0652-lBDjFxJ.gif",
-            summaryNotes = "Dataset #0652 • Body part: back • Target: lats • Secondary: biceps, forearms • Equipment: body weight.",
+            summaryNotes = summary("0652", "back", "lats", "biceps, forearms", "body weight"),
             instructions = listOf(
                 "Hang from a pull-up bar with your palms facing away from you and your arms fully extended.",
                 "Engage your core and squeeze your shoulder blades together.",
@@ -285,7 +296,7 @@ object SampleCatalog {
             bodyPart = "shoulders",
             imagePath = "images/0334-DsgkuIt.jpg",
             gifPath = "videos/0334-DsgkuIt.gif",
-            summaryNotes = "Dataset #0334 • Body part: shoulders • Target: delts • Secondary: traps • Equipment: dumbbell.",
+            summaryNotes = summary("0334", "shoulders", "delts", "traps", "dumbbell"),
             instructions = listOf(
                 "Stand with your feet shoulder-width apart and hold a dumbbell in each hand, palms facing your body.",
                 "Keep your back straight and engage your core.",
@@ -309,7 +320,7 @@ object SampleCatalog {
             bodyPart = "waist",
             imagePath = "images/0001-2gPfomN.jpg",
             gifPath = "videos/0001-2gPfomN.gif",
-            summaryNotes = "Dataset #0001 • Body part: waist • Target: abs • Secondary: hip flexors, lower back • Equipment: body weight.",
+            summaryNotes = summary("0001", "waist", "abs", "hip flexors, lower back", "body weight"),
             instructions = listOf(
                 "Lie flat on your back with your knees bent and feet flat on the ground.",
                 "Place your hands behind your head with your elbows pointing outwards.",
@@ -324,12 +335,12 @@ object SampleCatalog {
         )
     )
 
-    val defaultRoutines: List<RoutineTemplate> = listOf(
+    val defaultRoutines: List<RoutineTemplate> get() = listOf(
         RoutineTemplate(
             id = "rt_push_a",
             folderName = "",
-            title = "Push Day A — Heavy Chest & Delts",
-            notes = "Focus on progressive overload on Barbell Bench Press (RPE 8–9), followed by upper-chest and lateral delt hypertrophy.",
+            title = str(R.string.sample_push),
+            notes = str(R.string.sample_push_notes),
             exercises = listOf(
                 RoutineTemplateExercise("ex_bench_press", "Barbell Bench Press", 4, 6, 100.0, 120),
                 RoutineTemplateExercise("ex_overhead_press", "Barbell Seated Overhead Press", 3, 8, 60.0, 90),
@@ -340,8 +351,8 @@ object SampleCatalog {
         RoutineTemplate(
             id = "rt_pull_a",
             folderName = "",
-            title = "Pull Day A — Posterior Chain & Lats",
-            notes = "Deadlift top set followed by back-off volume and controlled vertical pulls.",
+            title = str(R.string.sample_pull),
+            notes = str(R.string.sample_pull_notes),
             exercises = listOf(
                 RoutineTemplateExercise("ex_deadlift", "Barbell Deadlift", 3, 5, 160.0, 180),
                 RoutineTemplateExercise("ex_lat_pulldown", "Cable Lat Pulldown Full Range Of Motion", 4, 10, 75.0, 90),
@@ -350,9 +361,9 @@ object SampleCatalog {
         ),
         RoutineTemplate(
             id = "rt_legs_a",
-            folderName = "Push / Pull / Legs",
-            title = "Legs Day A — Squat & Hamstring Hinge",
-            notes = "Full-depth squats and controlled 3-second eccentric Barbell Romanian Deadlifts.",
+            folderName = str(R.string.sample_folder_ppl),
+            title = str(R.string.sample_legs),
+            notes = str(R.string.sample_legs_notes),
             exercises = listOf(
                 RoutineTemplateExercise("ex_back_squat", "Barbell Full Squat", 4, 5, 130.0, 150),
                 RoutineTemplateExercise("ex_romanian_deadlift", "Barbell Romanian Deadlift", 3, 8, 110.0, 120)
@@ -360,9 +371,9 @@ object SampleCatalog {
         ),
         RoutineTemplate(
             id = "rt_upper_power",
-            folderName = "Upper / Lower Split",
-            title = "Upper Body Strength & Volume",
-            notes = "Antagonist superset structure pairing horizontal press and vertical pull.",
+            folderName = str(R.string.sample_folder_upper_lower),
+            title = str(R.string.sample_upper),
+            notes = str(R.string.sample_upper_notes),
             exercises = listOf(
                 RoutineTemplateExercise("ex_bench_press", "Barbell Bench Press", 4, 8, 95.0, 120),
                 RoutineTemplateExercise("ex_lat_pulldown", "Cable Lat Pulldown Full Range Of Motion", 4, 10, 72.5, 90),
@@ -371,13 +382,13 @@ object SampleCatalog {
         )
     )
 
-    val defaultWorkouts: List<WorkoutSession> = listOf(
+    val defaultWorkouts: List<WorkoutSession> get() = listOf(
         WorkoutSession(
             id = "wk_2026_11_14",
-            title = "Push Day A — Heavy Chest & Delts",
+            title = str(R.string.sample_push),
             startTimeEpochSeconds = 1763140000L,
             endTimeEpochSeconds = 1763143420L, // 57 min
-            notes = "Strong bar speed on 102.5 kg bench press! Synced heart rate from Galaxy Watch7 Ultra.",
+            notes = str(R.string.sample_note_1),
             averageHeartRateBpm = 136,
             caloriesBurnedKcal = 412.0,
             syncedToHealthConnect = false,
@@ -386,7 +397,7 @@ object SampleCatalog {
                     id = "we_1",
                     exerciseId = "ex_bench_press",
                     exerciseTitle = "Barbell Bench Press",
-                    notes = "Paused 1s on chest",
+                    notes = str(R.string.sample_ex_note_1),
                     restTimerSeconds = 120,
                     sets = listOf(
                         WorkoutSetEntry("s_1", 1, SetType.WARMUP, "60kg × 10", 60.0, 10, 6.0, true),
@@ -399,7 +410,7 @@ object SampleCatalog {
                     id = "we_2",
                     exerciseId = "ex_overhead_press",
                     exerciseTitle = "Barbell Seated Overhead Press",
-                    notes = "Seated strict press",
+                    notes = str(R.string.sample_ex_note_2),
                     restTimerSeconds = 90,
                     sets = listOf(
                         WorkoutSetEntry("s_5", 1, SetType.NORMAL, "60kg × 8", 60.0, 8, 8.0, true),
@@ -411,7 +422,7 @@ object SampleCatalog {
                     id = "we_3",
                     exerciseId = "ex_incline_db_press",
                     exerciseTitle = "Dumbbell Incline Bench Press",
-                    notes = "45° bench angle",
+                    notes = str(R.string.sample_ex_note_3),
                     restTimerSeconds = 90,
                     sets = listOf(
                         WorkoutSetEntry("s_8", 1, SetType.NORMAL, "32kg × 10", 34.0, 10, 8.0, true),
@@ -423,10 +434,10 @@ object SampleCatalog {
         ),
         WorkoutSession(
             id = "wk_2026_11_12",
-            title = "Legs Day A — Squat & Hamstring Hinge",
+            title = str(R.string.sample_legs),
             startTimeEpochSeconds = 1762967200L,
             endTimeEpochSeconds = 1762970500L, // 55 min
-            notes = "Deep high-bar squats and controlled RDLs.",
+            notes = str(R.string.sample_note_2),
             averageHeartRateBpm = 144,
             caloriesBurnedKcal = 465.0,
             syncedToHealthConnect = false,
@@ -435,7 +446,7 @@ object SampleCatalog {
                     id = "we_4",
                     exerciseId = "ex_back_squat",
                     exerciseTitle = "Barbell Full Squat",
-                    notes = "High bar, Olympic shoes",
+                    notes = str(R.string.sample_ex_note_4),
                     restTimerSeconds = 150,
                     sets = listOf(
                         WorkoutSetEntry("s_11", 1, SetType.WARMUP, "80kg × 8", 80.0, 8, 5.5, true),
@@ -448,7 +459,7 @@ object SampleCatalog {
                     id = "we_5",
                     exerciseId = "ex_romanian_deadlift",
                     exerciseTitle = "Barbell Romanian Deadlift",
-                    notes = "Straps on working sets",
+                    notes = str(R.string.sample_ex_note_5),
                     restTimerSeconds = 120,
                     sets = listOf(
                         WorkoutSetEntry("s_15", 1, SetType.NORMAL, "105kg × 8", 110.0, 8, 8.0, true),
@@ -460,10 +471,10 @@ object SampleCatalog {
         ),
         WorkoutSession(
             id = "wk_2026_11_09",
-            title = "Pull Day A — Posterior Chain & Lats",
+            title = str(R.string.sample_pull),
             startTimeEpochSeconds = 1762708000L,
             endTimeEpochSeconds = 1762711120L, // 52 min
-            notes = "Deadlift top set moved cleanly.",
+            notes = str(R.string.sample_note_3),
             averageHeartRateBpm = 139,
             caloriesBurnedKcal = 398.0,
             syncedToHealthConnect = false,
@@ -472,7 +483,7 @@ object SampleCatalog {
                     id = "we_6",
                     exerciseId = "ex_deadlift",
                     exerciseTitle = "Barbell Deadlift",
-                    notes = "Chalk + hook grip",
+                    notes = str(R.string.sample_ex_note_6),
                     restTimerSeconds = 180,
                     sets = listOf(
                         WorkoutSetEntry("s_18", 1, SetType.WARMUP, "100kg × 5", 100.0, 5, 6.0, true),
@@ -484,7 +495,7 @@ object SampleCatalog {
                     id = "we_7",
                     exerciseId = "ex_lat_pulldown",
                     exerciseTitle = "Cable Lat Pulldown Full Range Of Motion",
-                    notes = "1s pause at sternum",
+                    notes = str(R.string.sample_ex_note_7),
                     restTimerSeconds = 90,
                     sets = listOf(
                         WorkoutSetEntry("s_21", 1, SetType.NORMAL, "72.5kg × 10", 75.0, 10, 8.0, true),
@@ -496,10 +507,10 @@ object SampleCatalog {
         ),
         WorkoutSession(
             id = "wk_2026_11_05",
-            title = "Push Day A — Baseline Session",
+            title = str(R.string.sample_baseline),
             startTimeEpochSeconds = 1762362400L,
             endTimeEpochSeconds = 1762365600L,
-            notes = "Week 1 baseline bench and overhead press.",
+            notes = str(R.string.sample_note_4),
             averageHeartRateBpm = 131,
             caloriesBurnedKcal = 375.0,
             syncedToHealthConnect = false,

@@ -1,14 +1,19 @@
 package com.lifttracker.app.ai
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Wire protocol an endpoint speaks. Most vendors are OpenAI-compatible with their own base URL. */
-enum class Protocol(val label: String) {
-    OPENAI("OpenAI-compatible"),
-    ANTHROPIC("Anthropic (Claude)"),
-    GEMINI("Google Gemini"),
+enum class Protocol(@StringRes private val labelRes: Int) {
+    OPENAI(R.string.protocol_openai_compatible),
+    ANTHROPIC(R.string.protocol_anthropic_claude),
+    GEMINI(R.string.protocol_google_gemini);
+
+    val label: String get() = str(labelRes)
 }
 
 /** Ready-made endpoint settings; everything stays editable after picking one. */
@@ -37,6 +42,10 @@ val PROVIDER_PRESETS = listOf(
     ProviderPreset("LM Studio (LAN)", Protocol.OPENAI, "http://192.168.1.10:1234/v1", needsKey = false),
     ProviderPreset("Custom", Protocol.OPENAI, "https://"),
 )
+
+/** Services keep their own names; only "Custom" is a word. */
+val ProviderPreset.shownName: String
+    get() = if (name == "Custom") str(R.string.exercise_source_custom) else name
 
 data class AiProvider(
     val id: String,
@@ -76,9 +85,9 @@ data class AiChatMessage(
 data class AiContextItem(val kind: String, val id: String, val title: String) {
     val kindLabel: String
         get() = when (kind) {
-            ROUTINE -> "Routine"
-            EXERCISE -> "Exercise"
-            else -> "Workout"
+            ROUTINE -> str(R.string.routine)
+            EXERCISE -> str(R.string.exercise)
+            else -> str(R.string.workout_3)
         }
 
     companion object {

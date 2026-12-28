@@ -1,5 +1,7 @@
 package com.lifttracker.app.health
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -123,7 +125,7 @@ class HealthConnectManager(context: Context) {
      */
     suspend fun writeWorkout(session: WorkoutSession): WorkoutWriteResult {
         val granted = grantedPermissions()
-        check(PERMISSION_WRITE_EXERCISE in granted) { "Exercise write permission is not granted" }
+        check(PERMISSION_WRITE_EXERCISE in granted) { str(R.string.exercise_write_permission_is_not_granted) }
 
         val start = Instant.ofEpochSecond(session.startTimeEpochSeconds)
         val end = Instant.ofEpochSecond(session.endTimeEpochSeconds).let {
@@ -142,7 +144,7 @@ class HealthConnectManager(context: Context) {
             endZoneOffset = endOffset,
             metadata = Metadata.manualEntry("workout_${session.id}", version),
             exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
-            title = session.title.ifBlank { "Strength training" },
+            title = session.title.ifBlank { str(R.string.strength_training) },
             notes = buildNotes(session)
         )
 
@@ -200,22 +202,22 @@ class HealthConnectManager(context: Context) {
      */
     suspend fun writeMeasurement(type: MeasurementType, value: Double, time: Instant = Instant.now()) {
         val permission = HealthPermission.getWritePermission(type.recordClass)
-        check(permission in grantedPermissions()) { "${type.writeKey} permission is not granted" }
+        check(permission in grantedPermissions()) { str(R.string.permission_is_not_granted, type.writeKey) }
         val zone = ZoneId.systemDefault()
         val offset = zone.rules.getOffset(time)
         val day = LocalDate.ofInstant(time, zone)
         val metadata = Metadata.manualEntry("${type.writeKey}_$day", System.currentTimeMillis())
         val record: Record = when (type) {
             MeasurementType.WEIGHT -> {
-                require(value > 0.0 && value < 1000.0) { "Weight must be between 0 and 1000 kg" }
+                require(value > 0.0 && value < 1000.0) { str(R.string.weight_must_be_between_0_and_1000_kg) }
                 WeightRecord(time = time, zoneOffset = offset, weight = Mass.kilograms(value), metadata = metadata)
             }
             MeasurementType.BODY_FAT -> {
-                require(value in 0.0..100.0) { "Body fat must be between 0 and 100 %" }
+                require(value in 0.0..100.0) { str(R.string.body_fat_must_be_between_0_and_100) }
                 BodyFatRecord(time = time, zoneOffset = offset, percentage = Percentage(value), metadata = metadata)
             }
             MeasurementType.HEIGHT, MeasurementType.RESTING_HEART_RATE ->
-                throw IllegalArgumentException("${type.name} is only read from Health Connect")
+                throw IllegalArgumentException(str(R.string.is_only_read_from_health_connect, type.name))
         }
         client.insertRecords(listOf(record))
     }

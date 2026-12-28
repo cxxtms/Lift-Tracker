@@ -1,5 +1,8 @@
 package com.lifttracker.app.viewmodel
 
+import com.lifttracker.app.l10n.shownTitle
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -88,6 +91,9 @@ class SetupProposal internal constructor(
     internal val resolver: LiftTrackerViewModel.ImportResolver,
 )
 
+/** The jobs of the exercise editor's AI helper. */
+enum class ExerciseTask { DETAILS, COPY, PICTURE }
+
 /**
  * The AI helpers that write into the app. Nothing the AI returns is saved on its own: the exercise
  * helper fills the form, and routine proposals are shown first and saved only when accepted.
@@ -96,7 +102,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
     private val ai get() = vm.ai
 
     private fun progressText(what: String, chars: Int): String =
-        if (chars <= 0) "$what…" else "$what… ${if (chars < 1000) "$chars" else String.format(java.util.Locale.US, "%.1fk", chars / 1000.0)} characters"
+        if (chars <= 0) "$what…" else str(R.string.characters, what, if (chars < 1000) "$chars" else String.format(java.util.Locale.US, "%.1fk", chars / 1000.0))
 
     private fun errorText(e: Throwable): String = e.message ?: e.javaClass.simpleName
 
@@ -105,7 +111,11 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
     var exerciseEditor by mutableStateOf<ExerciseEditorState?>(null)
         private set
     /** What the AI is doing for the exercise form right now; null when idle. */
+    /** What the exercise helper is doing, to show next to it; null when idle. */
     var exerciseBusy by mutableStateOf<String?>(null)
+        private set
+    /** Which of the helper's jobs [exerciseBusy] is about. */
+    var exerciseTask by mutableStateOf(ExerciseTask.DETAILS)
         private set
     var exerciseError by mutableStateOf<String?>(null)
         private set
@@ -168,17 +178,18 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         if (exerciseBusy != null) return
         val request = state.aiRequest.trim().ifBlank { state.title.trim() }
         if (request.isBlank()) {
-            exerciseError = "Type the exercise's name, or describe it, first."
+            exerciseError = str(R.string.type_the_exercises_name_or_describe_it_first)
             return
         }
         val isFresh = state.editingId == null && state.summary.isBlank() && state.instructionsText.isBlank()
         val prompt = AssistPrompts.exercise(request, if (isFresh) null else state.fields())
         exerciseError = null
         exerciseNote = null
-        exerciseBusy = progressText("Writing the exercise", 0)
+        exerciseTask = ExerciseTask.DETAILS
+        exerciseBusy = progressText(str(R.string.writing_the_exercise), 0)
         exerciseJob = scope.launch {
             try {
-                val reply = ai.complete(prompt) { exerciseBusy = progressText("Writing the exercise", it) }
+                val reply = ai.complete(prompt) { exerciseBusy = progressText(str(R.string.writing_the_exercise), it) }
                 val s = AssistPrompts.parseExercise(reply)
                 updateExercise { cur ->
                     cur.copy(
@@ -212,7 +223,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         if (exerciseBusy != null) return
         val target = vm.exercises.find { it.id == state.aliasOfId }
         if (target == null) {
-            exerciseError = "Choose the exercise this is an alias of first."
+            exerciseError = str(R.string.choose_the_exercise_this_is_an_alias_of_firs)
             return
         }
         exerciseError = null
@@ -230,15 +241,16 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
             )
         }
         if (target.imagePath.isBlank()) {
-            exerciseNote = "\"${target.title}\" has no picture to copy; the details were filled in."
+            exerciseNote = str(R.string.has_no_picture_to_copy_the_details_were_fill, target.shownTitle)
             return
         }
         val ctx = vm.appContext
         if (ctx == null) {
-            exerciseNote = "The picture of \"${target.title}\" couldn't be loaded; the details were filled in."
+            exerciseNote = str(R.string.the_picture_of_couldnt_be_loaded_the_details, target.shownTitle)
             return
         }
-        exerciseBusy = "Copying the picture…"
+        exerciseTask = ExerciseTask.COPY
+        exerciseBusy = str(R.string.copying_the_picture)
         val editor = state.editingId
         val job = scope.launch {
             try {
@@ -248,7 +260,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
                 val cur = exerciseEditor
                 if (cur == null || cur.editingId != editor || cur.aliasOfId != target.id) return@launch
                 if (jpeg == null) {
-                    exerciseNote = "The picture of \"${target.title}\" couldn't be loaded; the details were filled in."
+                    exerciseNote = str(R.string.the_picture_of_couldnt_be_loaded_the_details, target.shownTitle)
                 } else {
                     updateExercise { it.copy(newImage = jpeg, removeImage = false) }
                 }
@@ -286,18 +298,19 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val state = exerciseEditor ?: return
         if (exerciseBusy != null) return
         if (state.title.isBlank()) {
-            exerciseError = "Give the exercise a name first."
+            exerciseError = str(R.string.give_the_exercise_a_name_first)
             return
         }
         if (ai.imageModel == null) {
-            exerciseError = "No picture model is set up. Add one in Settings → AI Coach."
+            exerciseError = str(R.string.no_picture_model_is_set_up_add_one_in_settin)
             return
         }
         val ctx = vm.appContext ?: return
         val template = templateFor(state)
         exerciseError = null
         exerciseNote = null
-        exerciseBusy = "Drawing the picture… this can take a minute"
+        exerciseTask = ExerciseTask.PICTURE
+        exerciseBusy = str(R.string.drawing_the_picture_this_can_take_a_minute)
         exerciseJob = scope.launch {
             try {
                 val templateBytes = template?.let { DatasetMediaLoader.loadBytes(ctx, it.imagePath) }
@@ -305,11 +318,11 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
                 val prompt = AssistPrompts.exercisePicture(state.fields(), state.imageNotes, hasTemplate = templateBytes != null)
                 val result = ai.generateImage(prompt, templateBytes, mime)
                 val jpeg = withContext(Dispatchers.Default) { toStoredJpeg(result.bytes) }
-                    ?: throw IllegalStateException("The picture model returned data that isn't a picture.")
+                    ?: throw IllegalStateException(str(R.string.the_picture_model_returned_data_that_isnt_a))
                 updateExercise { it.copy(newImage = jpeg, removeImage = false) }
                 exerciseNote = when {
-                    template != null && templateBytes == null -> "The template picture of \"${template.title}\" couldn't be loaded, so this was drawn from the description only."
-                    templateBytes != null && !result.usedTemplate -> "This picture model doesn't take a template picture, so this was drawn from the description only."
+                    template != null && templateBytes == null -> str(R.string.the_template_picture_of_couldnt_be_loaded_so, template.shownTitle)
+                    templateBytes != null && !result.usedTemplate -> str(R.string.this_picture_model_doesnt_take_a_template_pi)
                     else -> null
                 }
             } catch (e: CancellationException) {
@@ -339,11 +352,11 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val state = exerciseEditor ?: return false
         val title = state.title.trim()
         if (title.isEmpty()) {
-            exerciseError = "Give the exercise a name."
+            exerciseError = str(R.string.give_the_exercise_a_name)
             return false
         }
         if (vm.exercises.any { it.id != state.editingId && it.title.equals(title, ignoreCase = true) }) {
-            exerciseError = "The library already has an exercise called \"$title\". Pick another name."
+            exerciseError = str(R.string.the_library_already_has_an_exercise_called_p, title)
             return false
         }
         val f = state.fields()
@@ -413,7 +426,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val routine = optimizeTarget ?: return
         if (optimizeBusy != null) return
         if (routine.exercises.isEmpty()) {
-            optimizeError = "This routine has no exercises yet. Add some, or use AI routine set-up."
+            optimizeError = str(R.string.this_routine_has_no_exercises_yet_add_some_o)
             return
         }
         val unit = vm.weightUnit
@@ -434,13 +447,13 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val rest = vm.defaultRestTimerSeconds
         optimizeError = null
         optimizeProposal = null
-        optimizeBusy = progressText("Reviewing the routine", 0)
+        optimizeBusy = progressText(str(R.string.reviewing_the_routine), 0)
         optimizeJob = scope.launch {
             try {
-                val reply = ai.complete(prompt) { optimizeBusy = progressText("Reviewing the routine", it) }
+                val reply = ai.complete(prompt) { optimizeBusy = progressText(str(R.string.reviewing_the_routine), it) }
                 val parsed = AssistPrompts.parseOptimize(reply)
                 val proposed = RoutineCodec.parseRoutines(parsed.routineJson, resolver, rest).first()
-                if (proposed.exercises.isEmpty()) throw IllegalStateException("The model returned a routine without exercises. Try again.")
+                if (proposed.exercises.isEmpty()) throw IllegalStateException(str(R.string.the_model_returned_a_routine_without_exercis))
                 optimizeProposal = RoutineProposal(
                     // The routine keeps its place: same id and folder whatever the model wrote.
                     proposed = proposed.copy(id = routine.id, folderName = routine.folderName),
@@ -464,12 +477,12 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val proposal = optimizeProposal ?: return
         val original = optimizeTarget ?: return
         if (asCopy) {
-            val title = if (proposal.proposed.title.equals(original.title, ignoreCase = true)) "${original.title} (optimized)" else proposal.proposed.title
+            val title = if (proposal.proposed.title.equals(original.title, ignoreCase = true)) str(R.string.optimized, original.title) else proposal.proposed.title
             vm.addParsedRoutines(listOf(proposal.proposed.copy(title = title)), proposal.resolver, idPrefix = "rt_ai")
-            vm.routinesStatusMessage = "Added the optimized routine as \"$title\". The original is unchanged."
+            vm.routinesStatusMessage = str(R.string.added_the_optimized_routine_as_the_original, title)
         } else {
             vm.replaceRoutine(proposal.proposed, proposal.resolver)
-            vm.routinesStatusMessage = "Updated \"${proposal.proposed.title}\" with the AI's changes."
+            vm.routinesStatusMessage = str(R.string.updated_with_the_ais_changes, proposal.proposed.title)
         }
         closeOptimize()
     }
@@ -533,13 +546,13 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val rest = vm.defaultRestTimerSeconds
         setupError = null
         setupProposal = null
-        setupBusy = progressText("Building your program", 0)
+        setupBusy = progressText(str(R.string.building_your_program), 0)
         setupJob = scope.launch {
             try {
-                val reply = ai.complete(prompt) { setupBusy = progressText("Building your program", it) }
+                val reply = ai.complete(prompt) { setupBusy = progressText(str(R.string.building_your_program), it) }
                 val parsed = AssistPrompts.parseSetup(reply)
                 val routines = RoutineCodec.parseRoutines(parsed.routinesJson, resolver, rest).filter { it.exercises.isNotEmpty() }
-                if (routines.isEmpty()) throw IllegalStateException("The model returned routines without exercises. Try again.")
+                if (routines.isEmpty()) throw IllegalStateException(str(R.string.the_model_returned_routines_without_exercise))
                 setupSelected = routines.indices.toSet()
                 setupProposal = SetupProposal(routines, parsed.summary, resolver.newCustomTitles.values.toList(), resolver)
             } catch (e: CancellationException) {
@@ -562,8 +575,8 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         proposal.resolver.newCustomTitles.keys.retainAll(usedIds)
         val added = vm.addParsedRoutines(chosen, proposal.resolver, idPrefix = "rt_ai")
         vm.selectedRoutineFolderFilter = null
-        vm.routinesStatusMessage = "Added ${added.size} routine(s) from the AI set-up" +
-            (added.firstOrNull()?.folderName?.takeIf { it.isNotBlank() }?.let { " to the folder \"$it\"." } ?: ".")
+        vm.routinesStatusMessage = str(R.string.added_routine_s_from_the_ai_set_up, added.size) +
+            (added.firstOrNull()?.folderName?.takeIf { it.isNotBlank() }?.let { str(R.string.to_the_folder, it) } ?: ".")
         closeSetup()
     }
 

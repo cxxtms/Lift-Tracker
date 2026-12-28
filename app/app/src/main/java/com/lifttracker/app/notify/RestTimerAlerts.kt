@@ -1,5 +1,6 @@
 package com.lifttracker.app.notify
 
+import com.lifttracker.app.l10n.str
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -84,10 +85,16 @@ object RestTimerAlerts {
 
     /** Name of a sound for display, e.g. "Chime". */
     fun soundTitle(context: Context, storedUri: String?): String = when {
-        storedUri == null -> "Default notification sound"
-        storedUri.isEmpty() -> "Silent"
+        storedUri == null -> str(R.string.default_notification_sound)
+        storedUri.isEmpty() -> str(R.string.silent)
         else -> runCatching { RingtoneManager.getRingtone(context, Uri.parse(storedUri))?.getTitle(context) }
-            .getOrNull() ?: "Custom sound"
+            .getOrNull() ?: str(R.string.custom_sound)
+    }
+
+    /** The channel's name in the interface language, if there is a channel already. */
+    fun renameChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) ensureChannel(context)
     }
 
     private fun ensureChannel(context: Context): String {
@@ -95,14 +102,13 @@ object RestTimerAlerts {
         manager.notificationChannels
             .filter { it.id.startsWith(CHANNEL_PREFIX) && it.id != CHANNEL_ID }
             .forEach { manager.deleteNotificationChannel(it.id) }
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(CHANNEL_ID, "Rest timer", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Alert when the rest between sets is over. The sound and vibration are set in the app."
-                setSound(null, null)
-                enableVibration(false)
-            }
-            manager.createNotificationChannel(channel)
+        // For a channel that exists this only changes its name, which follows the interface language.
+        val channel = NotificationChannel(CHANNEL_ID, str(R.string.rest_timer_2), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = str(R.string.alert_when_the_rest_between_sets_is_over_the)
+            setSound(null, null)
+            enableVibration(false)
         }
+        manager.createNotificationChannel(channel)
         return CHANNEL_ID
     }
 
@@ -179,8 +185,8 @@ object RestTimerAlerts {
     internal fun onAlarm(context: Context, intent: Intent) {
         show(
             context,
-            intent.getStringExtra(EXTRA_TITLE) ?: "Rest is over",
-            intent.getStringExtra(EXTRA_TEXT) ?: "Time for your next set."
+            intent.getStringExtra(EXTRA_TITLE) ?: str(R.string.rest_is_over),
+            intent.getStringExtra(EXTRA_TEXT) ?: str(R.string.time_for_your_next_set)
         )
     }
 }

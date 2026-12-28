@@ -54,6 +54,16 @@ android {
         compose = true
     }
 
+    packaging {
+        // sherpa-onnx's JNI library needs only onnxruntime; its C and C++ API libraries are for native callers.
+        jniLibs.excludes += setOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
+        // The speech library is ~27 MB per ABI, so only 64-bit ARM gets it. Other devices install the app
+        // as before and dictate with their own recognizer (XAsrModel.runsHere).
+        for (abi in listOf("armeabi-v7a", "x86", "x86_64")) {
+            jniLibs.excludes += setOf("**/$abi/libonnxruntime.so", "**/$abi/libsherpa-onnx-jni.so")
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Optional real files for ImportExportTest: ./gradlew test -PsampleCsv=… -PsampleRoutines=…
@@ -65,7 +75,20 @@ android {
     }
 }
 
+// sherpa-onnx (speech recognition for the offline X-ASR model) isn't on Maven Central.
+val sherpaOnnx = file("libs/sherpa-onnx-1.13.8.aar")
+if (!sherpaOnnx.exists()) {
+    throw GradleException(
+        "Missing ${sherpaOnnx.relativeTo(rootDir)}. Download sherpa-onnx-1.13.8.aar from " +
+            "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8 (SHA-256 633c2432…bd96) into app/app/libs/.",
+    )
+}
+
 dependencies {
+    // Offline speech recognition (the model itself is downloaded in the app, Settings › Voice Input).
+    implementation(files("libs/sherpa-onnx-1.13.8.aar"))
+    // Unpacks the downloaded model (.tar.bz2).
+    implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.3")

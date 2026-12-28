@@ -1,5 +1,9 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.l10n.shownName
+import com.lifttracker.app.l10n.L10n
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -96,7 +100,7 @@ private val Primary: Color @Composable get() = MaterialTheme.colorScheme.primary
 private val StreakOrange = Color(0xFFFF6B35)
 private val UpGreen = Color(0xFF27AE60)
 
-private fun firstDayOfWeek(): DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+private fun firstDayOfWeek(): DayOfWeek = WeekFields.of(L10n.systemLocales().firstOrNull() ?: Locale.getDefault()).firstDayOfWeek
 
 // ---------------------------------------------------------------- formatting
 
@@ -105,9 +109,9 @@ internal fun formatStatDuration(seconds: Long): String {
     val h = minutes / 60
     val m = minutes % 60
     return when {
-        h > 0 && m > 0 -> "${h}h ${m}min"
-        h > 0 -> "${h}h"
-        else -> "${m}min"
+        h > 0 && m > 0 -> str(R.string.h_min, h, m)
+        h > 0 -> str(R.string.duration_hours, h)
+        else -> str(R.string.min_2, m)
     }
 }
 
@@ -143,18 +147,18 @@ internal fun formatStatDelta(current: WorkoutTotals, previous: WorkoutTotals, me
 
 private fun bucketLabel(bucket: StatBucket, period: StatPeriod): String = when (period) {
     StatPeriod.WEEK -> "${bucket.start.monthValue}/${bucket.start.dayOfMonth}"
-    StatPeriod.MONTH -> bucket.start.month.getDisplayName(DateTextStyle.NARROW, Locale.getDefault())
+    StatPeriod.MONTH -> bucket.start.month.getDisplayName(DateTextStyle.NARROW, L10n.locale)
     StatPeriod.QUARTER -> "Q${(bucket.start.monthValue - 1) / 3 + 1}"
     StatPeriod.YEAR -> "'${bucket.start.year % 100}"
 }
 
 private fun bucketTitle(bucket: StatBucket, period: StatPeriod): String = when (period) {
     StatPeriod.WEEK -> {
-        val fmt = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+        val fmt = DateTimeFormatter.ofPattern(str(R.string.mmm_d), L10n.locale)
         "${fmt.format(bucket.start)} – ${fmt.format(bucket.endExclusive.minusDays(1))}"
     }
-    StatPeriod.MONTH -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()).format(bucket.start)
-    StatPeriod.QUARTER -> "Q${(bucket.start.monthValue - 1) / 3 + 1} ${bucket.start.year}"
+    StatPeriod.MONTH -> DateTimeFormatter.ofPattern(str(R.string.mmmm_yyyy), L10n.locale).format(bucket.start)
+    StatPeriod.QUARTER -> str(R.string.quarter_of_year, (bucket.start.monthValue - 1) / 3 + 1, bucket.start.year)
     StatPeriod.YEAR -> "${bucket.start.year}"
 }
 
@@ -220,7 +224,7 @@ private fun StatTile(label: String, value: String, delta: String?, modifier: Mod
         Text(label, color = Muted, fontSize = 12.sp)
         Text(value, color = OnSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            text = delta ?: "no change",
+            text = delta ?: str(R.string.no_change),
             color = when {
                 delta == null -> Muted.copy(alpha = 0.6f)
                 delta.startsWith("↑") -> UpGreen
@@ -354,7 +358,7 @@ private fun MuscleRadarChart(
         series(current, currentColor)
 
         RADAR_AXES.forEachIndexed { i, group ->
-            val layout = measurer.measure(group.displayName, TextStyle(color = labelColor, fontSize = 11.sp))
+            val layout = measurer.measure(group.shownName, TextStyle(color = labelColor, fontSize = 11.sp))
             val p = vertex(i, radius + 14.dp.toPx())
             val x = when (i) {
                 0, 1, 2 -> p.x
@@ -444,15 +448,15 @@ internal fun BodyHeatmap(load: Map<BodyMuscle, Double>, gender: BodyGender = Bod
         }
     }
     Row(Modifier.fillMaxWidth()) {
-        Text("Front", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        Text("Back", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Text(str(R.string.front), color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Text(str(R.string.back_2), color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Less", color = Muted, fontSize = 10.sp)
+        Text(str(R.string.less), color = Muted, fontSize = 10.sp)
         listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { share ->
             Box(
                 Modifier
@@ -461,7 +465,7 @@ internal fun BodyHeatmap(load: Map<BodyMuscle, Double>, gender: BodyGender = Bod
                     .background(if (share == 0f) idle else lerp(idle, hot, 0.25f + 0.75f * share)),
             )
         }
-        Text("More sets", color = Muted, fontSize = 10.sp)
+        Text(str(R.string.more_sets), color = Muted, fontSize = 10.sp)
     }
 }
 
@@ -470,13 +474,13 @@ internal fun BodyHeatmap(load: Map<BodyMuscle, Double>, gender: BodyGender = Bod
 private fun MuscleSetsList(load: Map<BodyMuscle, Double>, limit: Int = Int.MAX_VALUE) {
     val rows = load.entries.filter { it.value > 0.0 }.sortedByDescending { it.value }.take(limit)
     if (rows.isEmpty()) {
-        Text("No working sets logged in this period.", color = Muted, fontSize = 12.sp)
+        Text(str(R.string.no_working_sets_logged_in_this_period), color = Muted, fontSize = 12.sp)
         return
     }
     val max = rows.first().value
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Muscle", color = Muted, fontSize = 12.sp)
-        Text("Sets", color = Muted, fontSize = 12.sp)
+        Text(str(R.string.muscle), color = Muted, fontSize = 12.sp)
+        Text(str(R.string.sets_6), color = Muted, fontSize = 12.sp)
     }
     rows.forEach { (muscle, sets) ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -505,7 +509,7 @@ private fun WeekdayHeader(first: DayOfWeek) {
     Row(Modifier.fillMaxWidth()) {
         (0 until 7).forEach { i ->
             Text(
-                text = first.plus(i.toLong()).getDisplayName(DateTextStyle.SHORT, Locale.getDefault()),
+                text = first.plus(i.toLong()).getDisplayName(DateTextStyle.SHORT, L10n.locale),
                 color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
             )
         }
@@ -584,7 +588,7 @@ internal fun MonthGrid(
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = labelModifier.then(tag),
                                 )
                                 Text(
-                                    text = "+${sessions.size - 1} more", color = Primary, fontSize = 10.sp, lineHeight = 12.sp,
+                                    text = str(R.string.more, sessions.size - 1), color = Primary, fontSize = 10.sp, lineHeight = 12.sp,
                                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
                                     modifier = labelModifier.testTag("calendar_day_more_$date"),
                                 )
@@ -608,7 +612,7 @@ private fun StreakRow(streak: Int, restDays: Int?) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             AppIcons.Flame(modifier = Modifier.size(20.dp), tint = if (streak > 0) StreakOrange else Muted)
             Spacer(Modifier.width(6.dp))
-            Text("$streak week streak", color = OnSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.week_streak, streak), color = OnSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Box(Modifier.width(1.dp).height(28.dp).background(Outline))
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -616,9 +620,9 @@ private fun StreakRow(streak: Int, restDays: Int?) {
             Spacer(Modifier.width(6.dp))
             Text(
                 text = when (restDays) {
-                    null -> "No workouts yet"
-                    1 -> "1 rest day"
-                    else -> "$restDays rest days"
+                    null -> str(R.string.no_workouts_yet)
+                    1 -> str(R.string.text_1_rest_day)
+                    else -> str(R.string.rest_days, restDays)
                 },
                 color = OnSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             )
@@ -655,18 +659,18 @@ internal fun ProfileScreen(viewModel: LiftTrackerViewModel) {
     ) {
         item(key = "overview") {
             ProfileCard {
-                Text("Your training", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(str(R.string.your_training), color = Primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    text = if (all.workouts == 0) "No workouts logged yet. Finish a workout and your numbers show up here."
-                    else "${all.workouts} workouts · ${formatStatDuration(all.durationSeconds)} · ${formatStatVolume(all.volumeKg, unit)} lifted",
+                    text = if (all.workouts == 0) str(R.string.no_workouts_logged_yet_finish_a_workout_and)
+                    else str(R.string.workouts_lifted, all.workouts, formatStatDuration(all.durationSeconds), formatStatVolume(all.volumeKg, unit)),
                     color = OnSurface, fontSize = 13.sp,
                 )
                 StreakRow(dashboard.weekStreak, dashboard.restDays)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileNavButton("Statistics", "Muscles & monthly reports", Modifier.weight(1f), { AppIcons.Analytics(Modifier.size(20.dp), tint = Primary) }) {
+                    ProfileNavButton(str(R.string.statistics), str(R.string.muscles_monthly_reports), Modifier.weight(1f), { AppIcons.Analytics(Modifier.size(20.dp), tint = Primary) }) {
                         viewModel.openProfileLayer(ProfileLayer.STATISTICS)
                     }
-                    ProfileNavButton("Calendar", "Workout days & streak", Modifier.weight(1f), { AppIcons.Calendar(Modifier.size(20.dp), tint = Primary) }) {
+                    ProfileNavButton(str(R.string.calendar), str(R.string.workout_days_streak), Modifier.weight(1f), { AppIcons.Calendar(Modifier.size(20.dp), tint = Primary) }) {
                         viewModel.openProfileLayer(ProfileLayer.CALENDAR)
                     }
                 }
@@ -677,14 +681,14 @@ internal fun ProfileScreen(viewModel: LiftTrackerViewModel) {
 
         item(key = "dashboard") {
             ProfileCard {
-                SectionTitle("Workout summary")
+                SectionTitle(str(R.string.workout_summary))
                 ChipRow(StatPeriod.entries.map { it.adjective }, StatPeriod.entries.indexOf(period)) { viewModel.profilePeriod = StatPeriod.entries[it] }
                 Column {
                     Text(bucketTitle(bucket, period), color = Muted, fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(formatStatValue(bucket.totals, metric, unit), color = OnSurface, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                         Text(
-                            text = (formatStatDelta(bucket.totals, previous.totals, metric, unit) ?: "no change") + " vs previous ${period.label.lowercase(Locale.US)}",
+                            text = (formatStatDelta(bucket.totals, previous.totals, metric, unit) ?: str(R.string.no_change)) + str(R.string.vs_previous, period.label.lowercase(Locale.US)),
                             color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp),
                         )
                     }
@@ -697,8 +701,8 @@ internal fun ProfileScreen(viewModel: LiftTrackerViewModel) {
 
         item(key = "heatmap") {
             ProfileCard {
-                SectionTitle("Muscles worked")
-                Text(bucketTitle(bucket, period) + " · working sets per muscle", color = Muted, fontSize = 12.sp)
+                SectionTitle(str(R.string.muscles_worked))
+                Text(bucketTitle(bucket, period) + str(R.string.working_sets_per_muscle), color = Muted, fontSize = 12.sp)
                 BodyHeatmap(muscleLoad, viewModel.bodyGender)
                 MuscleSetsList(muscleLoad, limit = 6)
             }
@@ -744,7 +748,7 @@ internal fun ProfileLayerScaffold(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Chip("← Back", onClick = onBack)
+                        Chip(str(R.string.back), onClick = onBack)
                         Text(title, color = OnSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     fixedHeader?.invoke()
@@ -772,7 +776,7 @@ internal fun ProfileLayerHost(viewModel: LiftTrackerViewModel) {
     }
 }
 
-private val STAT_RANGES = listOf(7L to "Last 7 days", 30L to "Last 30 days", 90L to "Last 3 months", 365L to "Last year")
+private val STAT_RANGES: List<Pair<Long, String>> get() = listOf(7L to str(R.string.last_7_days), 30L to str(R.string.last_30_days), 90L to str(R.string.last_3_months), 365L to str(R.string.last_year))
 
 @Composable
 private fun StatisticsLayerScreen(viewModel: LiftTrackerViewModel) {
@@ -790,24 +794,24 @@ private fun StatisticsLayerScreen(viewModel: LiftTrackerViewModel) {
     val current = WorkoutStats.groupLoad(WorkoutStats.muscleLoad(currentSessions, viewModel::muscleLoadOf))
     val previous = WorkoutStats.groupLoad(WorkoutStats.muscleLoad(previousSessions, viewModel::muscleLoadOf))
     val months = WorkoutStats.workoutDays(sessions, zone).keys.map { YearMonth.from(it) }.distinct().sortedDescending()
-    val monthFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
+    val monthFmt = remember { DateTimeFormatter.ofPattern(str(R.string.mmmm_yyyy), L10n.locale) }
 
-    ProfileLayerScaffold(title = "Statistics", onBack = { viewModel.closeProfileLayer() }) {
+    ProfileLayerScaffold(title = str(R.string.statistics), onBack = { viewModel.closeProfileLayer() }) {
         item(key = "distribution") {
             ProfileCard {
-                SectionTitle("Muscle distribution")
+                SectionTitle(str(R.string.muscle_distribution))
                 ChipRow(STAT_RANGES.map { it.second }, rangeIndex) { rangeIndex = it }
-                Text("Working sets per muscle group, against the ${rangeDays} days before.", color = Muted, fontSize = 12.sp)
-                MuscleRadarChart(current, previous, "Current", "Previous")
+                Text(str(R.string.working_sets_per_muscle_group_against_the_da, rangeDays), color = Muted, fontSize = 12.sp)
+                MuscleRadarChart(current, previous, str(R.string.current), str(R.string.previous_2))
                 TotalsGrid(
                     WorkoutStats.totals(currentSessions), WorkoutStats.totals(previousSessions), unit,
                     metrics = listOf(StatMetric.WORKOUTS, StatMetric.DURATION, StatMetric.VOLUME, StatMetric.SETS),
                 )
             }
         }
-        item(key = "reports_title") { SectionTitle("Monthly reports") }
+        item(key = "reports_title") { SectionTitle(str(R.string.monthly_reports)) }
         if (months.isEmpty()) {
-            item(key = "reports_empty") { Text("A report appears for every month with a logged workout.", color = Muted, fontSize = 12.sp) }
+            item(key = "reports_empty") { Text(str(R.string.a_report_appears_for_every_month_with_a_logg), color = Muted, fontSize = 12.sp) }
         }
         items(months, key = { "report_$it" }) { month ->
             val totals = WorkoutStats.totals(WorkoutStats.between(sessions, month.atDay(1), month.plusMonths(1).atDay(1), zone))
@@ -820,7 +824,7 @@ private fun StatisticsLayerScreen(viewModel: LiftTrackerViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(monthFmt.format(month.atDay(1)), color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "${totals.workouts} workouts · ${formatStatDuration(totals.durationSeconds)} · ${formatStatVolume(totals.volumeKg, unit)}",
+                            str(R.string.workouts_5, totals.workouts, formatStatDuration(totals.durationSeconds), formatStatVolume(totals.volumeKg, unit)),
                             color = Muted, fontSize = 12.sp,
                         )
                     }
@@ -852,11 +856,11 @@ private fun MonthlyReportLayerScreen(viewModel: LiftTrackerViewModel) {
     val muscleLoad = WorkoutStats.muscleLoad(monthSessions, viewModel::muscleLoadOf)
     val previousLoad = WorkoutStats.muscleLoad(previousSessions, viewModel::muscleLoadOf)
     val days = WorkoutStats.workoutDays(sessions, zone)
-    val monthName = month.month.getDisplayName(DateTextStyle.FULL, Locale.getDefault())
-    val titleFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
+    val monthName = month.month.getDisplayName(DateTextStyle.FULL, L10n.locale)
+    val titleFmt = remember { DateTimeFormatter.ofPattern(str(R.string.mmmm_yyyy), L10n.locale) }
     val currentMonthStart = today.withDayOfMonth(1)
 
-    ProfileLayerScaffold(title = "$monthName Report", onBack = { viewModel.closeProfileLayer() }) {
+    ProfileLayerScaffold(title = str(R.string.report, monthName), onBack = { viewModel.closeProfileLayer() }) {
         item(key = "chart") {
             ProfileCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -864,7 +868,7 @@ private fun MonthlyReportLayerScreen(viewModel: LiftTrackerViewModel) {
                         Text(titleFmt.format(monthStart), color = OnSurface, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(formatStatValue(current.totals, metric, unit), color = OnSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text(formatStatDelta(current.totals, previous.totals, metric, unit) ?: "no change", color = Muted, fontSize = 12.sp)
+                            Text(formatStatDelta(current.totals, previous.totals, metric, unit) ?: str(R.string.no_change), color = Muted, fontSize = 12.sp)
                         }
                     }
                     Chip("‹") { viewModel.openMonthlyReport(monthStart.minusMonths(1)) }
@@ -877,17 +881,17 @@ private fun MonthlyReportLayerScreen(viewModel: LiftTrackerViewModel) {
         }
         item(key = "summary") {
             ProfileCard {
-                SectionTitle("Summary")
+                SectionTitle(str(R.string.summary_2))
                 TotalsGrid(current.totals, previous.totals, unit)
             }
         }
         item(key = "days") {
             ProfileCard {
-                SectionTitle("Workout days log")
+                SectionTitle(str(R.string.workout_days_log))
                 val streak = WorkoutStats.weekStreak(days.keys.filter { it.isBefore(current.endExclusive) }, minOf(today, current.endExclusive.minusDays(1)), first)
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     AppIcons.Flame(modifier = Modifier.size(34.dp), tint = if (streak > 0) StreakOrange else Muted)
-                    Text("$streak Week Streak", color = OnSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.week_streak_2, streak), color = OnSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 WeekdayHeader(first)
                 MonthGrid(month, days, today, first, showTitles = false) { viewModel.openWorkoutSessionDetailLayer(it.first().id) }
@@ -895,7 +899,7 @@ private fun MonthlyReportLayerScreen(viewModel: LiftTrackerViewModel) {
         }
         item(key = "radar") {
             ProfileCard {
-                SectionTitle("Muscle distribution")
+                SectionTitle(str(R.string.muscle_distribution))
                 MuscleRadarChart(
                     WorkoutStats.groupLoad(muscleLoad), WorkoutStats.groupLoad(previousLoad),
                     titleFmt.format(monthStart), titleFmt.format(previous.start),
@@ -904,7 +908,7 @@ private fun MonthlyReportLayerScreen(viewModel: LiftTrackerViewModel) {
         }
         item(key = "body") {
             ProfileCard {
-                SectionTitle("Main muscle groups")
+                SectionTitle(str(R.string.main_muscle_groups))
                 BodyHeatmap(muscleLoad, viewModel.bodyGender)
                 MuscleSetsList(muscleLoad)
             }
@@ -921,12 +925,12 @@ private fun CalendarLayerScreen(viewModel: LiftTrackerViewModel) {
     val thisMonth = YearMonth.from(today)
     val firstMonth = days.keys.minOrNull()?.let { YearMonth.from(it) }?.takeIf { it.isBefore(thisMonth) } ?: thisMonth
     val months = generateSequence(firstMonth) { it.plusMonths(1) }.takeWhile { !it.isAfter(thisMonth) }.toList()
-    val titleFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
+    val titleFmt = remember { DateTimeFormatter.ofPattern(str(R.string.mmmm_yyyy), L10n.locale) }
     // Opens on the current month, at the end of the list.
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = months.lastIndex)
 
     ProfileLayerScaffold(
-        title = "Calendar",
+        title = str(R.string.calendar),
         onBack = { viewModel.closeProfileLayer() },
         listState = listState,
         fixedHeader = {

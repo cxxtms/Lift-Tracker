@@ -1,5 +1,8 @@
 package com.lifttracker.app.domain
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -110,7 +113,7 @@ object WorkoutMechanics {
 
     /** "2:30", "0:45" — or "Off" for a disabled rest timer. */
     fun formatRest(seconds: Int): String =
-        if (seconds <= 0) "Off" else String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
+        if (seconds <= 0) str(R.string.rest_off) else String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
 
     fun formatClock(seconds: Int): String =
         String.format(Locale.US, "%d:%02d", seconds.coerceAtLeast(0) / 60, seconds.coerceAtLeast(0) % 60)
@@ -197,9 +200,9 @@ object WorkoutMechanics {
         val load = formatWeight(set.weightKg, unit)
         return when (measure) {
             ExerciseMeasure.WEIGHT_REPS ->
-                if (set.repType == RepType.SECONDS) "$load × ${set.reps} sec" else "$load × ${set.reps}"
+                if (set.repType == RepType.SECONDS) str(R.string.set_summary_seconds, load, set.reps) else "$load × ${set.reps}"
             ExerciseMeasure.BODYWEIGHT_REPS ->
-                if (set.weightKg > 0.0) "+$load × ${set.reps}" else "${set.reps} reps"
+                if (set.weightKg > 0.0) "+$load × ${set.reps}" else str(R.string.set_summary_reps, set.reps)
             ExerciseMeasure.DURATION -> formatClock(set.durationSeconds)
             ExerciseMeasure.WEIGHT_DISTANCE ->
                 if (set.weightKg > 0.0) "$load × ${formatDistance(set.distanceMeters)}" else formatDistance(set.distanceMeters)
@@ -254,22 +257,28 @@ enum class SetType(val code: String, val label: String) {
     DROPSET("D", "Dropset")
 }
 
-enum class RepType(val code: String, val label: String, val unitLabel: String) {
-    REPS("REPS", "Fixed Reps", "reps"),
-    REP_RANGE("RANGE", "Rep Range", "reps"),
-    AMRAP("AMRAP", "AMRAP (To Failure)", "AMRAP"),
-    SECONDS("SEC", "Duration (Seconds)", "sec")
+enum class RepType(val code: String, @StringRes private val labelRes: Int, @StringRes private val unitLabelRes: Int) {
+    REPS("REPS", R.string.rep_type_fixed_reps, R.string.rep_type_reps),
+    REP_RANGE("RANGE", R.string.rep_type_rep_range, R.string.rep_type_reps),
+    AMRAP("AMRAP", R.string.rep_type_amrap_to_failure, R.string.rep_type_amrap),
+    SECONDS("SEC", R.string.rep_type_duration_seconds, R.string.rep_type_sec);
+
+    val label: String get() = str(labelRes)
+    val unitLabel: String get() = str(unitLabelRes)
 }
 
 /**
  * How an exercise is tracked. Decides which inputs a set shows:
  * weight + reps, reps only (bodyweight, added weight optional), time only, or weight + distance.
  */
-enum class ExerciseMeasure(val code: String, val label: String, val shortLabel: String) {
-    WEIGHT_REPS("weight_reps", "Weight & Reps", "Weight × Reps"),
-    BODYWEIGHT_REPS("bodyweight_reps", "Bodyweight Reps (weight optional)", "Bodyweight"),
-    DURATION("duration", "Duration", "Duration"),
-    WEIGHT_DISTANCE("weight_distance", "Weight & Distance", "Weight × Distance");
+enum class ExerciseMeasure(val code: String, @StringRes private val labelRes: Int, @StringRes private val shortLabelRes: Int) {
+    WEIGHT_REPS("weight_reps", R.string.exercise_measure_weight_reps, R.string.exercise_measure_weight_reps_phrase),
+    BODYWEIGHT_REPS("bodyweight_reps", R.string.exercise_measure_bodyweight_reps_weight_optional, R.string.exercise_measure_bodyweight),
+    DURATION("duration", R.string.exercise_measure_duration, R.string.exercise_measure_duration),
+    WEIGHT_DISTANCE("weight_distance", R.string.exercise_measure_weight_distance, R.string.exercise_measure_weight_distance_phrase);
+
+    val label: String get() = str(labelRes)
+    val shortLabel: String get() = str(shortLabelRes)
 
     val usesReps: Boolean get() = this == WEIGHT_REPS || this == BODYWEIGHT_REPS
     val usesWeight: Boolean get() = this != DURATION
@@ -522,7 +531,8 @@ data class WearWatchStatus(
     val hasWatchAppInstalled: Boolean,
     val isWatchWithAppReachable: Boolean,
     val watchNodeId: String = "",
-    val watchModelName: String = "No watch connected"
+    /** Empty while no watch is connected. */
+    val watchModelName: String = ""
 )
 
 data class WearMessageLog(

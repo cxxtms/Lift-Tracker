@@ -1,5 +1,7 @@
 package com.lifttracker.app.ai
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
 import com.anthropic.errors.AnthropicServiceException
@@ -127,9 +129,8 @@ internal fun Flow<String>.retryBeforeFirstToken(retries: Int = 2, backoffMs: Lon
 
 private fun connectionDroppedMessage(e: Throwable, partial: Boolean): String {
     val root = generateSequence(e) { it.cause }.last()
-    val what = if (partial) "The connection dropped before the answer finished" else "The connection to the AI provider dropped"
-    return "$what (${root.message ?: root.javaClass.simpleName}). This happens when the network changes " +
-        "(Wi-Fi ↔ mobile data, VPN reconnecting) or a battery saver cuts off the app. Tap Retry."
+    val what = if (partial) str(R.string.the_connection_dropped_before_the_answer_fin) else str(R.string.the_connection_to_the_ai_provider_dropped)
+    return str(R.string.this_happens_when_the_network_changes_wi_fi, what, root.message ?: root.javaClass.simpleName)
 }
 
 internal val JSON = "application/json".toMediaType()
@@ -223,7 +224,7 @@ private class OpenAiCompatibleClient(private val http: OkHttpClient) : LlmClient
  */
 internal fun parseModelIds(body: String): List<String> {
     val root = parseJson(body)
-        ?: throw LlmException("The server didn't return JSON. Check that the base URL ends with /v1.")
+        ?: throw LlmException(str(R.string.the_server_didnt_return_json_check_that_the))
     val list: JsonArray? = when {
         root.isJsonArray -> root.asJsonArray
         root.isJsonObject -> root.asJsonObject.let { it.arr("data") ?: it.arr("models") }
@@ -233,9 +234,7 @@ internal fun parseModelIds(body: String): List<String> {
         val o = root.objOrNull()
         o?.errorMessage()?.let { throw LlmException(it) }
         throw LlmException(
-            "The server returned no model list (data is null). On new-api/one-api this means the token " +
-                "has no usable models: check the token's model limits and group, or enable models " +
-                "without a price ratio. You can still type the model name by hand.",
+            str(R.string.the_server_returned_no_model_list_data_is_nu),
         )
     }
     return list.mapNotNull { e ->
@@ -300,9 +299,9 @@ private class GeminiClient(private val http: OkHttpClient) : LlmClient {
         http.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw resp.failure()
             val obj = parseJson(resp.body?.string().orEmpty())?.objOrNull()
-                ?: throw LlmException("The server didn't return JSON. Check the base URL.")
+                ?: throw LlmException(str(R.string.the_server_didnt_return_json_check_the_base))
             val models = obj.arr("models")
-                ?: throw LlmException(obj.errorMessage() ?: "The server returned no model list.")
+                ?: throw LlmException(obj.errorMessage() ?: str(R.string.the_server_returned_no_model_list))
             models.mapNotNull { m ->
                 val o = m.objOrNull() ?: return@mapNotNull null
                 // Relays (e.g. new-api) omit supportedGenerationMethods; keep those entries.
@@ -356,9 +355,9 @@ private object AnthropicClient : LlmClient {
                     event.messageDelta().flatMap { it.delta().stopReason() }.ifPresent { stopReason = it.toString() }
                 }
                 if (stopReason.equals("refusal", ignoreCase = true)) {
-                    emit("\n\n[The model declined to answer this request.]")
+                    emit(str(R.string.the_model_declined_to_answer_this_request))
                 } else if (stopReason.equals("max_tokens", ignoreCase = true)) {
-                    emit("\n\n[Output stopped at the max-tokens limit set for this provider.]")
+                    emit(str(R.string.output_stopped_at_the_max_tokens_limit_set_f))
                 }
             }
         } catch (e: AnthropicServiceException) {

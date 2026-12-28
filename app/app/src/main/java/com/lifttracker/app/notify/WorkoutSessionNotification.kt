@@ -1,5 +1,6 @@
 package com.lifttracker.app.notify
 
+import com.lifttracker.app.l10n.str
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -112,7 +113,7 @@ object WorkoutSessionNotification {
 
     private fun formatRestTitle(seconds: Int): CharSequence {
         val timer = formatRestCountdown(seconds)
-        val label = "Rest  $timer"
+        val label = str(R.string.rest_6, timer)
         return SpannableString(label).apply {
             val start = label.length - timer.length
             setSpan(RelativeSizeSpan(1.45f), start, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -120,21 +121,26 @@ object WorkoutSessionNotification {
         }
     }
 
+    /** The channel's name in the interface language, if there is a channel already. */
+    fun renameChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) ensureChannel(context)
+    }
+
     private fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.deleteNotificationChannel("workout_session") // first version: low importance, shown collapsed
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                // Default importance keeps it in the main list with its buttons showing; it is still
-                // completely silent, so updating it never makes a sound or a buzz.
-                NotificationChannel(CHANNEL_ID, "Workout in progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Shows the running workout with set and rest timer controls"
-                    setShowBadge(false)
-                    setSound(null, null)
-                    enableVibration(false)
-                }
-            )
-        }
+        // For a channel that exists this only changes its name, which follows the interface language.
+        manager.createNotificationChannel(
+            // Default importance keeps it in the main list with its buttons showing; it is still
+            // completely silent, so updating it never makes a sound or a buzz.
+            NotificationChannel(CHANNEL_ID, str(R.string.workout_in_progress_2), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = str(R.string.shows_the_running_workout_with_set_and_rest)
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+        )
     }
 
     private fun action(context: Context, action: String, requestCode: Int): PendingIntent =
@@ -185,7 +191,7 @@ object WorkoutSessionNotification {
             state.paused -> builder
                 .setContentTitle(content.title)
                 .setContentText(content.text)
-                .setShortCriticalText("Paused")
+                .setShortCriticalText(str(R.string.paused))
                 .setShowWhen(false)
             resting -> builder
                 // The countdown is shown once, large, in the title. The header's own clock stays off
@@ -205,10 +211,10 @@ object WorkoutSessionNotification {
         if (!state.paused) {
             if (resting) {
                 builder.addAction(0, "−15s", action(context, ACTION_REST_MINUS, 11))
-                builder.addAction(0, "Skip rest", action(context, ACTION_SKIP_REST, 13))
+                builder.addAction(0, str(R.string.skip_rest), action(context, ACTION_SKIP_REST, 13))
                 builder.addAction(0, "+15s", action(context, ACTION_REST_PLUS, 12))
             } else if (state.setIndex >= 0) {
-                builder.addAction(0, "Complete set", action(context, ACTION_COMPLETE_SET, 14))
+                builder.addAction(0, str(R.string.complete_set), action(context, ACTION_COMPLETE_SET, 14))
             }
         }
         return builder.build()
@@ -224,21 +230,21 @@ object WorkoutSessionNotification {
     )
 
     internal fun content(state: WearWorkoutState): Content {
-        val workoutTitle = state.title.ifBlank { "Workout" }
+        val workoutTitle = state.title.ifBlank { str(R.string.workout_3) }
         val allDone = state.setIndex < 0
         val exercise = state.exercises.getOrNull(state.exerciseIndex)
         val setLabel = state.setLabel
         val title = when {
-            allDone -> "All sets done"
+            allDone -> str(R.string.all_sets_done)
             state.exerciseTitle.isNotBlank() -> state.exerciseTitle
             else -> workoutTitle
         }
         val next = listOf(state.exerciseTitle, setLabel).filter { it.isNotBlank() }.joinToString(" · ")
         val text = when {
-            allDone -> "Finish the workout in the app"
-            state.paused -> "Paused" + if (setLabel.isNotBlank()) " · $setLabel" else ""
-            state.restRemainingSeconds > 0 -> if (next.isNotBlank()) "Next: $next" else "Rest between sets"
-            else -> setLabel.ifBlank { "Next set" }
+            allDone -> str(R.string.finish_the_workout_in_the_app)
+            state.paused -> str(R.string.paused) + if (setLabel.isNotBlank()) " · $setLabel" else ""
+            state.restRemainingSeconds > 0 -> if (next.isNotBlank()) str(R.string.next, next) else str(R.string.rest_between_sets)
+            else -> setLabel.ifBlank { str(R.string.next_set) }
         }
         val cells = exercise?.takeIf { !allDone && it.totalSets > 0 }?.let {
             it.completedSets.coerceIn(0, it.totalSets) to it.totalSets
@@ -307,7 +313,7 @@ object WorkoutSessionNotification {
     }
 
     internal fun current(context: Context): Notification =
-        latest ?: build(context, WearWorkoutState(active = true, title = "Workout"))
+        latest ?: build(context, WearWorkoutState(active = true, title = str(R.string.workout_3)))
 
     /** True on Android 16+, where the notification can become a Live Update (status bar chip / Samsung Now Bar). */
     val liveUpdatesSupported: Boolean get() = Build.VERSION.SDK_INT >= 36

@@ -1,5 +1,10 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.l10n.shownExerciseTitle
+import com.lifttracker.app.l10n.shownLabel
+import com.lifttracker.app.l10n.L10n
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,7 +104,7 @@ internal fun SessionAnalysisCard(viewModel: LiftTrackerViewModel, session: Worko
             .testTag("session_analysis")
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("WORKOUT ANALYSIS", color = AccentCyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            Text(str(R.string.workout_analysis), color = AccentCyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
             OverviewRow(analysis, unit)
             analysis.comparison?.let { ComparisonRow(analysis, unit) }
             val heartRate = analysis.heartRate
@@ -107,7 +112,7 @@ internal fun SessionAnalysisCard(viewModel: LiftTrackerViewModel, session: Worko
                 HeartRateSection(heartRate, analysis, session)
             } else {
                 Text(
-                    text = "No heart rate for this workout. Wear the watch app during a workout to see heart rate, zones and recovery here.",
+                    text = str(R.string.no_heart_rate_for_this_workout_wear_the_watc),
                     color = TextSecondary,
                     fontSize = 12.sp,
                     modifier = Modifier.testTag("session_analysis_no_hr")
@@ -120,9 +125,9 @@ internal fun SessionAnalysisCard(viewModel: LiftTrackerViewModel, session: Worko
             if (analysis.undoneTicks > 0) {
                 Text(
                     text = if (analysis.undoneTicks == 1) {
-                        "1 tick was taken back during this workout; set times use the final ticks, and a set re-ticked within 2 minutes keeps its original time."
+                        str(R.string.text_1_tick_was_taken_back_during_this_workout_se)
                     } else {
-                        "${analysis.undoneTicks} ticks were taken back during this workout; set times use the final ticks, and a set re-ticked within 2 minutes keeps its original time."
+                        str(R.string.ticks_were_taken_back_during_this_workout_se, analysis.undoneTicks)
                     },
                     color = TextSecondary,
                     fontSize = 11.sp,
@@ -131,7 +136,7 @@ internal fun SessionAnalysisCard(viewModel: LiftTrackerViewModel, session: Worko
             }
             if (!analysis.hasSetTimes) {
                 Text(
-                    text = "Set times start with workouts logged on this version, so older workouts have no per-exercise time, rest or heart rate.",
+                    text = str(R.string.set_times_start_with_workouts_logged_on_this),
                     color = TextSecondary,
                     fontSize = 11.sp
                 )
@@ -144,17 +149,17 @@ internal fun SessionAnalysisCard(viewModel: LiftTrackerViewModel, session: Worko
 private fun OverviewRow(analysis: SessionAnalysis, unit: WeightUnit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatTile(
-            label = "SETS DONE",
+            label = str(R.string.sets_done),
             value = "${analysis.completedSets}/${analysis.totalSets}",
             modifier = Modifier.weight(1f)
         )
         StatTile(
-            label = "PER MINUTE",
+            label = str(R.string.per_minute),
             value = WorkoutMechanics.formatWeight(analysis.volumePerMinuteKg, unit),
             modifier = Modifier.weight(1f)
         )
         StatTile(
-            label = "AVG REST",
+            label = str(R.string.avg_rest),
             value = analysis.averageRestSeconds?.let { WorkoutMechanics.formatClock(it) } ?: "—",
             modifier = Modifier
                 .weight(1f)
@@ -162,7 +167,7 @@ private fun OverviewRow(analysis: SessionAnalysis, unit: WeightUnit) {
         )
         analysis.averageWorkSeconds?.let { work ->
             StatTile(
-                label = "AVG SET",
+                label = str(R.string.avg_set),
                 value = WorkoutMechanics.formatClock(work),
                 modifier = Modifier
                     .weight(1f)
@@ -176,13 +181,13 @@ private fun OverviewRow(analysis: SessionAnalysis, unit: WeightUnit) {
 private fun ComparisonRow(analysis: SessionAnalysis, unit: WeightUnit) {
     val comparison = analysis.comparison ?: return
     val dateLabel = remember(comparison.previousEndEpochSeconds) {
-        SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(comparison.previousEndEpochSeconds * 1000L))
+        SimpleDateFormat(str(R.string.mmm_d), L10n.locale).format(Date(comparison.previousEndEpochSeconds * 1000L))
     }
     val parts = buildList {
-        add(signed(comparison.volumeChangeKg, WorkoutMechanics.formatWeight(abs(comparison.volumeChangeKg), unit)) + " volume")
-        if (comparison.completedSetsChange != 0) add(signed(comparison.completedSetsChange.toDouble(), "${abs(comparison.completedSetsChange)}") + " sets")
-        add(signed(comparison.durationChangeSeconds.toDouble(), WorkoutMechanics.formatDuration(abs(comparison.durationChangeSeconds))) + " time")
-        comparison.averageBpmChange?.let { add(signed(it.toDouble(), "${abs(it)}") + " avg bpm") }
+        add(signed(comparison.volumeChangeKg, WorkoutMechanics.formatWeight(abs(comparison.volumeChangeKg), unit)) + str(R.string.volume_2))
+        if (comparison.completedSetsChange != 0) add(signed(comparison.completedSetsChange.toDouble(), "${abs(comparison.completedSetsChange)}") + str(R.string.sets_7))
+        add(signed(comparison.durationChangeSeconds.toDouble(), WorkoutMechanics.formatDuration(abs(comparison.durationChangeSeconds))) + str(R.string.time_2))
+        comparison.averageBpmChange?.let { add(signed(it.toDouble(), "${abs(it)}") + str(R.string.avg_bpm)) }
     }
     Column(
         modifier = Modifier
@@ -192,7 +197,7 @@ private fun ComparisonRow(analysis: SessionAnalysis, unit: WeightUnit) {
             .padding(10.dp)
             .testTag("session_analysis_comparison")
     ) {
-        Text("Since last time ($dateLabel)", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(str(R.string.since_last_time, dateLabel), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Text(
             text = parts.joinToString("  ·  "),
             color = if (comparison.volumeChangeKg >= 0) AccentGreen else TextPrimary,
@@ -212,11 +217,11 @@ private fun signed(value: Double, magnitude: String): String = when {
 private fun HeartRateSection(heartRate: HeartRateSummary, analysis: SessionAnalysis, session: WorkoutSession) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("session_analysis_hr")) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("AVG HR", "${heartRate.averageBpm}", Modifier.weight(1f), AccentRed)
-            StatTile("PEAK", "${heartRate.maxBpm}", Modifier.weight(1f), AccentRed)
-            StatTile("LOW", "${heartRate.minBpm}", Modifier.weight(1f))
+            StatTile(str(R.string.avg_hr), "${heartRate.averageBpm}", Modifier.weight(1f), AccentRed)
+            StatTile(str(R.string.peak), "${heartRate.maxBpm}", Modifier.weight(1f), AccentRed)
+            StatTile(str(R.string.low_2), "${heartRate.minBpm}", Modifier.weight(1f))
             StatTile(
-                label = "RECOVERY",
+                label = str(R.string.recovery),
                 value = heartRate.averageRecoveryBpm?.let { "−$it" } ?: "—",
                 modifier = Modifier.weight(1f),
                 valueColor = AccentGreen
@@ -224,7 +229,7 @@ private fun HeartRateSection(heartRate: HeartRateSummary, analysis: SessionAnaly
         }
         heartRate.caloriesKcal?.let { kcal ->
             Text(
-                text = "≈ $kcal kcal from heart rate, age, weight and sex",
+                text = str(R.string.kcal_from_heart_rate_age_weight_and_sex, kcal),
                 color = TextPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -233,7 +238,7 @@ private fun HeartRateSection(heartRate: HeartRateSummary, analysis: SessionAnaly
         }
         HeartRateMerge.describeSource(session.heartRateSamples)?.let { source ->
             Text(
-                text = "Heart rate from the $source",
+                text = str(R.string.heart_rate_from_the, source),
                 color = TextSecondary,
                 fontSize = 11.sp,
                 modifier = Modifier.testTag("session_analysis_hr_source")
@@ -247,7 +252,7 @@ private fun HeartRateSection(heartRate: HeartRateSummary, analysis: SessionAnaly
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Compare with watch",
+                    text = str(R.string.compare_with_watch),
                     color = TextPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -265,7 +270,7 @@ private fun HeartRateSection(heartRate: HeartRateSummary, analysis: SessionAnaly
         ZoneBreakdown(heartRate)
         if (heartRate.referenceSource == MaxHeartRateSource.HIGHEST_RECORDED) {
             Text(
-                text = "Add your birth year or max heart rate in Profile › Body data for zones based on you, and calories from heart rate.",
+                text = str(R.string.add_your_birth_year_or_max_heart_rate_in_pro),
                 color = TextSecondary,
                 fontSize = 11.sp,
                 modifier = Modifier.testTag("session_analysis_body_hint")
@@ -273,7 +278,7 @@ private fun HeartRateSection(heartRate: HeartRateSummary, analysis: SessionAnaly
         }
         if (heartRate.averageRecoveryBpm != null) {
             Text(
-                text = "Recovery: how far your heart rate dropped, on average, between the end of a set and the start of the next.",
+                text = str(R.string.recovery_how_far_your_heart_rate_dropped_on),
                 color = TextSecondary,
                 fontSize = 11.sp
             )
@@ -316,12 +321,12 @@ private fun HeartRateChart(
         Text("$maxBpm bpm", color = TextSecondary, fontSize = 10.sp)
         if (comparison != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("session_analysis_hr_compare_legend")) {
-                Text("━ Strap", color = lineColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                Text("━ Watch", color = watchColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.strap), color = lineColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.watch_3), color = watchColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (setMarks.isNotEmpty()) {
-            Text(if (setSpans.isNotEmpty()) "░ set  ┃ tick" else "┃ set done", color = markColor, fontSize = 10.sp)
+            Text(if (setSpans.isNotEmpty()) str(R.string.set_tick) else str(R.string.set_done), color = markColor, fontSize = 10.sp)
         }
     }
     Canvas(
@@ -333,7 +338,7 @@ private fun HeartRateChart(
             .padding(horizontal = 8.dp, vertical = 10.dp)
             .testTag("session_analysis_hr_chart")
             .semantics {
-                contentDescription = "Heart rate chart: ${heartRate.minBpm} to ${heartRate.maxBpm} bpm, average ${heartRate.averageBpm}"
+                contentDescription = str(R.string.heart_rate_chart_to_bpm_average, heartRate.minBpm, heartRate.maxBpm, heartRate.averageBpm)
             }
     ) {
         val range = (maxBpm - minBpm).coerceAtLeast(1).toFloat()
@@ -392,20 +397,19 @@ private fun HeartRateComparisonStats(comparison: HeartRateComparison) {
         modifier = Modifier.testTag("session_analysis_hr_compare_stats")
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("STRAP AVG", "${comparison.strapAverageBpm}", Modifier.weight(1f), AccentRed)
-            StatTile("WATCH AVG", "${comparison.watchAverageBpm}", Modifier.weight(1f), WatchLineColor)
-            StatTile("STRAP PEAK", "${comparison.strapPeakBpm}", Modifier.weight(1f), AccentRed)
-            StatTile("WATCH PEAK", "${comparison.watchPeakBpm}", Modifier.weight(1f), WatchLineColor)
+            StatTile(str(R.string.strap_avg), "${comparison.strapAverageBpm}", Modifier.weight(1f), AccentRed)
+            StatTile(str(R.string.watch_avg), "${comparison.watchAverageBpm}", Modifier.weight(1f), WatchLineColor)
+            StatTile(str(R.string.strap_peak), "${comparison.strapPeakBpm}", Modifier.weight(1f), AccentRed)
+            StatTile(str(R.string.watch_peak), "${comparison.watchPeakBpm}", Modifier.weight(1f), WatchLineColor)
         }
         val bias = comparison.meanDifferenceBpm
         val direction = when {
-            bias > 0 -> "the watch read $bias bpm higher on average"
-            bias < 0 -> "the watch read ${-bias} bpm lower on average"
-            else -> "on average the watch matched the strap"
+            bias > 0 -> str(R.string.the_watch_read_bpm_higher_on_average, bias)
+            bias < 0 -> str(R.string.the_watch_read_bpm_lower_on_average, -bias)
+            else -> str(R.string.on_average_the_watch_matched_the_strap)
         }
         Text(
-            text = "Over ${comparison.pairedSamples} readings taken at the same time, $direction, " +
-                "${comparison.meanAbsoluteDifferenceBpm} bpm apart either way. The workout's figures use the strap.",
+            text = str(R.string.over_readings_taken_at_the_same_time_bpm_apa, comparison.pairedSamples, direction, comparison.meanAbsoluteDifferenceBpm),
             color = TextSecondary,
             fontSize = 11.sp,
             modifier = Modifier.testTag("session_analysis_hr_compare_summary")
@@ -420,9 +424,9 @@ private fun ZoneBreakdown(heartRate: HeartRateSummary) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("session_analysis_zones")) {
         Text(
             text = if (heartRate.restingBpm != null) {
-                "Time in zones (heart rate reserve: ${heartRate.restingBpm}–${heartRate.referenceMaxBpm} bpm, max ${heartRate.referenceSource.description})"
+                str(R.string.time_in_zones_heart_rate_reserve_bpm_max, heartRate.restingBpm, heartRate.referenceMaxBpm, heartRate.referenceSource.description)
             } else {
-                "Time in zones (of ${heartRate.referenceMaxBpm} bpm, ${heartRate.referenceSource.description})"
+                str(R.string.time_in_zones_of_bpm, heartRate.referenceMaxBpm, heartRate.referenceSource.description)
             },
             color = TextSecondary,
             fontSize = 11.sp,
@@ -456,7 +460,7 @@ private fun ZoneBreakdown(heartRate: HeartRateSummary) {
                         .background(ZoneColors[zone.zone])
                 )
                 Text(
-                    text = if (zone.zone > 0) "Z${zone.zone} ${zone.label}" else zone.label,
+                    text = if (zone.zone > 0) "Z${zone.zone} ${zone.shownLabel}" else zone.shownLabel,
                     color = TextPrimary,
                     fontSize = 11.sp,
                     modifier = Modifier.width(110.dp)
@@ -480,11 +484,11 @@ private fun ZoneBreakdown(heartRate: HeartRateSummary) {
 @Composable
 private fun ExerciseBreakdown(analysis: SessionAnalysis, unit: WeightUnit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("BY EXERCISE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(str(R.string.by_exercise), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         analysis.exercises.forEach { ex ->
             Column(modifier = Modifier.testTag("session_analysis_exercise_${ex.entryId}")) {
                 Text(
-                    text = ex.title,
+                    text = shownExerciseTitle(ex.exerciseId, ex.title),
                     color = TextPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -492,19 +496,19 @@ private fun ExerciseBreakdown(analysis: SessionAnalysis, unit: WeightUnit) {
                     overflow = TextOverflow.Ellipsis
                 )
                 val details = buildList {
-                    add("${ex.completedSets}/${ex.totalSets} sets")
+                    add(str(R.string.sets_8, ex.completedSets, ex.totalSets))
                     if (ex.volumeKg > 0.0) add(WorkoutMechanics.formatWeight(ex.volumeKg, unit))
                     if (ex.bestOneRepMaxKg > 0.0) {
-                        val perBodyWeight = ex.oneRepMaxPerBodyWeight?.let { " (${String.format(java.util.Locale.US, "%.2f", it)}× BW)" }.orEmpty()
-                        add("e1RM ${WorkoutMechanics.formatWeight(ex.bestOneRepMaxKg, unit)}$perBodyWeight")
+                        val perBodyWeight = ex.oneRepMaxPerBodyWeight?.let { str(R.string.bw_2, String.format(java.util.Locale.US, "%.2f", it)) }.orEmpty()
+                        add(str(R.string.e1rm, WorkoutMechanics.formatWeight(ex.bestOneRepMaxKg, unit), perBodyWeight))
                     }
                     ex.activeSeconds?.takeIf { it > 0 }?.let { add(WorkoutMechanics.formatDuration(it)) }
-                    ex.averageRestSeconds?.let { add("rest ${WorkoutMechanics.formatClock(it)}") }
+                    ex.averageRestSeconds?.let { add(str(R.string.rest_5, WorkoutMechanics.formatClock(it))) }
                 }
                 Text(details.joinToString(" · "), color = TextSecondary, fontSize = 11.sp)
                 if (ex.averageBpm != null) {
                     Text(
-                        text = "♥ avg ${ex.averageBpm} · peak ${ex.peakBpm ?: ex.averageBpm} bpm",
+                        text = str(R.string.avg_peak_bpm, ex.averageBpm, ex.peakBpm ?: ex.averageBpm),
                         color = AccentRed,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -518,12 +522,12 @@ private fun ExerciseBreakdown(analysis: SessionAnalysis, unit: WeightUnit) {
                             val approx = if (set.startSource == SetStartSource.HEART_RATE) "~" else ""
                             add(approx + WorkoutMechanics.formatClock(it.toInt()))
                         }
-                        set.averageBpm?.let { add("♥ $it avg") }
-                        set.peakBpm?.let { add("$it peak") }
-                        set.restBeforeSeconds?.let { add("after ${WorkoutMechanics.formatClock(it.toInt())} rest") }
+                        set.averageBpm?.let { add(str(R.string.avg, it)) }
+                        set.peakBpm?.let { add(str(R.string.peak_2, it)) }
+                        set.restBeforeSeconds?.let { add(str(R.string.after_rest, WorkoutMechanics.formatClock(it.toInt()))) }
                     }
                     Text(
-                        text = "  Set ${set.setNumber}${if (set.setType == SetType.NORMAL) "" else set.setType.code}: " +
+                        text = str(R.string.set_4, set.setNumber, if (set.setType == SetType.NORMAL) "" else set.setType.code) +
                             parts.joinToString(" · "),
                         color = TextSecondary,
                         fontSize = 11.sp,

@@ -1,5 +1,7 @@
 package com.lifttracker.app.export
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import com.lifttracker.app.domain.ExerciseMeasure
 import com.lifttracker.app.domain.RepType
 import com.lifttracker.app.domain.SetType
@@ -91,7 +93,7 @@ object WorkoutCsv {
         zone: ZoneId = ZoneId.systemDefault()
     ): ImportResult {
         val rows = parseCsv(text)
-        require(rows.size >= 2) { "The file has no workout rows." }
+        require(rows.size >= 2) { str(R.string.the_file_has_no_workout_rows) }
         val header = rows.first().map { it.trim().lowercase(Locale.US) }
         fun col(vararg names: String): Int = names.firstNotNullOfOrNull { n -> header.indexOf(n).takeIf { it >= 0 } } ?: -1
 
@@ -118,7 +120,7 @@ object WorkoutCsv {
         val cCompleted = col("completed")
         val cMeasure = col("exercise_measure")
         require(cExTitle >= 0 && cStart >= 0 && cTitle >= 0) {
-            "Not a workout CSV: expected title, start_time and exercise_title columns."
+            str(R.string.not_a_workout_csv_expected_title_start_time)
         }
 
         class RawSet(val row: List<String>, val weightKg: Double, val reps: Int, val meters: Double, val seconds: Int)
@@ -142,12 +144,14 @@ object WorkoutCsv {
                 skipped++
                 continue
             }
-            val title = cell(row, cTitle).ifEmpty { "Workout" }
-            val key = cell(row, cId).ifEmpty { "$title|$start" }
+            val title = cell(row, cTitle).ifEmpty { str(R.string.workout_3) }
+            // The same in every interface language, so importing a file again finds the same workouts.
+            val titleKey = cell(row, cTitle).ifEmpty { "Workout" }
+            val key = cell(row, cId).ifEmpty { "$titleKey|$start" }
             val workout = workouts.getOrPut(key) {
                 lastSetIndex = -1
                 val end = parseTime(cell(row, cEnd), zone)?.takeIf { it >= start } ?: (start + 3600L)
-                val id = cell(row, cId).ifEmpty { "imp_${start}_${abs(title.hashCode()).toString(36)}" }
+                val id = cell(row, cId).ifEmpty { "imp_${start}_${abs(titleKey.hashCode()).toString(36)}" }
                 RawWorkout(id, title, start, end, cell(row, cNotes))
             }
             val setIndex = cell(row, cSetIndex).toIntOrNull() ?: (lastSetIndex + 1)
@@ -174,7 +178,7 @@ object WorkoutCsv {
                     Math.round(meters * 10.0) / 10.0, number(row, cDuration).toInt().coerceAtLeast(0))
             )
         }
-        require(workouts.isNotEmpty()) { "No workouts could be read from this file." }
+        require(workouts.isNotEmpty()) { str(R.string.no_workouts_could_be_read_from_this_file) }
 
         // How each exercise is tracked: an explicit column wins, otherwise look at which columns its sets use.
         val allExercises = workouts.values.flatMap { it.exercises }

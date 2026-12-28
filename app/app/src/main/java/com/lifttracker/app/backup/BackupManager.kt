@@ -1,5 +1,8 @@
 package com.lifttracker.app.backup
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
@@ -22,9 +25,12 @@ import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-enum class BackupKind(val fileTag: String, val label: String, /** [label] as written mid-sentence. */ val phrase: String) {
-    CONFIG("config", "Settings, API keys & your exercises", "settings, API keys & your exercises"),
-    DATA("data", "Workouts, routines & AI history", "workouts, routines & AI history"),
+enum class BackupKind(val fileTag: String, @StringRes private val labelRes: Int, /** [label] as written mid-sentence. */ @StringRes private val phraseRes: Int) {
+    CONFIG("config", R.string.backup_kind_settings_api_keys_your_exercises, R.string.backup_kind_settings_api_keys_your_exercises_phrase),
+    DATA("data", R.string.backup_kind_workouts_routines_ai_history, R.string.backup_kind_workouts_routines_ai_history_phrase);
+
+    val label: String get() = str(labelRes)
+    val phrase: String get() = str(phraseRes)
 }
 
 /** What a backup holds, read from its manifest.json. */
@@ -35,7 +41,19 @@ data class BackupManifest(
     val appVersion: String,
     val counts: Map<String, Int>,
 ) {
-    fun summary(): String = counts.entries.joinToString(", ") { (k, v) -> "$v $k" }
+    /** What is in it, for showing: the names in [counts] are part of the file and stay English. */
+    fun summary(): String = counts.entries.joinToString(str(R.string.list_separator)) { (name, count) ->
+        when (name) {
+            "settings" -> str(R.string.backup_count_settings, count)
+            "AI providers" -> str(R.string.backup_count_providers, count)
+            "custom exercises" -> str(R.string.backup_count_exercises, count)
+            "workouts" -> str(R.string.backup_count_workouts, count)
+            "routines" -> str(R.string.backup_count_routines, count)
+            "AI chats" -> str(R.string.backup_count_chats, count)
+            "AI analyses" -> str(R.string.backup_count_analyses, count)
+            else -> "$count $name"
+        }
+    }
 
     fun toJson(): String = JSONObject()
         .put("app", APP_TAG)
@@ -51,12 +69,12 @@ data class BackupManifest(
 
         fun fromJson(text: String): BackupManifest {
             val o = JSONObject(text)
-            if (o.optString("app") != APP_TAG) throw IOException("This isn't a Lift Tracker backup")
+            if (o.optString("app") != APP_TAG) throw IOException(str(R.string.this_isnt_a_lift_tracker_backup))
             val counts = LinkedHashMap<String, Int>()
             o.optJSONObject("counts")?.let { c -> c.keys().forEach { counts[it] = c.optInt(it) } }
             return BackupManifest(
                 kind = BackupKind.entries.find { it.name == o.optString("kind") }
-                    ?: throw IOException("Unknown backup type \"${o.optString("kind")}\""),
+                    ?: throw IOException(str(R.string.unknown_backup_type, o.optString("kind"))),
                 createdAt = o.optString("createdAt"),
                 device = o.optString("device"),
                 appVersion = o.optString("appVersion"),
@@ -93,7 +111,7 @@ class BackupManager(private val context: Context) {
 
     /** Writes a backup to [out]. Returns its manifest. [password] null = unencrypted (data only). */
     fun create(kind: BackupKind, out: File, password: CharArray?, progress: (String) -> Unit = {}): BackupManifest {
-        require(kind == BackupKind.DATA || password != null) { "Settings backups need a password – they contain your API keys." }
+        require(kind == BackupKind.DATA || password != null) { str(R.string.settings_backups_need_a_password_they_contai) }
         val zip = File.createTempFile("backup", ".zip", context.cacheDir)
         try {
             lateinit var manifest: BackupManifest
@@ -113,7 +131,7 @@ class BackupManager(private val context: Context) {
                 z.putNextEntry(ZipEntry(MANIFEST)); z.write(manifest.toJson().toByteArray()); z.closeEntry()
             }
             if (password != null) {
-                progress("Encrypting…")
+                progress(str(R.string.encrypting))
                 BackupCrypto.encrypt(zip, out, password)
             } else {
                 zip.copyTo(out, overwrite = true)
@@ -186,7 +204,7 @@ class BackupManager(private val context: Context) {
         rows.forEachIndexed { index, row ->
             val line = JSONObject().put("id", row.id).put("end_time", row.endTime).put("json", row.json)
             z.write(line.toString().toByteArray()); z.write('\n'.code)
-            if (index % 100 == 0) progress("Backing up workouts… ${index + 1}")
+            if (index % 100 == 0) progress(str(R.string.backing_up_workouts, index + 1))
         }
         z.closeEntry()
         val data = JSONObject()
@@ -226,15 +244,15 @@ class BackupManager(private val context: Context) {
         } else file
         val manifest = try {
             ZipFile(zip).use { z ->
-                val e = z.getEntry(MANIFEST) ?: throw IOException("This isn't a Lift Tracker backup (no manifest)")
+                val e = z.getEntry(MANIFEST) ?: throw IOException(str(R.string.this_isnt_a_lift_tracker_backup_no_manifest))
                 BackupManifest.fromJson(z.getInputStream(e).reader().readText())
             }
         } catch (e: ZipException) {
             if (zip != file) zip.delete()
-            throw IOException("This isn't a Lift Tracker backup file")
+            throw IOException(str(R.string.this_isnt_a_lift_tracker_backup_file))
         } catch (e: org.json.JSONException) {
             if (zip != file) zip.delete()
-            throw IOException("This backup's manifest can't be read")
+            throw IOException(str(R.string.this_backups_manifest_cant_be_read))
         }
         return Opened(zip, manifest, temporary = zip != file)
     }
@@ -255,7 +273,7 @@ class BackupManager(private val context: Context) {
 
     private fun restoreConfig(z: ZipFile) {
         val root = JSONObject(
-            z.getInputStream(z.getEntry(CONFIG_JSON) ?: throw IOException("config.json missing")).reader().readText()
+            z.getInputStream(z.getEntry(CONFIG_JSON) ?: throw IOException(str(R.string.config_json_missing))).reader().readText()
         )
         val providers = root.optJSONArray("providers") ?: JSONArray()
         for (i in 0 until providers.length()) {
@@ -301,9 +319,9 @@ class BackupManager(private val context: Context) {
 
     private fun restoreData(z: ZipFile, progress: (String) -> Unit) {
         // Check everything is present and readable before deleting anything.
-        val workoutsEntry = z.getEntry(WORKOUTS) ?: throw IOException("Backup is missing $WORKOUTS")
+        val workoutsEntry = z.getEntry(WORKOUTS) ?: throw IOException(str(R.string.backup_is_missing, WORKOUTS))
         val data = JSONObject(
-            z.getInputStream(z.getEntry(DATA_JSON) ?: throw IOException("Backup is missing $DATA_JSON")).reader().readText()
+            z.getInputStream(z.getEntry(DATA_JSON) ?: throw IOException(str(R.string.backup_is_missing, DATA_JSON))).reader().readText()
         )
         val rows = ArrayList<SQLiteWorkoutStorage.StoredWorkoutRow>()
         BufferedReader(InputStreamReader(z.getInputStream(workoutsEntry), Charsets.UTF_8)).use { r ->
@@ -314,7 +332,7 @@ class BackupManager(private val context: Context) {
                 rows += SQLiteWorkoutStorage.StoredWorkoutRow(o.getString("id"), o.getLong("end_time"), o.getString("json"))
             }
         }
-        progress("Restoring ${rows.size} workouts…")
+        progress(str(R.string.restoring_workouts, rows.size))
         storage.clearWorkouts()
         rows.chunked(200).forEach { storage.storeWorkouts(it) }
         val edit = settings.edit()

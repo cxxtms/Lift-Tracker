@@ -1,5 +1,19 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.l10n.shownWord
+import com.lifttracker.app.l10n.shownDescription
+import com.lifttracker.app.l10n.shownLabel
+import com.lifttracker.app.l10n.shownBodyPart
+import com.lifttracker.app.l10n.shownTarget
+import com.lifttracker.app.l10n.shownSource
+import com.lifttracker.app.l10n.shownName
+import com.lifttracker.app.l10n.shownTitle
+import com.lifttracker.app.l10n.L10n
+import com.lifttracker.app.voice.VoiceText
+import com.lifttracker.app.l10n.str
+import com.lifttracker.app.R
+import androidx.compose.runtime.CompositionLocalProvider
+import android.widget.Toast
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -433,12 +447,31 @@ private fun Modifier.keepCaretVisibleAboveIme(): Modifier {
         .onFocusChanged { isFocused = it.isFocused }
 }
 
+/** Clear and dictate, at the end of an exercise search field. What is said replaces the query. */
+@Composable
+private fun SearchFieldActions(query: String, voiceTag: String, onQueryChange: (String) -> Unit) {
+    val voice = rememberVoiceInput { heard -> onQueryChange(VoiceText.asQuery(heard)) }
+    val context = LocalContext.current
+    // A one-line search field has no room under it, so what went wrong is a toast.
+    LaunchedEffect(voice.note) {
+        val note = voice.note
+        if (note != null && voice.noteIsError) Toast.makeText(context, note, Toast.LENGTH_LONG).show()
+    }
+    LaunchedEffect(voice.partial) {
+        if (voice.listening && voice.partial.isNotBlank()) onQueryChange(VoiceText.asQuery(voice.partial))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (query.isNotEmpty() && !voice.listening) SearchClearButton { onQueryChange("") }
+        MicButton(voice, voiceTag)
+    }
+}
+
 @Composable
 private fun SearchClearButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             imageVector = Icons.Filled.Close,
-            contentDescription = "Clear search",
+            contentDescription = str(R.string.clear_search),
             tint = TextSecondary
         )
     }
@@ -538,7 +571,7 @@ private fun NumericSetInputField(
 private fun parseRestInput(text: String): Int? {
     val clean = text.trim()
     if (clean.isEmpty()) return null
-    if (clean.equals("off", ignoreCase = true)) return 0
+    if (clean.equals("off", ignoreCase = true) || clean == WorkoutMechanics.formatRest(0)) return 0
     val parts = clean.split(':', '.', ' ').filter { it.isNotEmpty() }
     return when (parts.size) {
         1 -> parts[0].toIntOrNull()
@@ -640,14 +673,14 @@ private fun ExerciseActionsMenu(
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = CardElevated) {
         DropdownMenuItem(
-            text = { Text("⇄ Replace Exercise", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
+            text = { Text(str(R.string.replace_exercise), color = TextPrimary, fontWeight = FontWeight.SemiBold) },
             onClick = {
                 onDismiss()
                 onReplace()
             }
         )
         DropdownMenuItem(
-            text = { Text("🗑 Remove Exercise", color = AccentRed, fontWeight = FontWeight.SemiBold) },
+            text = { Text(str(R.string.remove_exercise), color = AccentRed, fontWeight = FontWeight.SemiBold) },
             onClick = {
                 onDismiss()
                 onRemove()
@@ -682,7 +715,7 @@ internal fun ExercisePickerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+                    TextButton(onClick = onDismiss) { Text(str(R.string.cancel), color = TextSecondary) }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 DatasetExercisePickerCard(
@@ -925,7 +958,7 @@ fun LiftTrackerRoot(viewModel: LiftTrackerViewModel) {
         }
     }
 
-    LiftTrackerTheme(themeConfig = viewModel.themeConfig) {
+    CompositionLocalProvider(LocalVoiceLibrary provides viewModel::voiceLibraryNames) { LiftTrackerTheme(themeConfig = viewModel.themeConfig) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Double back on root tabs to leave the app; first back shows a fading notification.
             BackHandler(enabled = !isAnyOverlayOpen && !doubleBackArmed) {
@@ -1065,7 +1098,7 @@ fun LiftTrackerRoot(viewModel: LiftTrackerViewModel) {
                     shadowElevation = 8.dp
                 ) {
                     Text(
-                        text = "Press back again to exit",
+                        text = str(R.string.press_back_again_to_exit),
                         color = TextPrimary,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
@@ -1092,13 +1125,13 @@ fun LiftTrackerRoot(viewModel: LiftTrackerViewModel) {
                     },
                     dismissButton = {
                         TextButton(onClick = { viewModel.dismissPendingConfirmation() }) {
-                            Text("Cancel", color = TextSecondary)
+                            Text(str(R.string.cancel), color = TextSecondary)
                         }
                     }
                 )
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -1163,7 +1196,7 @@ private fun MinimizedWorkoutBar(viewModel: LiftTrackerViewModel, coversNavigatio
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "WORKOUT · ${WorkoutMechanics.formatDuration(viewModel.workoutElapsedSeconds)}",
+                        text = str(R.string.workout, WorkoutMechanics.formatDuration(viewModel.workoutElapsedSeconds)),
                         style = MaterialTheme.typography.labelSmall,
                         color = AccentBlue,
                         fontWeight = FontWeight.Bold,
@@ -1171,7 +1204,7 @@ private fun MinimizedWorkoutBar(viewModel: LiftTrackerViewModel, coversNavigatio
                     )
                 }
                 Text(
-                    text = "${viewModel.activeWorkoutTitle} (${viewModel.activeCompletedSets}/${viewModel.activeTotalSets} sets)",
+                    text = str(R.string.sets, viewModel.activeWorkoutTitle, viewModel.activeCompletedSets, viewModel.activeTotalSets),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
@@ -1188,7 +1221,7 @@ private fun MinimizedWorkoutBar(viewModel: LiftTrackerViewModel, coversNavigatio
             ) {
                 SmallActionChip("−15") { viewModel.adjustRestTimer(-15) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("REST", color = TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.rest), color = TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(
                         text = WorkoutMechanics.formatClock(viewModel.restTimerRemainingSeconds),
                         color = if (restActive) AccentCyan else TextSecondary,
@@ -1198,7 +1231,7 @@ private fun MinimizedWorkoutBar(viewModel: LiftTrackerViewModel, coversNavigatio
                     )
                 }
                 SmallActionChip("+15") { viewModel.adjustRestTimer(15) }
-                SmallActionChip("Skip") { viewModel.skipRestTimer() }
+                SmallActionChip(str(R.string.skip)) { viewModel.skipRestTimer() }
             }
         }
     }
@@ -1242,7 +1275,7 @@ private fun TopHeaderBar(viewModel: LiftTrackerViewModel) {
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${viewModel.selectedTab.title} · Strength Intelligence",
+                        text = str(R.string.strength_intelligence, viewModel.selectedTab.title),
                         style = MaterialTheme.typography.labelSmall,
                         color = AccentBlue,
                         fontWeight = FontWeight.Medium,
@@ -1282,7 +1315,7 @@ private fun TopHeaderBar(viewModel: LiftTrackerViewModel) {
                                 modifier = Modifier
                                     .size(14.dp)
                                     .testTag("live_hr_strap")
-                                    .semantics { contentDescription = "From the chest strap" }
+                                    .semantics { contentDescription = str(R.string.from_the_chest_strap) }
                             )
                         }
                     }
@@ -1294,7 +1327,7 @@ private fun TopHeaderBar(viewModel: LiftTrackerViewModel) {
                         shape = RoundedCornerShape(10.dp),
                         color = CardElevated,
                         border = BorderStroke(1.dp, CardOutline),
-                        modifier = Modifier.semantics { contentDescription = "Settings" }
+                        modifier = Modifier.semantics { contentDescription = str(R.string.settings) }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
                             AppIcons.Tune(modifier = Modifier.size(18.dp), tint = TextPrimary)
@@ -1332,7 +1365,7 @@ private fun TopHeaderBar(viewModel: LiftTrackerViewModel) {
                             tint = if (watchReachable) AccentBlue else TextSecondary
                         )
                         Text(
-                            text = if (watchReachable) "Ready" else "Watch",
+                            text = if (watchReachable) str(R.string.ready) else str(R.string.watch),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (watchReachable) AccentBlue else TextSecondary,
                             fontWeight = FontWeight.SemiBold
@@ -1436,7 +1469,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                     ) {
                         Text(msg, color = AccentGreen, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text(
-                            text = "Dismiss",
+                            text = str(R.string.dismiss),
                             color = TextSecondary,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier
@@ -1455,19 +1488,19 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MetricHighlightCard(
-                    title = "Workouts",
+                    title = str(R.string.workouts),
                     value = "${viewModel.workoutHistory.size}",
-                    unit = "sessions",
+                    unit = str(R.string.sessions),
                     modifier = Modifier.weight(1f)
                 )
                 MetricHighlightCard(
-                    title = "Total Vol",
+                    title = str(R.string.total_vol),
                     value = volumeDisplay,
                     unit = viewModel.weightUnit.label,
                     modifier = Modifier.weight(1f)
                 )
                 MetricHighlightCard(
-                    title = "Total Time",
+                    title = str(R.string.total_time),
                     value = timeLabel,
                     unit = "",
                     modifier = Modifier.weight(1f)
@@ -1490,7 +1523,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StatusBadge(
-                            text = if (viewModel.isWorkoutActive) "Session In Progress" else "Ready to Train",
+                            text = if (viewModel.isWorkoutActive) str(R.string.session_in_progress) else str(R.string.ready_to_train),
                             containerColor = if (viewModel.isWorkoutActive) AccentGreen.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                             contentColor = if (viewModel.isWorkoutActive) AccentGreen else AccentBlue,
                             dotColor = if (viewModel.isWorkoutActive) AccentGreen else AccentBlue
@@ -1509,7 +1542,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                         text = if (viewModel.isWorkoutActive) {
                             viewModel.activeWorkoutTitle
                         } else {
-                            "Start an empty workout or pick a routine"
+                            str(R.string.start_an_empty_workout_or_pick_a_routine)
                         },
                         color = TextPrimary,
                         style = MaterialTheme.typography.titleMedium,
@@ -1518,9 +1551,9 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = if (viewModel.isWorkoutActive) {
-                            "${viewModel.activeCompletedSets}/${viewModel.activeTotalSets} sets completed · Tap below to return to active logging"
+                            str(R.string.sets_completed_tap_below_to_return_to_active, viewModel.activeCompletedSets, viewModel.activeTotalSets)
                         } else {
-                            "Full-screen workout layer with rest timer, set types, optional RPE, and form guides."
+                            str(R.string.full_screen_workout_layer_with_rest_timer_se)
                         },
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodySmall
@@ -1534,7 +1567,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("▲ Resume Active Workout", fontWeight = FontWeight.Bold)
+                            Text(str(R.string.resume_active_workout), fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Row(
@@ -1546,7 +1579,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("+ Empty Session", fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(str(R.string.empty_session), fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { viewModel.selectedTab = MainTab.ROUTINES },
@@ -1554,7 +1587,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                                 border = BorderStroke(1.dp, CardOutline),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Open Routines", color = AccentBlue, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(str(R.string.open_routines), color = AccentBlue, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
                     }
@@ -1577,13 +1610,13 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Start from a Routine",
+                            text = str(R.string.start_from_a_routine),
                             color = AccentBlue,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Manage →",
+                            text = str(R.string.manage),
                             color = AccentBlue,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -1593,7 +1626,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                     Spacer(modifier = Modifier.height(10.dp))
                     if (viewModel.routines.isEmpty()) {
                         Text(
-                            text = "No routines yet. Create one in the Routines tab.",
+                            text = str(R.string.no_routines_yet_create_one_in_the_routines_t),
                             color = TextSecondary,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -1623,7 +1656,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                                                 AppIcons.Play(modifier = Modifier.size(12.dp), tint = AccentBlue)
                                             }
                                             Text(
-                                                text = routine.folderName.ifBlank { "Routine" },
+                                                text = routine.folderName.ifBlank { str(R.string.routine) },
                                                 color = if (routine.folderName.isNotBlank()) AccentCyan else AccentBlue,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.SemiBold,
@@ -1640,7 +1673,7 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${routine.exercises.size} exercises",
+                                            text = str(R.string.exercises, routine.exercises.size),
                                             color = TextSecondary,
                                             style = MaterialTheme.typography.labelSmall
                                         )
@@ -1666,13 +1699,13 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Recent Workout Logs",
+                    text = str(R.string.recent_workout_logs),
                     color = AccentBlue,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Long-press for options",
+                    text = str(R.string.long_press_for_options),
                     color = TextSecondary,
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -1689,9 +1722,9 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                 ) {
                     Text(
                         text = if (archivedLogs.isEmpty()) {
-                            "No workouts logged yet. Start an empty session or a routine above to log sets."
+                            str(R.string.no_workouts_logged_yet_start_an_empty_sessio)
                         } else {
-                            "No active workout logs. Check Archived Workouts below."
+                            str(R.string.no_active_workout_logs_check_archived_workou)
                         },
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
@@ -1736,14 +1769,14 @@ private fun WorkoutOverviewScreen(viewModel: LiftTrackerViewModel) {
                                 AppIcons.ChevronRight(modifier = Modifier.size(16.dp), tint = AccentBlue)
                             }
                             Text(
-                                text = "Archived Workouts",
+                                text = str(R.string.archived_workouts),
                                 color = TextPrimary,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         StatusBadge(
-                            text = "${archivedLogs.size} archived",
+                            text = str(R.string.archived, archivedLogs.size),
                             containerColor = CardElevated,
                             contentColor = TextSecondary
                         )
@@ -1817,7 +1850,7 @@ private fun WorkoutSessionLogCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         StatusBadge(
-                            text = if (session.syncedToHealthConnect) "Health Connect" else "On device",
+                            text = if (session.syncedToHealthConnect) str(R.string.health_connect) else str(R.string.on_device),
                             containerColor = if (session.syncedToHealthConnect) AccentGreen.copy(alpha = 0.16f) else CardElevated,
                             contentColor = if (session.syncedToHealthConnect) AccentGreen else TextSecondary,
                             dotColor = if (session.syncedToHealthConnect) AccentGreen else null
@@ -1829,7 +1862,7 @@ private fun WorkoutSessionLogCard(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "${WorkoutMechanics.formatDuration(session.durationSeconds)} · ${WorkoutMechanics.formatWeight(session.totalVolumeKg, viewModel.weightUnit)} · ${session.completedSetsCount} sets" +
+                    text = str(R.string.sets_2, WorkoutMechanics.formatDuration(session.durationSeconds), WorkoutMechanics.formatWeight(session.totalVolumeKg, viewModel.weightUnit), session.completedSetsCount) +
                         (if (session.averageHeartRateBpm > 0) " · ${session.averageHeartRateBpm} bpm" else "") +
                         " · ${session.caloriesBurnedKcal.toInt()} kcal",
                     color = AccentBlue,
@@ -1848,11 +1881,11 @@ private fun WorkoutSessionLogCard(
                     ) {
                         DatasetExerciseImage(
                             imagePath = exDef?.imagePath ?: "",
-                            contentDescription = exEntry.exerciseTitle,
+                            contentDescription = exEntry.shownTitle,
                             modifier = Modifier.size(32.dp)
                         )
                         Text(
-                            text = "${exEntry.sets.size}× ${exEntry.exerciseTitle}",
+                            text = "${exEntry.sets.size}× ${exEntry.shownTitle}",
                             color = TextPrimary,
                             fontSize = 12.sp,
                             modifier = Modifier.weight(1f),
@@ -1863,7 +1896,7 @@ private fun WorkoutSessionLogCard(
                 }
                 if (session.exercises.size > 3) {
                     Text(
-                        text = "+${session.exercises.size - 3} more exercises • Tap for full log ›",
+                        text = str(R.string.more_exercises_tap_for_full_log, session.exercises.size - 3),
                         color = AccentCyan,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(top = 2.dp)
@@ -1886,7 +1919,7 @@ private fun WorkoutSessionLogCard(
             pressOffsetPx = lastPressOffsetPx
         ) {
             DropdownMenuItem(
-                text = { Text("👁 View Workout Details", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.view_workout_details), color = TextPrimary, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     viewModel.openWorkoutSessionDetailLayer(session.id)
@@ -1895,7 +1928,7 @@ private fun WorkoutSessionLogCard(
             val sourceRoutine = viewModel.sourceRoutineOf(session)
             if (sourceRoutine != null) {
                 DropdownMenuItem(
-                    text = { Text("🔄 Update \"${sourceRoutine.title}\"", color = AccentCyan, fontWeight = FontWeight.SemiBold) },
+                    text = { Text(str(R.string.update, sourceRoutine.title), color = AccentCyan, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         showOptionsMenu = false
                         confirmUpdateRoutineFromSession(viewModel, session, sourceRoutine.title)
@@ -1905,7 +1938,7 @@ private fun WorkoutSessionLogCard(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = if (sourceRoutine != null) "📋 Save as New Routine" else "📋 Save as Routine",
+                        text = if (sourceRoutine != null) str(R.string.save_as_new_routine) else str(R.string.save_as_routine),
                         color = AccentCyan,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1918,7 +1951,7 @@ private fun WorkoutSessionLogCard(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = if (session.archived) "📤 Unarchive Workout" else "📦 Archive Workout",
+                        text = if (session.archived) str(R.string.unarchive_workout) else str(R.string.archive_workout),
                         color = AccentAmber,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1929,13 +1962,13 @@ private fun WorkoutSessionLogCard(
                 }
             )
             DropdownMenuItem(
-                text = { Text("🗑 Delete Workout", color = AccentRed, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.delete_workout), color = AccentRed, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     viewModel.requestConfirmation(
-                        title = "Delete workout?",
-                        message = "\"${session.title}\" will be permanently removed from your history. This cannot be undone.",
-                        confirmLabel = "Delete"
+                        title = str(R.string.delete_workout_2),
+                        message = str(R.string.will_be_permanently_removed_from_your_histor, session.title),
+                        confirmLabel = str(R.string.delete)
                     ) { viewModel.deleteWorkoutSession(session.id) }
                 }
             )
@@ -1951,7 +1984,7 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
         return
     }
     val dateLabel = remember(session.endTimeEpochSeconds) {
-        SimpleDateFormat("EEE, MMM dd, yyyy • HH:mm", Locale.US)
+        SimpleDateFormat(str(R.string.eee_mmm_dd_yyyy_hh_mm), L10n.locale)
             .format(Date(session.endTimeEpochSeconds * 1000L))
     }
     val sourceRoutine = viewModel.sourceRoutineOf(session)
@@ -1962,11 +1995,11 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
             routineTitle = sourceRoutine.title,
             onUpdate = {
                 showRoutineChoice = false
-                viewModel.updateSourceRoutineFromSession(session)?.let { routineNote = "Updated \"${it.title}\" from this workout." }
+                viewModel.updateSourceRoutineFromSession(session)?.let { routineNote = str(R.string.updated_from_this_workout, it.title) }
             },
             onSaveNew = {
                 showRoutineChoice = false
-                routineNote = "Saved \"${viewModel.convertWorkoutSessionToRoutine(session).title}\" to Routines."
+                routineNote = str(R.string.saved_to_routines, viewModel.convertWorkoutSessionToRoutine(session).title)
             },
             onDismiss = { showRoutineChoice = false }
         )
@@ -1989,20 +2022,20 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SmallActionChip("← Back") {
+                    SmallActionChip(str(R.string.back)) {
                         viewModel.closeWorkoutSessionDetailLayer()
                     }
                     Text(
-                        text = "WORKOUT DETAIL",
+                        text = str(R.string.workout_detail),
                         color = AccentCyan,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    SmallActionChip(if (sourceRoutine != null) "📋 Routine…" else "📋 Save Routine") {
+                    SmallActionChip(if (sourceRoutine != null) str(R.string.routine_2) else str(R.string.save_routine)) {
                         if (sourceRoutine != null) {
                             showRoutineChoice = true
                         } else {
-                            routineNote = "Saved \"${viewModel.convertWorkoutSessionToRoutine(session).title}\" to Routines."
+                            routineNote = str(R.string.saved_to_routines, viewModel.convertWorkoutSessionToRoutine(session).title)
                         }
                     }
                 }
@@ -2071,10 +2104,10 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                MetricPill("DURATION", WorkoutMechanics.formatDuration(session.durationSeconds), AccentCyan)
-                                MetricPill("VOLUME", WorkoutMechanics.formatWeight(session.totalVolumeKg, viewModel.weightUnit), AccentBlue)
-                                MetricPill("SETS", "${session.completedSetsCount}", AccentGreen)
-                                MetricPill("CALORIES", "${session.caloriesBurnedKcal.toInt()} kcal", AccentAmber)
+                                MetricPill(str(R.string.duration), WorkoutMechanics.formatDuration(session.durationSeconds), AccentCyan)
+                                MetricPill(str(R.string.volume), WorkoutMechanics.formatWeight(session.totalVolumeKg, viewModel.weightUnit), AccentBlue)
+                                MetricPill(str(R.string.sets_3), "${session.completedSetsCount}", AccentGreen)
+                                MetricPill(str(R.string.calories), str(R.string.kcal, session.caloriesBurnedKcal.toInt()), AccentAmber)
                             }
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(
@@ -2086,7 +2119,7 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        text = if (session.archived) "📤 Unarchive" else "📦 Archive",
+                                        text = if (session.archived) str(R.string.unarchive) else str(R.string.archive),
                                         color = AccentAmber,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
@@ -2095,14 +2128,14 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                 OutlinedButton(
                                     onClick = {
                                         viewModel.requestConfirmation(
-                                            title = "Delete workout?",
-                                            message = "\"${session.title}\" will be permanently removed from your history. This cannot be undone.",
-                                            confirmLabel = "Delete"
+                                            title = str(R.string.delete_workout_2),
+                                            message = str(R.string.will_be_permanently_removed_from_your_histor, session.title),
+                                            confirmLabel = str(R.string.delete)
                                         ) { viewModel.deleteWorkoutSession(session.id) }
                                     },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("🗑 Delete", color = AccentRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(str(R.string.delete_2), color = AccentRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             Spacer(modifier = Modifier.height(8.dp))
@@ -2118,9 +2151,9 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                 ) {
                                     Text(
                                         text = when {
-                                            hcSyncing -> "Syncing…"
-                                            session.syncedToHealthConnect -> "↻ Health Connect"
-                                            else -> "❤ Sync to Health"
+                                            hcSyncing -> str(R.string.syncing)
+                                            session.syncedToHealthConnect -> str(R.string.health_connect_2)
+                                            else -> str(R.string.sync_to_health)
                                         },
                                         color = AccentGreen,
                                         fontSize = 12.sp,
@@ -2151,12 +2184,12 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                             ) {
                                 DatasetExerciseImage(
                                     imagePath = exDef?.imagePath ?: "",
-                                    contentDescription = exEntry.exerciseTitle,
+                                    contentDescription = exEntry.shownTitle,
                                     modifier = Modifier.size(46.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = exEntry.exerciseTitle,
+                                        text = exEntry.shownTitle,
                                         color = AccentCyan,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
@@ -2178,8 +2211,8 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("SET", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp))
-                                Text("WEIGHT", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(str(R.string.set), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp))
+                                Text(str(R.string.weight), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 Text(amountHeader(exEntry.measure), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(84.dp))
                                 Text("RPE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp), textAlign = TextAlign.Center)
                                 Text("✓", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
@@ -2207,7 +2240,7 @@ private fun WorkoutSessionDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                     Text(
                                         text = when {
                                             !exEntry.measure.usesWeight -> "—"
-                                            exEntry.measure.weightOptional && setItem.weightKg <= 0.0 -> "Bodyweight"
+                                            exEntry.measure.weightOptional && setItem.weightKg <= 0.0 -> str(R.string.bodyweight)
                                             else -> (if (exEntry.measure.weightOptional) "+" else "") +
                                                 WorkoutMechanics.formatWeight(setItem.weightKg, viewModel.weightUnit)
                                         },
@@ -2357,11 +2390,11 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
             containerColor = CardDark,
             titleContentColor = TextPrimary,
             textContentColor = TextSecondary,
-            title = { Text("Finish Workout Session?", fontWeight = FontWeight.Bold) },
+            title = { Text(str(R.string.finish_workout_session), fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text(
-                        "Save \"${viewModel.activeWorkoutTitle}\" (${viewModel.activeCompletedSets}/${viewModel.activeTotalSets} sets completed, ${WorkoutMechanics.formatDuration(viewModel.workoutElapsedSeconds)}) to workout history?"
+                        str(R.string.save_sets_completed_to_workout_history, viewModel.activeWorkoutTitle, viewModel.activeCompletedSets, viewModel.activeTotalSets, WorkoutMechanics.formatDuration(viewModel.workoutElapsedSeconds))
                     )
                     val sourceRoutine = viewModel.activeSourceRoutine
                     if (sourceRoutine != null && viewModel.activeExercises.isNotEmpty()) {
@@ -2376,7 +2409,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                         ) {
                             Checkbox(checked = alsoUpdateRoutine, onCheckedChange = { alsoUpdateRoutine = it })
                             Text(
-                                text = "Also update \"${sourceRoutine.title}\" with this workout's exercises and sets",
+                                text = str(R.string.also_update_with_this_workouts_exercises_and, sourceRoutine.title),
                                 color = TextPrimary,
                                 fontSize = 13.sp
                             )
@@ -2394,7 +2427,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
                 ) {
-                    Text("✓ Finish & Save", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.finish_save), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -2402,7 +2435,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                     showFinishConfirmDialog = false
                     alsoUpdateRoutine = false
                 }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(str(R.string.cancel), color = TextSecondary)
                 }
             }
         )
@@ -2430,9 +2463,9 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
             containerColor = CardDark,
             titleContentColor = TextPrimary,
             textContentColor = TextSecondary,
-            title = { Text("Discard Workout Session?", fontWeight = FontWeight.Bold) },
+            title = { Text(str(R.string.discard_workout_session), fontWeight = FontWeight.Bold) },
             text = {
-                Text("This will discard the active workout and all unsaved sets. This cannot be undone.")
+                Text(str(R.string.this_will_discard_the_active_workout_and_all))
             },
             confirmButton = {
                 Button(
@@ -2442,12 +2475,12 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
                 ) {
-                    Text("Discard Workout", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.discard_workout), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardConfirmDialog = false }) {
-                    Text("Keep Training", color = AccentCyan)
+                    Text(str(R.string.keep_training), color = AccentCyan)
                 }
             }
         )
@@ -2520,7 +2553,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            SmallActionChip("▼ Minimize") {
+                            SmallActionChip(str(R.string.minimize)) {
                                 viewModel.minimizeWorkoutLayer()
                             }
 
@@ -2531,7 +2564,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                                     .padding(horizontal = 8.dp)
                             ) {
                                 Text(
-                                    text = "ACTIVE WORKOUT LAYER",
+                                    text = str(R.string.active_workout_layer),
                                     color = AccentCyan,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
@@ -2548,7 +2581,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                                 onClick = { showFinishConfirmDialog = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
                             ) {
-                                Text("✓ Finish", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(str(R.string.finish), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2581,7 +2614,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                             ) {
                                 Text(msg, color = AccentGreen, fontSize = 12.sp, modifier = Modifier.weight(1f))
                                 Text(
-                                    text = "Dismiss",
+                                    text = str(R.string.dismiss),
                                     color = TextSecondary,
                                     fontSize = 11.sp,
                                     modifier = Modifier.clickable { viewModel.workoutBannerMessage = null }
@@ -2610,14 +2643,14 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "Empty Workout Ready",
+                                    text = str(R.string.empty_workout_ready),
                                     color = TextPrimary,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Tap '+ Add Exercise' below to pick from ${viewModel.exercises.size} exercises in exercises-dataset.",
+                                    text = str(R.string.tap_add_exercise_below_to_pick_from_exercise, viewModel.exercises.size),
                                     color = TextSecondary,
                                     fontSize = 12.sp,
                                     textAlign = TextAlign.Center
@@ -2655,7 +2688,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    text = if (showAddExercisePicker) "Close Picker" else "+ Add Exercise",
+                                    text = if (showAddExercisePicker) str(R.string.close_picker) else str(R.string.add_exercise),
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1
                                 )
@@ -2676,7 +2709,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                                     .testTag("active_workout_save_routine")
                             ) {
                                 Text(
-                                    text = if (sourceRoutine != null) "📋 Update Routine" else "📋 Save as Routine",
+                                    text = if (sourceRoutine != null) str(R.string.update_routine) else str(R.string.save_as_routine),
                                     color = AccentCyan,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1
@@ -2688,7 +2721,7 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
                             onClick = { showDiscardConfirmDialog = true },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("✕ Discard Workout", color = AccentRed, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.discard_workout_2), color = AccentRed, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2722,10 +2755,10 @@ private fun ActiveWorkoutSessionLayer(viewModel: LiftTrackerViewModel) {
 }
 
 private fun measurementLabel(unit: String): String = when (unit) {
-    "kg" -> "Weight"
-    "%" -> "Body fat"
-    "cm" -> "Height"
-    "bpm" -> "Resting heart rate"
+    "kg" -> str(R.string.weight_2)
+    "%" -> str(R.string.body_fat)
+    "cm" -> str(R.string.height)
+    "bpm" -> str(R.string.resting_heart_rate)
     else -> unit
 }
 
@@ -2742,22 +2775,22 @@ private fun RoutineSaveChoiceDialog(
         containerColor = CardDark,
         titleContentColor = TextPrimary,
         textContentColor = TextSecondary,
-        title = { Text("Save to a routine", fontWeight = FontWeight.Bold) },
+        title = { Text(str(R.string.save_to_a_routine), fontWeight = FontWeight.Bold) },
         text = {
             Text(
-                "Update \"$routineTitle\" to this workout's exercises and sets (its name, folder and notes stay), or save it as a new routine?"
+                str(R.string.update_to_this_workouts_exercises_and_sets_i, routineTitle)
             )
         },
         confirmButton = {
             Button(onClick = onUpdate, modifier = Modifier.testTag("routine_choice_update")) {
-                Text("Update routine", fontWeight = FontWeight.Bold)
+                Text(str(R.string.update_routine_2), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+                TextButton(onClick = onDismiss) { Text(str(R.string.cancel), color = TextSecondary) }
                 TextButton(onClick = onSaveNew, modifier = Modifier.testTag("routine_choice_new")) {
-                    Text("Save as new", color = AccentCyan)
+                    Text(str(R.string.save_as_new), color = AccentCyan)
                 }
             }
         }
@@ -2766,9 +2799,9 @@ private fun RoutineSaveChoiceDialog(
 
 private fun confirmUpdateRoutineFromSession(viewModel: LiftTrackerViewModel, session: WorkoutSession, routineTitle: String) {
     viewModel.requestConfirmation(
-        title = "Update routine?",
-        message = "\"$routineTitle\" will get this workout's exercises and sets. Its name, folder and notes stay the same.",
-        confirmLabel = "Update"
+        title = str(R.string.update_routine_3),
+        message = str(R.string.will_get_this_workouts_exercises_and_sets_it, routineTitle),
+        confirmLabel = str(R.string.update_2)
     ) { viewModel.updateSourceRoutineFromSession(session) }
 }
 
@@ -2790,7 +2823,7 @@ private fun RestTimerBottomBar(viewModel: LiftTrackerViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "REST",
+                text = str(R.string.rest),
                 color = TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -2804,7 +2837,7 @@ private fun RestTimerBottomBar(viewModel: LiftTrackerViewModel) {
             Spacer(modifier = Modifier.weight(1f))
             SmallActionChip("−15s") { viewModel.adjustRestTimer(-15) }
             SmallActionChip("+15s") { viewModel.adjustRestTimer(15) }
-            SmallActionChip("Skip") { viewModel.skipRestTimer() }
+            SmallActionChip(str(R.string.skip)) { viewModel.skipRestTimer() }
             val soundOn = viewModel.restAlertEnabled && viewModel.restTimerVolumeFloat > 0.02f
             SmallActionChip(if (soundOn) "🔔" else "🔕") {
                 viewModel.updateRestTimerVolume(if (viewModel.restTimerVolumeFloat > 0.02f) "off" else "normal")
@@ -2833,7 +2866,7 @@ private fun DatasetExercisePickerCard(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
-                text = "Add Exercise from exercises-dataset (${exercises.size})",
+                text = str(R.string.add_exercise_from_exercises_dataset, exercises.size),
                 color = AccentCyan,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp
@@ -2842,10 +2875,8 @@ private fun DatasetExercisePickerCard(
             OutlinedTextField(
                 value = query,
                 onValueChange = { onQueryChange(ExerciseSearch.singleLine(it)) },
-                label = { Text("Search name, muscle, or body part...") },
-                trailingIcon = if (query.isNotEmpty()) {
-                    { SearchClearButton { onQueryChange("") } }
-                } else null,
+                label = { Text(str(R.string.search_name_muscle_or_body_part)) },
+                trailingIcon = { SearchFieldActions(query, "exercise_picker_mic", onQueryChange) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -2863,10 +2894,10 @@ private fun DatasetExercisePickerCard(
             if (query.isNotBlank()) {
                 Text(
                     text = when {
-                        allMatches.isEmpty() -> "No exercises match \"${query.trim()}\""
+                        allMatches.isEmpty() -> str(R.string.no_exercises_match, query.trim())
                         allMatches.size > pickerMatches.size ->
-                            "Showing ${pickerMatches.size} of ${allMatches.size} matches. Add a word to narrow it down."
-                        else -> "${allMatches.size} match${if (allMatches.size == 1) "" else "es"}"
+                            str(R.string.showing_of_matches_add_a_word_to_narrow_it_d, pickerMatches.size, allMatches.size)
+                        else -> str(R.string.match, allMatches.size, if (allMatches.size == 1) "" else "es")
                     },
                     color = TextSecondary,
                     fontSize = 11.sp,
@@ -2885,18 +2916,18 @@ private fun DatasetExercisePickerCard(
                 ) {
                     DatasetExerciseImage(
                         imagePath = def.imagePath,
-                        contentDescription = def.title,
+                        contentDescription = def.shownTitle,
                         modifier = Modifier.size(44.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(def.title, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(def.shownTitle, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "${def.bodyPart.ifBlank { def.primaryMuscle.displayName }} • ${def.targetMuscle.ifBlank { def.equipment.displayName }}",
+                            "${def.shownBodyPart} • ${shownWord(def.targetMuscle).ifBlank { def.equipment.shownName }}",
                             color = TextSecondary,
                             fontSize = 11.sp
                         )
                     }
-                    Text("+ Add", color = AccentCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.add), color = AccentCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 HorizontalDivider(color = CardDark)
             }
@@ -2941,7 +2972,7 @@ private fun ActiveWorkoutBannerCard(viewModel: LiftTrackerViewModel) {
                     onClick = { viewModel.toggleWorkoutPaused() }
                 ) {
                     Text(
-                        text = if (viewModel.isTimerPaused) "▶ Resume" else "⏸ Pause",
+                        text = if (viewModel.isTimerPaused) str(R.string.resume) else str(R.string.pause),
                         color = if (viewModel.isTimerPaused) AccentAmber else AccentCyan,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
@@ -2956,20 +2987,20 @@ private fun ActiveWorkoutBannerCard(viewModel: LiftTrackerViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MetricPill(
-                    "VOLUME",
+                    str(R.string.volume),
                     WorkoutMechanics.formatWeight(viewModel.activeTotalVolumeKg, viewModel.weightUnit),
                     AccentBlue,
                     modifier = Modifier.weight(1f)
                 )
                 MetricPill(
-                    "SETS",
+                    str(R.string.sets_3),
                     "${viewModel.activeCompletedSets}/${viewModel.activeTotalSets}",
                     AccentGreen,
                     modifier = Modifier.weight(1f)
                 )
                 MetricPill(
-                    "EST. KCAL",
-                    "${viewModel.activeEstimatedCalories.toInt()} kcal",
+                    str(R.string.est_kcal),
+                    str(R.string.kcal, viewModel.activeEstimatedCalories.toInt()),
                     AccentAmber,
                     modifier = Modifier.weight(1f)
                 )
@@ -3033,10 +3064,10 @@ private fun ExerciseOptionsRow(
             onDismissRequest = { showRestDialog = false },
             containerColor = CardDark,
             titleContentColor = TextPrimary,
-            title = { Text("Rest Timer", fontWeight = FontWeight.Bold) },
+            title = { Text(str(R.string.rest_timer), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Rest after each set of this exercise. Type seconds or m:ss.", color = TextSecondary, fontSize = 12.sp)
+                    Text(str(R.string.rest_after_each_set_of_this_exercise_type_se), color = TextSecondary, fontSize = 12.sp)
                     RestStepper(seconds = restSeconds, onChange = onRestChange, modifier = Modifier.fillMaxWidth())
                     Row(
                         modifier = Modifier
@@ -3055,12 +3086,12 @@ private fun ExerciseOptionsRow(
                 }
             },
             confirmButton = {
-                Button(onClick = { showRestDialog = false }) { Text("Done", fontWeight = FontWeight.Bold) }
+                Button(onClick = { showRestDialog = false }) { Text(str(R.string.done), fontWeight = FontWeight.Bold) }
             }
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        SmallActionChip("⏱ Rest ${WorkoutMechanics.formatRest(restSeconds)} ▾") { showRestDialog = true }
+        SmallActionChip(str(R.string.rest_2, WorkoutMechanics.formatRest(restSeconds))) { showRestDialog = true }
         Box {
             SmallActionChip("${measure.shortLabel} ▾") { showMeasureMenu = true }
             DropdownMenu(
@@ -3090,14 +3121,14 @@ private fun ExerciseOptionsRow(
 
 /** Column heading for the second value of a set: reps, seconds or metres. */
 private fun amountHeader(measure: ExerciseMeasure): String = when (measure) {
-    ExerciseMeasure.DURATION -> "SEC"
-    ExerciseMeasure.WEIGHT_DISTANCE -> "METERS"
-    else -> "REPS"
+    ExerciseMeasure.DURATION -> str(R.string.sec)
+    ExerciseMeasure.WEIGHT_DISTANCE -> str(R.string.meters)
+    else -> str(R.string.reps)
 }
 
 /** Weight shown in a set field; bodyweight exercises show "BW" until weight is added. */
 private fun weightFieldText(setItem: WorkoutSetEntry, measure: ExerciseMeasure, unit: WeightUnit): String =
-    if (measure.weightOptional && setItem.weightKg <= 0.0) "BW" else WorkoutMechanics.formatWeightValue(setItem.weightKg, unit)
+    if (measure.weightOptional && setItem.weightKg <= 0.0) str(R.string.bw) else WorkoutMechanics.formatWeightValue(setItem.weightKg, unit)
 
 /** The −/value/+ input for a set's second value: reps, duration (seconds) or distance (metres). */
 @Composable
@@ -3170,7 +3201,7 @@ private fun WorkoutExerciseCard(
 
     if (showReplacePicker) {
         ExercisePickerDialog(
-            title = "Replace ${entry.exerciseTitle}",
+            title = str(R.string.replace, entry.shownTitle),
             exercises = viewModel.exercises,
             otherNames = viewModel::otherNameTitles,
             onDismiss = { showReplacePicker = false },
@@ -3197,7 +3228,7 @@ private fun WorkoutExerciseCard(
                         state = reorder,
                         id = entry.id,
                         enabled = totalExercises > 1,
-                        items = { viewModel.activeExercises.map { it.id to it.exerciseTitle } },
+                        items = { viewModel.activeExercises.map { it.id to it.shownTitle } },
                         cardBounds = { cardBounds },
                         onMove = { from, to -> viewModel.moveActiveWorkoutExercise(from, to) }
                     )
@@ -3209,13 +3240,13 @@ private fun WorkoutExerciseCard(
                     imagePath = exDef?.imagePath ?: "",
                     gifPath = exDef?.gifPath ?: "",
                     animateGif = false,
-                    contentDescription = entry.exerciseTitle,
+                    contentDescription = entry.shownTitle,
                     modifier = Modifier.size(48.dp)
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = entry.exerciseTitle,
+                        text = entry.shownTitle,
                         color = AccentCyan,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
@@ -3224,14 +3255,14 @@ private fun WorkoutExerciseCard(
                         }
                     )
                     if (exDef != null && exDef.targetMuscle.isNotBlank()) {
-                        Text("Target: ${exDef.targetMuscle}", color = TextSecondary, fontSize = 11.sp)
+                        Text(str(R.string.target, exDef.shownTarget), color = TextSecondary, fontSize = 11.sp)
                     }
                     if (entry.notes.isNotBlank()) {
                         Text(entry.notes, color = TextSecondary, fontSize = 11.sp)
                     }
                 }
 
-                SmallActionChip(if (showGuide) "Hide Guide" else "ⓘ How To") {
+                SmallActionChip(if (showGuide) str(R.string.hide_guide) else str(R.string.how_to)) {
                     showGuide = !showGuide
                 }
                 Box {
@@ -3242,9 +3273,9 @@ private fun WorkoutExerciseCard(
                         onReplace = { showReplacePicker = true },
                         onRemove = {
                             viewModel.requestConfirmation(
-                                title = "Remove exercise?",
-                                message = "\"${entry.exerciseTitle}\" and its ${entry.sets.size} set(s) will be removed from this workout.",
-                                confirmLabel = "Remove"
+                                title = str(R.string.remove_exercise_2),
+                                message = str(R.string.and_its_set_s_will_be_removed_from_this_work, entry.shownTitle, entry.sets.size),
+                                confirmLabel = str(R.string.remove)
                             ) { viewModel.removeActiveExercise(exerciseIndex) }
                         }
                     )
@@ -3269,19 +3300,19 @@ private fun WorkoutExerciseCard(
                             imagePath = exDef.imagePath,
                             gifPath = exDef.gifPath,
                             animateGif = viewModel.preferAnimatedExerciseGif,
-                            contentDescription = exDef.title,
+                            contentDescription = exDef.shownTitle,
                             modifier = Modifier.size(96.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (exDef.isCustom) "CUSTOM • ${exDef.primaryMuscle.displayName.uppercase(Locale.US)}" else "DATASET #${exDef.datasetId} • ${exDef.bodyPart.uppercase(Locale.US)}",
+                                text = if (exDef.isCustom) str(R.string.custom, exDef.primaryMuscle.shownName.uppercase(Locale.US)) else str(R.string.dataset, exDef.datasetId, exDef.shownBodyPart.uppercase(Locale.US)),
                                 color = AccentCyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Instructions (exercises-dataset):",
+                                text = str(R.string.instructions_exercises_dataset),
                                 color = TextPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -3314,8 +3345,8 @@ private fun WorkoutExerciseCard(
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("SET", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
-                Text("PREVIOUS", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(str(R.string.set), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
+                Text(str(R.string.previous), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (entry.measure.usesWeight) {
                     Text(
                         (if (entry.measure.weightOptional) "+" else "") + viewModel.weightUnit.label.uppercase(Locale.US),
@@ -3381,7 +3412,7 @@ private fun WorkoutExerciseCard(
                 onClick = { viewModel.addSetToActiveExercise(exerciseIndex) },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("+ Add Set", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.add_set), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -3429,7 +3460,7 @@ private fun SetTypeDropdownCell(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "${st.code} — ${st.label}",
+                            text = "${st.code} — ${st.shownLabel}",
                             color = if (st == setItem.setType) AccentCyan else TextPrimary,
                             fontWeight = if (st == setItem.setType) FontWeight.Bold else FontWeight.Normal
                         )
@@ -3444,7 +3475,7 @@ private fun SetTypeDropdownCell(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = "✕ Remove Set",
+                        text = str(R.string.remove_set),
                         color = if (canRemoveSet) AccentRed else TextSecondary,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -3579,7 +3610,7 @@ private fun SetRowItem(
                     containerColor = CardElevated
                 ) {
                     DropdownMenuItem(
-                        text = { Text("— Skip RPE", color = TextSecondary) },
+                        text = { Text(str(R.string.skip_rpe), color = TextSecondary) },
                         onClick = {
                             onSelectRpe(null)
                             showRpeMenu = false
@@ -3589,17 +3620,17 @@ private fun SetRowItem(
                     rpeOptions.forEach { rpeVal ->
                         val textVal = if (rpeVal % 1.0 == 0.0) "${rpeVal.toInt()}" else "$rpeVal"
                         val desc = when {
-                            rpeVal >= 10.0 -> "Max effort (0 reps left)"
-                            rpeVal >= 9.0 -> "1 rep in reserve"
-                            rpeVal >= 8.0 -> "2 reps in reserve"
-                            rpeVal >= 7.0 -> "3 reps in reserve"
-                            else -> "Light / Warmup"
+                            rpeVal >= 10.0 -> str(R.string.max_effort_0_reps_left)
+                            rpeVal >= 9.0 -> str(R.string.text_1_rep_in_reserve)
+                            rpeVal >= 8.0 -> str(R.string.text_2_reps_in_reserve)
+                            rpeVal >= 7.0 -> str(R.string.text_3_reps_in_reserve)
+                            else -> str(R.string.light_warmup)
                         }
                         val itemColor = rpeColor(rpeVal)
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "RPE $textVal • $desc",
+                                    text = str(R.string.rpe, textVal, desc),
                                     color = itemColor,
                                     fontWeight = if (setItem.rpe == rpeVal) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -3674,7 +3705,7 @@ private fun ExercisesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Exercise Library",
+                            text = str(R.string.exercise_library),
                             color = AccentBlue,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
@@ -3692,10 +3723,8 @@ private fun ExercisesScreen(
                     OutlinedTextField(
                         value = viewModel.exerciseSearchQuery,
                         onValueChange = { viewModel.exerciseSearchQuery = ExerciseSearch.singleLine(it) },
-                        label = { Text("Search name, target muscle, body part…") },
-                        trailingIcon = if (viewModel.exerciseSearchQuery.isNotEmpty()) {
-                            { SearchClearButton { viewModel.exerciseSearchQuery = "" } }
-                        } else null,
+                        label = { Text(str(R.string.search_name_target_muscle_body_part)) },
+                        trailingIcon = { SearchFieldActions(viewModel.exerciseSearchQuery, "exercise_search_mic") { viewModel.exerciseSearchQuery = it } },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(
                             onSearch = {
@@ -3719,13 +3748,13 @@ private fun ExercisesScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         FilterPill(
-                            label = "All Muscles",
+                            label = str(R.string.all_muscles),
                             selected = viewModel.selectedMuscleFilter == null,
                             onClick = { viewModel.selectedMuscleFilter = null }
                         )
                         MuscleGroup.entries.forEach { mg ->
                             FilterPill(
-                                label = mg.displayName,
+                                label = mg.shownName,
                                 selected = viewModel.selectedMuscleFilter == mg,
                                 onClick = {
                                     viewModel.selectedMuscleFilter =
@@ -3744,9 +3773,9 @@ private fun ExercisesScreen(
                     ) {
                         Text(
                             text = if (viewModel.exerciseSearchQuery.isNotBlank() && filteredExercises.isEmpty()) {
-                                "+ Create \"${viewModel.exerciseSearchQuery.trim()}\" (AI can fill it in)"
+                                str(R.string.create_ai_can_fill_it_in, viewModel.exerciseSearchQuery.trim())
                             } else {
-                                "+ New Exercise (AI can fill it in)"
+                                str(R.string.new_exercise_ai_can_fill_it_in)
                             },
                             color = AccentBlue,
                             fontSize = 13.sp,
@@ -3808,13 +3837,13 @@ private fun ExercisesScreen(
                                     }
                                     Column {
                                         Text(
-                                            text = group.displayName,
+                                            text = group.shownName,
                                             color = TextPrimary,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "${groupExercises.size} exercises",
+                                            text = str(R.string.exercises, groupExercises.size),
                                             color = TextSecondary,
                                             style = MaterialTheme.typography.labelSmall
                                         )
@@ -3868,12 +3897,12 @@ private fun ExerciseDrawerRowItem(
         ) {
             DatasetExerciseImage(
                 imagePath = exercise.imagePath,
-                contentDescription = exercise.title,
+                contentDescription = exercise.shownTitle,
                 modifier = Modifier.size(46.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = exercise.title,
+                    text = exercise.shownTitle,
                     color = TextPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -3881,7 +3910,7 @@ private fun ExerciseDrawerRowItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${exercise.sourceLabel} · ${exercise.targetMuscle.ifBlank { exercise.primaryMuscle.displayName }} · ${exercise.equipment.displayName}",
+                    text = "${exercise.shownSource} · ${exercise.shownTarget} · ${exercise.equipment.shownName}",
                     color = TextSecondary,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
@@ -3919,11 +3948,11 @@ private fun ExerciseDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SmallActionChip("← Back") {
+                    SmallActionChip(str(R.string.back)) {
                         viewModel.closeExerciseDetailLayer()
                     }
                     Text(
-                        text = currentExercise.title,
+                        text = currentExercise.shownTitle,
                         color = TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -3934,15 +3963,15 @@ private fun ExerciseDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                             .padding(horizontal = 10.dp)
                     )
                     if (currentExercise.isCustom) {
-                        SmallActionChip("✏ Edit") { viewModel.assist.openEditExercise(currentExercise) }
+                        SmallActionChip(str(R.string.edit)) { viewModel.assist.openEditExercise(currentExercise) }
                     } else {
-                        SmallActionChip("⧉ Copy & Edit") {
-                            viewModel.assist.openNewExercise(copyFrom = currentExercise.copy(title = "${currentExercise.title} (my version)"))
+                        SmallActionChip(str(R.string.copy_edit)) {
+                            viewModel.assist.openNewExercise(copyFrom = currentExercise.copy(title = str(R.string.my_version, currentExercise.shownTitle)))
                         }
                     }
                     if (viewModel.isWorkoutActive) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        SmallActionChip("+ Workout") {
+                        SmallActionChip(str(R.string.workout_2)) {
                             viewModel.addExerciseToActiveWorkout(currentExercise)
                             viewModel.closeExerciseDetailLayer()
                             viewModel.openActiveWorkoutLayer()
@@ -3979,24 +4008,24 @@ private fun ExerciseDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                     imagePath = currentExercise.imagePath,
                                     gifPath = currentExercise.gifPath,
                                     animateGif = viewModel.preferAnimatedExerciseGif,
-                                    contentDescription = currentExercise.title,
+                                    contentDescription = currentExercise.shownTitle,
                                     modifier = Modifier.size(72.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = currentExercise.title,
+                                        text = currentExercise.shownTitle,
                                         color = TextPrimary,
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                     Text(
-                                        text = "${currentExercise.sourceLabel} • Target: ${currentExercise.targetMuscle.ifBlank { currentExercise.primaryMuscle.displayName }} • Body Part: ${currentExercise.bodyPart.ifBlank { currentExercise.primaryMuscle.displayName }}",
+                                        text = str(R.string.target_body_part, currentExercise.shownSource, currentExercise.shownTarget, currentExercise.shownBodyPart),
                                         color = AccentCyan,
                                         fontSize = 11.sp
                                     )
                                     viewModel.aliasTargetOf(currentExercise)?.let { target ->
                                         Text(
-                                            text = "Alias of ${target.title} ›",
+                                            text = str(R.string.alias_of, target.shownTitle),
                                             color = AccentBlue,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
@@ -4006,9 +4035,9 @@ private fun ExerciseDetailLayerScreen(viewModel: LiftTrackerViewModel) {
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    SmallActionChip("+ Start / Add to Workout") {
+                                    SmallActionChip(str(R.string.start_add_to_workout)) {
                                         if (!viewModel.isWorkoutActive) {
-                                            viewModel.startEmptyWorkoutSession(currentExercise.title)
+                                            viewModel.startEmptyWorkoutSession(currentExercise.shownTitle)
                                         }
                                         viewModel.addExerciseToActiveWorkout(currentExercise)
                                         viewModel.closeExerciseDetailLayer()
@@ -4081,7 +4110,7 @@ private fun formatChartValue(metric: ExerciseChartMetric, value: Double, unit: W
     metric.isWeight -> WorkoutMechanics.formatWeight(value, unit)
     metric == ExerciseChartMetric.DURATION -> WorkoutMechanics.formatClock(value.toInt())
     metric == ExerciseChartMetric.DISTANCE -> WorkoutMechanics.formatDistance(value)
-    else -> "${value.toInt()} reps"
+    else -> str(R.string.reps_2, value.toInt())
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -4093,7 +4122,7 @@ private fun ExerciseSummaryView(
     val stats = viewModel.exerciseStats(exercise.id)
     val unit = viewModel.weightUnit
     val measure = stats.measure
-    val dateFmt = remember { SimpleDateFormat("MMM d, yyyy", Locale.US) }
+    val dateFmt = remember { SimpleDateFormat(str(R.string.mmm_d_yyyy), L10n.locale) }
     fun date(epochSeconds: Long): String = dateFmt.format(Date(epochSeconds * 1000L))
     fun setText(set: WorkoutSetEntry): String = WorkoutMechanics.formatSetSummary(set, measure, unit)
     val otherNames = viewModel.otherNamesOf(exercise.id)
@@ -4106,13 +4135,13 @@ private fun ExerciseSummaryView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("ABOUT", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.about), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     if (exercise.summaryNotes.isNotBlank()) {
                         Text(exercise.summaryNotes, color = TextPrimary, fontSize = 13.sp)
                     }
                     if (otherNames.isNotEmpty()) {
                         Text(
-                            text = "Counted together with: ${otherNames.joinToString(", ") { it.title }}. History and records below cover all of these names.",
+                            text = str(R.string.counted_together_with_history_and_records_be, otherNames.joinToString(", ") { it.shownTitle }),
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -4128,10 +4157,10 @@ private fun ExerciseSummaryView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("PERSONAL RECORDS", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("No completed sets logged for ${exercise.title} yet.", color = TextPrimary, fontSize = 13.sp)
+                    Text(str(R.string.personal_records), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.no_completed_sets_logged_for_yet, exercise.shownTitle), color = TextPrimary, fontSize = 13.sp)
                     Text(
-                        "Records, totals and the progression chart appear after the first workout that includes it.",
+                        str(R.string.records_totals_and_the_progression_chart_app),
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
@@ -4147,29 +4176,29 @@ private fun ExerciseSummaryView(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("PERSONAL RECORDS", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(str(R.string.personal_records), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
 
                 val tiles = buildList<Triple<String, String, String>> {
                     if (measure == ExerciseMeasure.WEIGHT_REPS) {
-                        stats.best1Rm?.let { add(Triple("EST. 1RM", WorkoutMechanics.formatWeight(it.value, unit), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
+                        stats.best1Rm?.let { add(Triple(str(R.string.est_1rm), WorkoutMechanics.formatWeight(it.value, unit), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
                     }
                     stats.heaviest?.let {
-                        add(Triple(if (measure == ExerciseMeasure.BODYWEIGHT_REPS) "HEAVIEST ADDED WEIGHT" else "HEAVIEST WEIGHT", WorkoutMechanics.formatWeight(it.value, unit), "${setText(it.set)} · ${date(it.epochSeconds)}"))
+                        add(Triple(if (measure == ExerciseMeasure.BODYWEIGHT_REPS) str(R.string.heaviest_added_weight) else str(R.string.heaviest_weight), WorkoutMechanics.formatWeight(it.value, unit), "${setText(it.set)} · ${date(it.epochSeconds)}"))
                     }
                     if (measure == ExerciseMeasure.WEIGHT_REPS) {
-                        stats.bestSetVolume?.let { add(Triple("BEST SET VOLUME", WorkoutMechanics.formatWeight(it.value, unit), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
+                        stats.bestSetVolume?.let { add(Triple(str(R.string.best_set_volume), WorkoutMechanics.formatWeight(it.value, unit), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
                     }
-                    stats.mostReps?.let { add(Triple("MOST REPS IN A SET", "${it.set.reps} reps", "${setText(it.set)} · ${date(it.epochSeconds)}")) }
-                    stats.longestHold?.let { add(Triple("LONGEST", WorkoutMechanics.formatClock(it.set.durationSeconds), date(it.epochSeconds))) }
-                    stats.longestDistance?.let { add(Triple("LONGEST DISTANCE", WorkoutMechanics.formatDistance(it.set.distanceMeters), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
+                    stats.mostReps?.let { add(Triple(str(R.string.most_reps_in_a_set), str(R.string.reps_2, it.set.reps), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
+                    stats.longestHold?.let { add(Triple(str(R.string.longest), WorkoutMechanics.formatClock(it.set.durationSeconds), date(it.epochSeconds))) }
+                    stats.longestDistance?.let { add(Triple(str(R.string.longest_distance), WorkoutMechanics.formatDistance(it.set.distanceMeters), "${setText(it.set)} · ${date(it.epochSeconds)}")) }
                     stats.bestSession?.let { best ->
                         val value = when (measure) {
                             ExerciseMeasure.WEIGHT_REPS -> WorkoutMechanics.formatWeight(best.volumeKg, unit)
-                            ExerciseMeasure.BODYWEIGHT_REPS -> "${best.totalReps} reps"
+                            ExerciseMeasure.BODYWEIGHT_REPS -> str(R.string.reps_2, best.totalReps)
                             ExerciseMeasure.DURATION -> WorkoutMechanics.formatClock(best.totalSeconds)
                             ExerciseMeasure.WEIGHT_DISTANCE -> WorkoutMechanics.formatDistance(best.totalMeters)
                         }
-                        add(Triple(if (measure == ExerciseMeasure.WEIGHT_REPS) "BEST SESSION VOLUME" else "BEST SESSION TOTAL", value, "${best.sets.size} sets · ${date(best.epochSeconds)}"))
+                        add(Triple(if (measure == ExerciseMeasure.WEIGHT_REPS) str(R.string.best_session_volume) else str(R.string.best_session_total), value, str(R.string.sets_4, best.sets.size, date(best.epochSeconds))))
                     }
                 }
                 val tileColors = listOf(AccentCyan, AccentGreen, AccentAmber, AccentBlue)
@@ -4184,11 +4213,11 @@ private fun ExerciseSummaryView(
 
                 if (stats.repRecords.size > 1) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text("BEST WEIGHT BY REPS", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.best_weight_by_reps), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     stats.repRecords.forEach { record ->
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = if (record.set.reps == 1) "1 rep" else "${record.set.reps} reps",
+                                text = if (record.set.reps == 1) str(R.string.text_1_rep) else str(R.string.reps_2, record.set.reps),
                                 color = TextSecondary,
                                 fontSize = 12.sp,
                                 modifier = Modifier.width(64.dp)
@@ -4214,19 +4243,19 @@ private fun ExerciseSummaryView(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("EXERCISE SUMMARY", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(str(R.string.exercise_summary), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MetricPill("WORKOUTS", "${stats.sessions}", TextPrimary, Modifier.weight(1f))
-                    MetricPill("SETS", "${stats.totalSets}", TextPrimary, Modifier.weight(1f))
+                    MetricPill(str(R.string.workouts_2), "${stats.sessions}", TextPrimary, Modifier.weight(1f))
+                    MetricPill(str(R.string.sets_3), "${stats.totalSets}", TextPrimary, Modifier.weight(1f))
                     when (measure) {
                         ExerciseMeasure.WEIGHT_REPS ->
-                            MetricPill("VOLUME", formatStatVolume(stats.totalVolumeKg, unit), TextPrimary, Modifier.weight(1f))
+                            MetricPill(str(R.string.volume), formatStatVolume(stats.totalVolumeKg, unit), TextPrimary, Modifier.weight(1f))
                         ExerciseMeasure.BODYWEIGHT_REPS ->
-                            MetricPill("REPS", "${stats.totalReps}", TextPrimary, Modifier.weight(1f))
+                            MetricPill(str(R.string.reps), "${stats.totalReps}", TextPrimary, Modifier.weight(1f))
                         ExerciseMeasure.DURATION ->
-                            MetricPill("TIME", formatStatDuration(stats.totalSeconds.toLong()), TextPrimary, Modifier.weight(1f))
+                            MetricPill(str(R.string.time), formatStatDuration(stats.totalSeconds.toLong()), TextPrimary, Modifier.weight(1f))
                         ExerciseMeasure.WEIGHT_DISTANCE ->
-                            MetricPill("DISTANCE", WorkoutMechanics.formatDistance(stats.totalMeters), TextPrimary, Modifier.weight(1f))
+                            MetricPill(str(R.string.distance), WorkoutMechanics.formatDistance(stats.totalMeters), TextPrimary, Modifier.weight(1f))
                     }
                 }
                 val first = stats.firstEpochSeconds
@@ -4234,9 +4263,9 @@ private fun ExerciseSummaryView(
                 if (first != null && last != null) {
                     val daysAgo = ((System.currentTimeMillis() / 1000L - last) / 86_400L).coerceAtLeast(0L)
                     Text(
-                        text = "Last done ${date(last)} (" + (when (daysAgo) { 0L -> "today"; 1L -> "yesterday"; else -> "$daysAgo days ago" }) + ")" +
-                            (if (stats.sessions > 1) " · first logged ${date(first)}" else "") +
-                            (if (measure == ExerciseMeasure.WEIGHT_REPS) " · ${stats.totalReps} reps in total" else ""),
+                        text = str(R.string.last_done, date(last)) + (when (daysAgo) { 0L -> str(R.string.today); 1L -> str(R.string.yesterday); else -> str(R.string.days_ago, daysAgo) }) + ")" +
+                            (if (stats.sessions > 1) str(R.string.first_logged, date(first)) else "") +
+                            (if (measure == ExerciseMeasure.WEIGHT_REPS) str(R.string.reps_in_total, stats.totalReps) else ""),
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
@@ -4253,7 +4282,7 @@ private fun ExerciseSummaryView(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val metrics = ExerciseChartMetric.forMeasure(measure)
                 var metric by remember(exercise.id, measure) { mutableStateOf(metrics.first()) }
-                Text("PROGRESSION", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(str(R.string.progression), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (metrics.size > 1) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         metrics.forEach { m -> FilterPill(label = m.label, selected = metric == m, onClick = { metric = m }) }
@@ -4266,7 +4295,7 @@ private fun ExerciseSummaryView(
                     Text(formatChartValue(metric, latest, unit), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     if (values.size > 1 && change != 0.0) {
                         Text(
-                            text = (if (change > 0) "↑ " else "↓ ") + formatChartValue(metric, kotlin.math.abs(change), unit) + " since first workout",
+                            text = (if (change > 0) "↑ " else "↓ ") + formatChartValue(metric, kotlin.math.abs(change), unit) + str(R.string.since_first_workout),
                             color = if (change > 0) AccentGreen else TextSecondary,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 3.dp)
@@ -4274,11 +4303,11 @@ private fun ExerciseSummaryView(
                     }
                 }
                 if (metric == ExerciseChartMetric.ONE_REP_MAX) {
-                    Text("Estimated with the Epley formula: weight × (1 + reps / 30).", color = TextSecondary, fontSize = 11.sp)
+                    Text(str(R.string.estimated_with_the_epley_formula_weight_1_re), color = TextSecondary, fontSize = 11.sp)
                 }
 
                 if (values.size < 2) {
-                    Text("One workout so far. The chart starts with the second one.", color = TextSecondary, fontSize = 12.sp)
+                    Text(str(R.string.one_workout_so_far_the_chart_starts_with_the), color = TextSecondary, fontSize = 12.sp)
                 } else {
                     val minVal = values.min()
                     val maxVal = values.max()
@@ -4286,8 +4315,8 @@ private fun ExerciseSummaryView(
                     val lineColor = AccentBlue
                     val gridColor = CardOutline
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("High ${formatChartValue(metric, maxVal, unit)}", color = TextSecondary, fontSize = 10.sp)
-                        Text("Low ${formatChartValue(metric, minVal, unit)}", color = TextSecondary, fontSize = 10.sp)
+                        Text(str(R.string.high, formatChartValue(metric, maxVal, unit)), color = TextSecondary, fontSize = 10.sp)
+                        Text(str(R.string.low, formatChartValue(metric, minVal, unit)), color = TextSecondary, fontSize = 10.sp)
                     }
                     Canvas(
                         modifier = Modifier
@@ -4317,7 +4346,7 @@ private fun ExerciseSummaryView(
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(date(stats.points.first().epochSeconds), color = TextSecondary, fontSize = 10.sp)
-                        Text("${values.size} workouts", color = TextSecondary, fontSize = 10.sp)
+                        Text(str(R.string.workouts_3, values.size), color = TextSecondary, fontSize = 10.sp)
                         Text(date(stats.points.last().epochSeconds), color = TextSecondary, fontSize = 10.sp)
                     }
                 }
@@ -4341,13 +4370,13 @@ private fun ExerciseHistoryView(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "No completed sessions logged yet for ${exercise.title}.",
+                        text = str(R.string.no_completed_sessions_logged_yet_for, exercise.shownTitle),
                         color = TextSecondary,
                         fontSize = 13.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Complete sets in the Active Workout Layer and tap 'Finish' to populate exercise history.",
+                        text = str(R.string.complete_sets_in_the_active_workout_layer_an),
                         color = AccentCyan,
                         fontSize = 12.sp
                     )
@@ -4380,14 +4409,14 @@ private fun ExerciseHistoryView(
                         }
                         if (point.loggedAs.isNotBlank() && !point.loggedAs.equals(exercise.title, ignoreCase = true)) {
                             Text(
-                                text = "Logged as ${point.loggedAs}",
+                                text = str(R.string.logged_as, point.loggedAs),
                                 color = TextSecondary,
                                 fontSize = 11.sp
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Best Weight: ${WorkoutMechanics.formatWeight(point.bestWeightKg, viewModel.weightUnit)} • Est. 1RM: ${WorkoutMechanics.formatWeight(point.best1RmKg, viewModel.weightUnit)} • Volume: ${WorkoutMechanics.formatWeight(point.sessionVolumeKg, viewModel.weightUnit)}",
+                            text = str(R.string.best_weight_est_1rm_volume, WorkoutMechanics.formatWeight(point.bestWeightKg, viewModel.weightUnit), WorkoutMechanics.formatWeight(point.best1RmKg, viewModel.weightUnit), WorkoutMechanics.formatWeight(point.sessionVolumeKg, viewModel.weightUnit)),
                             color = AccentGreen,
                             fontSize = 12.sp
                         )
@@ -4396,7 +4425,7 @@ private fun ExerciseHistoryView(
                             val rpeAt = sLine.indexOf(" @RPE")
                             Text(
                                 text = buildAnnotatedString {
-                                    append("Set ${idx + 1}: ")
+                                    append(str(R.string.set_2, idx + 1))
                                     append(if (rpeAt >= 0) sLine.substring(0, rpeAt) else sLine)
                                     if (rpeAt >= 0) {
                                         withStyle(SpanStyle(fontSize = 9.sp, color = TextSecondary.copy(alpha = 0.75f))) {
@@ -4427,7 +4456,7 @@ private fun ExerciseHowToView(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
-                text = if (exercise.isCustom) "PICTURE & FORM GUIDE (your exercise)" else "EXERCISE ANIMATION & FORM GUIDE (hasaneyldrm/exercises-dataset)",
+                text = if (exercise.isCustom) str(R.string.picture_form_guide_your_exercise) else str(R.string.exercise_animation_form_guide_hasaneyldrm_ex),
                 color = AccentCyan,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -4447,18 +4476,18 @@ private fun ExerciseHowToView(
                         imagePath = exercise.imagePath,
                         gifPath = exercise.gifPath,
                         animateGif = animateGif,
-                        contentDescription = exercise.title,
+                        contentDescription = exercise.shownTitle,
                         modifier = Modifier.size(180.dp)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${exercise.title} (${exercise.sourceLabel})",
+                        text = "${exercise.shownTitle} (${exercise.shownSource})",
                         color = TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Target: ${exercise.targetMuscle} • Equipment: ${exercise.equipment.displayName}",
+                        text = str(R.string.target_equipment, exercise.shownTarget, exercise.equipment.shownName),
                         color = TextSecondary,
                         fontSize = 11.sp
                     )
@@ -4468,7 +4497,7 @@ private fun ExerciseHowToView(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "STEP-BY-STEP EXECUTION INSTRUCTIONS",
+                text = str(R.string.step_by_step_execution_instructions),
                 color = AccentCyan,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -4500,7 +4529,7 @@ private fun ExerciseHowToView(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "KEY COACHING & SAFETY CUES",
+                text = str(R.string.key_coaching_safety_cues),
                 color = AccentAmber,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -4551,7 +4580,7 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
             viewModel.writeTextToUri(
                 uri,
                 viewModel.buildRoutinesJson(id),
-                if (id == null) "Saved ${viewModel.routines.size} routines to a file." else "Saved the routine to a file.",
+                if (id == null) str(R.string.saved_routines_to_a_file, viewModel.routines.size) else str(R.string.saved_the_routine_to_a_file),
                 forRoutines = true
             )
         }
@@ -4566,7 +4595,7 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
     val copyJson: (String?) -> Unit = { id ->
         clipboard.setText(AnnotatedString(viewModel.buildRoutinesJson(id)))
         viewModel.routinesStatusMessage =
-            if (id == null) "Copied ${viewModel.routines.size} routines to the clipboard as JSON." else "Copied the routine to the clipboard as JSON."
+            if (id == null) str(R.string.copied_routines_to_the_clipboard_as_json, viewModel.routines.size) else str(R.string.copied_the_routine_to_the_clipboard_as_json)
     }
     val shareJson: (String?) -> Unit = { id ->
         val uri = ExportProvider.routinesUri(context, id)
@@ -4575,12 +4604,12 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri(viewModel.routinesFileName(id), uri)
-        runCatching { context.startActivity(Intent.createChooser(send, "Share routine")) }
+        runCatching { context.startActivity(Intent.createChooser(send, str(R.string.share_routine))) }
     }
     val pasteJson: () -> Unit = {
         val text = clipboard.getText()?.text
         if (text.isNullOrBlank()) {
-            viewModel.routinesStatusMessage = "The clipboard is empty. Copy routine JSON first."
+            viewModel.routinesStatusMessage = str(R.string.the_clipboard_is_empty_copy_routine_json_fir)
         } else {
             viewModel.importRoutinesFromText(text)
         }
@@ -4629,20 +4658,20 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Routines & Folders",
+                            text = str(R.string.routines_folders),
                             color = AccentBlue,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         StatusBadge(
-                            text = "${displayedRoutines.size} shown",
+                            text = str(R.string.shown, displayedRoutines.size),
                             containerColor = CardElevated,
                             contentColor = TextSecondary
                         )
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Tap arrow to expand, tap routine for details, or drag ≡ to reorder",
+                        text = str(R.string.tap_arrow_to_expand_tap_routine_for_details),
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -4656,12 +4685,12 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         FilterPill(
-                            label = "All (${viewModel.routines.size})",
+                            label = str(R.string.all, viewModel.routines.size),
                             selected = viewModel.selectedRoutineFolderFilter == null,
                             onClick = { viewModel.selectedRoutineFolderFilter = null }
                         )
                         FilterPill(
-                            label = "No Folder ($noFolderCount)",
+                            label = str(R.string.no_folder, noFolderCount),
                             selected = viewModel.selectedRoutineFolderFilter == "__NO_FOLDER__",
                             onClick = {
                                 viewModel.selectedRoutineFolderFilter =
@@ -4693,7 +4722,7 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "+ New Routine",
+                                text = str(R.string.new_routine),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
@@ -4708,7 +4737,7 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
                             AppIcons.Sparkles(modifier = Modifier.size(16.dp), tint = AccentTertiary)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "AI Set-up",
+                                text = str(R.string.ai_set_up),
                                 color = AccentTertiary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
@@ -4724,33 +4753,33 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        SmallActionChip("⬇ Import File") {
+                        SmallActionChip(str(R.string.import_file)) {
                             openRoutinesFile.launch(arrayOf("application/json", "text/plain", "*/*"))
                         }
-                        SmallActionChip("📋 Paste JSON") { pasteJson() }
+                        SmallActionChip(str(R.string.paste_json)) { pasteJson() }
                         Box {
-                            SmallActionChip("⬆ Export All ▾") { showExportAllMenu = true }
+                            SmallActionChip(str(R.string.export_all)) { showExportAllMenu = true }
                             DropdownMenu(
                                 expanded = showExportAllMenu,
                                 onDismissRequest = { showExportAllMenu = false },
                                 containerColor = CardElevated
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Save to File", color = TextPrimary) },
+                                    text = { Text(str(R.string.save_to_file), color = TextPrimary) },
                                     onClick = {
                                         showExportAllMenu = false
                                         exportToFile(null)
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Copy JSON", color = TextPrimary) },
+                                    text = { Text(str(R.string.copy_json), color = TextPrimary) },
                                     onClick = {
                                         showExportAllMenu = false
                                         copyJson(null)
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Share…", color = TextPrimary) },
+                                    text = { Text(str(R.string.share), color = TextPrimary) },
                                     onClick = {
                                         showExportAllMenu = false
                                         shareJson(null)
@@ -4776,7 +4805,7 @@ private fun RoutinesScreen(viewModel: LiftTrackerViewModel) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "No routines in this folder. Tap '+ New Routine' above to create one, or 'AI Set-up' to have a program built for you.",
+                        text = str(R.string.no_routines_in_this_folder_tap_new_routine_a),
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp)
@@ -4853,18 +4882,18 @@ private fun RoutineCard(
             containerColor = CardDark,
             titleContentColor = TextPrimary,
             textContentColor = TextSecondary,
-            title = { Text("Change Routine Folder", fontWeight = FontWeight.Bold) },
+            title = { Text(str(R.string.change_routine_folder), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Move \"${routine.title}\" to a folder or leave blank for No Folder.",
+                        text = str(R.string.move_to_a_folder_or_leave_blank_for_no_folde, routine.title),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
                     OutlinedTextField(
                         value = folderInput,
                         onValueChange = { folderInput = it },
-                        label = { Text("Folder Name (blank = No Folder)") },
+                        label = { Text(str(R.string.folder_name_blank_no_folder)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -4875,7 +4904,7 @@ private fun RoutineCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         FilterPill(
-                            label = "No Folder",
+                            label = str(R.string.no_folder_2),
                             selected = folderInput.isBlank(),
                             onClick = { folderInput = "" }
                         )
@@ -4896,12 +4925,12 @@ private fun RoutineCard(
                         showFolderDialog = false
                     }
                 ) {
-                    Text("Apply", fontWeight = FontWeight.Bold)
+                    Text(str(R.string.apply), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showFolderDialog = false }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(str(R.string.cancel), color = TextSecondary)
                 }
             }
         )
@@ -4989,7 +5018,7 @@ private fun RoutineCard(
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("Start", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(str(R.string.start), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
 
@@ -5018,11 +5047,11 @@ private fun RoutineCard(
                         ) {
                             DatasetExerciseImage(
                                 imagePath = exDef?.imagePath ?: "",
-                                contentDescription = rex.exerciseTitle,
+                                contentDescription = rex.shownTitle,
                                 modifier = Modifier.size(32.dp)
                             )
                             Text(
-                                text = rex.exerciseTitle,
+                                text = rex.shownTitle,
                                 color = TextPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
@@ -5055,21 +5084,21 @@ private fun RoutineCard(
             pressOffsetPx = lastPressOffsetPx
         ) {
             DropdownMenuItem(
-                text = { Text("✏ Edit Routine", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.edit_routine), color = TextPrimary, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     viewModel.openEditRoutineEditor(routine)
                 }
             )
             DropdownMenuItem(
-                text = { Text("✨ Optimize with AI", color = AccentTertiary, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.optimize_with_ai), color = AccentTertiary, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     viewModel.assist.openOptimize(routine)
                 }
             )
             DropdownMenuItem(
-                text = { Text("📁 Change Folder", color = AccentCyan, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.change_folder), color = AccentCyan, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     folderInput = routine.folderName
@@ -5077,34 +5106,34 @@ private fun RoutineCard(
                 }
             )
             DropdownMenuItem(
-                text = { Text("⬆ Export to File", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.export_to_file), color = TextPrimary, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     onExportToFile()
                 }
             )
             DropdownMenuItem(
-                text = { Text("📋 Copy JSON", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.copy_json_2), color = TextPrimary, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     onCopyJson()
                 }
             )
             DropdownMenuItem(
-                text = { Text("↗ Share…", color = TextPrimary, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.share_2), color = TextPrimary, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     onShare()
                 }
             )
             DropdownMenuItem(
-                text = { Text("🗑 Delete Routine", color = AccentRed, fontWeight = FontWeight.SemiBold) },
+                text = { Text(str(R.string.delete_routine), color = AccentRed, fontWeight = FontWeight.SemiBold) },
                 onClick = {
                     showOptionsMenu = false
                     viewModel.requestConfirmation(
-                        title = "Delete routine?",
-                        message = "\"${routine.title}\" will be permanently deleted. Logged workouts are not affected.",
-                        confirmLabel = "Delete"
+                        title = str(R.string.delete_routine_2),
+                        message = str(R.string.will_be_permanently_deleted_logged_workouts, routine.title),
+                        confirmLabel = str(R.string.delete)
                     ) { viewModel.deleteRoutine(routine.id) }
                 }
             )
@@ -5142,11 +5171,11 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SmallActionChip("✕ Cancel") {
+                        SmallActionChip(str(R.string.cancel_2)) {
                             viewModel.requestCloseRoutineEditorLayer()
                         }
                         Text(
-                            text = if (viewModel.editingRoutineId != null) "EDIT ROUTINE" else "NEW ROUTINE",
+                            text = if (viewModel.editingRoutineId != null) str(R.string.edit_routine_2) else str(R.string.new_routine_2),
                             color = AccentCyan,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -5159,7 +5188,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
                         ) {
-                            Text("✓ Save", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.save), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -5183,7 +5212,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = "ROUTINE DETAILS",
+                                text = str(R.string.routine_details),
                                 color = AccentCyan,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
@@ -5197,7 +5226,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                     viewModel.routineEditorTitle = it
                                     if (it.isNotBlank()) nameError = false
                                 },
-                                label = { Text("Routine Name (required)") },
+                                label = { Text(str(R.string.routine_name_required)) },
                                 isError = nameError,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 keyboardActions = KeyboardActions(
@@ -5210,17 +5239,18 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                             )
                             if (nameError) {
                                 Text(
-                                    text = "Please enter a routine name.",
+                                    text = str(R.string.please_enter_a_routine_name),
                                     color = AccentRed,
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(top = 4.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedTextField(
+                            VoiceTextField(
                                 value = viewModel.routineEditorNotes,
                                 onValueChange = { viewModel.routineEditorNotes = it },
-                                label = { Text("Notes (optional)") },
+                                label = { Text(str(R.string.notes_optional)) },
+                                voiceTag = "routine_notes_mic",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .keepCaretVisibleAboveIme(),
@@ -5241,7 +5271,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                 OutlinedTextField(
                                     value = viewModel.routineEditorFolder,
                                     onValueChange = { viewModel.routineEditorFolder = it },
-                                    label = { Text("Folder (blank = No Folder)") },
+                                    label = { Text(str(R.string.folder_blank_no_folder)) },
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(
                                         onDone = {
@@ -5256,7 +5286,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                 )
                                 Box {
                                     OutlinedButton(onClick = { showFolderDropdown = true }) {
-                                        Text("📁 Folders ▾", color = AccentCyan, fontSize = 12.sp, maxLines = 1)
+                                        Text(str(R.string.folders), color = AccentCyan, fontSize = 12.sp, maxLines = 1)
                                     }
                                     DropdownMenu(
                                         expanded = showFolderDropdown,
@@ -5266,7 +5296,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                         DropdownMenuItem(
                                             text = {
                                                 Text(
-                                                    text = "No Folder (Default)",
+                                                    text = str(R.string.no_folder_default),
                                                     color = if (viewModel.routineEditorFolder.isBlank()) AccentCyan else TextPrimary
                                                 )
                                             },
@@ -5304,7 +5334,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "No exercises added yet. Tap '+ Add Exercise' below to build this routine.",
+                                text = str(R.string.no_exercises_added_yet_tap_add_exercise_belo),
                                 color = TextSecondary,
                                 fontSize = 13.sp,
                                 modifier = Modifier.padding(16.dp)
@@ -5323,7 +5353,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                     var cardBounds by remember(entry.id) { mutableStateOf(Rect.Zero) }
                     if (showReplacePicker) {
                         ExercisePickerDialog(
-                            title = "Replace ${entry.exerciseTitle}",
+                            title = str(R.string.replace, entry.shownTitle),
                             exercises = viewModel.exercises,
                             otherNames = viewModel::otherNameTitles,
                             onDismiss = { showReplacePicker = false },
@@ -5350,7 +5380,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                         state = exerciseReorder,
                                         id = entry.id,
                                         enabled = viewModel.routineEditorExercises.size > 1,
-                                        items = { viewModel.routineEditorExercises.map { it.id to it.exerciseTitle } },
+                                        items = { viewModel.routineEditorExercises.map { it.id to it.shownTitle } },
                                         cardBounds = { cardBounds },
                                         onMove = { from, to -> viewModel.moveRoutineDraftExercise(from, to) }
                                     )
@@ -5360,7 +5390,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                             ) {
                                 DatasetExerciseImage(
                                     imagePath = exDef?.imagePath ?: "",
-                                    contentDescription = entry.exerciseTitle,
+                                    contentDescription = entry.shownTitle,
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clickable(enabled = exDef != null) {
@@ -5370,7 +5400,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                 // Tapping the name opens the exercise's details on top of the editor;
                                 // Back returns to the routine being edited.
                                 Text(
-                                    text = entry.exerciseTitle,
+                                    text = entry.shownTitle,
                                     color = AccentCyan,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
@@ -5468,7 +5498,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                         // Rep Type Dropdown (reps-based exercises) or the unit of the value
                                         if (!entry.measure.usesReps) {
                                             Text(
-                                                text = if (entry.measure == ExerciseMeasure.DURATION) "sec" else "m",
+                                                text = if (entry.measure == ExerciseMeasure.DURATION) str(R.string.sec_2) else "m",
                                                 color = TextSecondary,
                                                 fontSize = 10.sp,
                                                 textAlign = TextAlign.Center,
@@ -5521,7 +5551,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                 onClick = { viewModel.addSetToRoutineDraftExercise(exIdx) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("+ Add Set", color = TextPrimary, fontSize = 12.sp)
+                                Text(str(R.string.add_set), color = TextPrimary, fontSize = 12.sp)
                             }
                         }
                     }
@@ -5534,7 +5564,7 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (showAddExercisePicker) "Close Exercise Picker" else "+ Add Exercise",
+                            text = if (showAddExercisePicker) str(R.string.close_exercise_picker) else str(R.string.add_exercise),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -5586,7 +5616,7 @@ internal fun StatusMessageCard(message: String, onDismiss: () -> Unit) {
         ) {
             Text(message, color = TextPrimary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             Text(
-                text = "Dismiss",
+                text = str(R.string.dismiss),
                 color = AccentBlue,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
@@ -5808,6 +5838,13 @@ private fun SettingsLayerScreen(viewModel: LiftTrackerViewModel) {
                 listState = aiListState,
                 onBack = { viewModel.openSettingsSubScreen(null) }
             )
+            SettingsSection.VOICE -> VoiceSettingsSubScreen(
+                voice = viewModel.voice,
+                onBack = { viewModel.openSettingsSubScreen(null) }
+            )
+            SettingsSection.LANGUAGE -> LanguageSettingsSubScreen(
+                onBack = { viewModel.openSettingsSubScreen(null) }
+            )
             SettingsSection.BACKUP -> BackupSettingsSubScreen(
                 viewModel = viewModel,
                 onBack = { viewModel.openSettingsSubScreen(null) }
@@ -5846,13 +5883,13 @@ private fun SettingsHubScreen(
         item {
             Column(Modifier.padding(vertical = 4.dp)) {
                 Text(
-                    text = "Settings & Preferences",
+                    text = str(R.string.settings_preferences),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Personalize training defaults, theme & appearance, Health Connect sync, Wear OS watch, backups, and data",
+                    text = str(R.string.personalize_training_defaults_theme_appearan),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 2.dp),
@@ -5879,16 +5916,16 @@ private fun SettingsHubScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "System Status",
+                            text = str(R.string.system_status),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = AccentBlue,
                         )
                         StatusBadge(
                             text = when {
-                                watchStatus.isWatchWithAppReachable -> "Watch Ready"
-                                viewModel.isHealthConnectAvailable -> "Health Ready"
-                                else -> "Ready"
+                                watchStatus.isWatchWithAppReachable -> str(R.string.watch_ready)
+                                viewModel.isHealthConnectAvailable -> str(R.string.health_ready)
+                                else -> str(R.string.ready)
                             },
                             containerColor = if (watchStatus.isWatchWithAppReachable) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
@@ -5902,13 +5939,13 @@ private fun SettingsHubScreen(
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OverviewMetricTile(
-                            label = "Training Defaults",
-                            value = "${viewModel.weightUnit.label.uppercase(Locale.US)} · ${viewModel.defaultRestTimerSeconds}s rest",
-                            subtitle = "Step ${viewModel.activeWeightStepDisplayValue} ${viewModel.weightUnit.label} · ${if (viewModel.showRpeColumn) "RPE on" else "RPE off"}",
+                            label = str(R.string.training_defaults),
+                            value = str(R.string.s_rest, viewModel.weightUnit.label.uppercase(Locale.US), viewModel.defaultRestTimerSeconds),
+                            subtitle = str(R.string.step, viewModel.activeWeightStepDisplayValue, viewModel.weightUnit.label, if (viewModel.showRpeColumn) str(R.string.rpe_on) else str(R.string.rpe_off)),
                             modifier = Modifier.weight(1f),
                         )
                         OverviewMetricTile(
-                            label = "Appearance",
+                            label = str(R.string.appearance),
                             value = viewModel.themeConfig.preset.title,
                             subtitle = "${viewModel.themeConfig.mode.label}${if (viewModel.themeConfig.amoledBlack && viewModel.themeConfig.mode != ThemeMode.LIGHT) " · AMOLED" else ""}",
                             modifier = Modifier.weight(1f),
@@ -5916,15 +5953,15 @@ private fun SettingsHubScreen(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OverviewMetricTile(
-                            label = "Health & Watch",
-                            value = if (viewModel.isHealthConnectAvailable) "$grantedCount/${viewModel.healthPermissions.size} HC perms" else "HC unavailable",
-                            subtitle = if (watchStatus.isWatchWithAppReachable) watchStatus.watchModelName else "Watch offline",
+                            label = str(R.string.health_watch),
+                            value = if (viewModel.isHealthConnectAvailable) str(R.string.hc_perms, grantedCount, viewModel.healthPermissions.size) else str(R.string.hc_unavailable),
+                            subtitle = if (watchStatus.isWatchWithAppReachable) watchStatus.watchModelName else str(R.string.watch_offline),
                             modifier = Modifier.weight(1f),
                         )
                         OverviewMetricTile(
-                            label = "Workout Library",
-                            value = "${viewModel.workoutHistory.size} workouts",
-                            subtitle = "${viewModel.routines.size} routines · ${viewModel.exercises.size} exercises",
+                            label = str(R.string.workout_library),
+                            value = str(R.string.workouts_3, viewModel.workoutHistory.size),
+                            subtitle = str(R.string.routines_exercises, viewModel.routines.size, viewModel.exercises.size),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -5933,12 +5970,12 @@ private fun SettingsHubScreen(
         }
 
         // Section: Training & Personalization
-        item { SectionHeader("Training & Personalization") }
+        item { SectionHeader(str(R.string.training_personalization)) }
         item {
             CategoryTile(
-                title = "Workout & Rest Timer",
-                subtitle = "Weight units, step increments, default rest countdown, RPE & wake lock",
-                badgeText = "${viewModel.weightUnit.label.uppercase(Locale.US)} · ${WorkoutMechanics.formatRest(viewModel.defaultRestTimerSeconds)} rest",
+                title = str(R.string.workout_rest_timer),
+                subtitle = str(R.string.weight_units_step_increments_default_rest_co),
+                badgeText = str(R.string.rest_3, viewModel.weightUnit.label.uppercase(Locale.US), WorkoutMechanics.formatRest(viewModel.defaultRestTimerSeconds)),
                 icon = { AppIcons.Barbell(modifier = Modifier.size(22.dp), tint = AccentBlue) },
                 iconBackground = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                 onClick = { onNavigate(SettingsSection.WORKOUT) },
@@ -5946,9 +5983,9 @@ private fun SettingsHubScreen(
         }
         item {
             CategoryTile(
-                title = "Notifications & Timer Sound",
-                subtitle = "Rest timer alert and sound, watch vibration, workout-in-progress notification",
-                badgeText = if (viewModel.restAlertEnabled) viewModel.restAlertSoundTitle else "Alerts off",
+                title = str(R.string.notifications_timer_sound),
+                subtitle = str(R.string.rest_timer_alert_and_sound_watch_vibration_w),
+                badgeText = if (viewModel.restAlertEnabled) viewModel.restAlertSoundTitle else str(R.string.alerts_off),
                 icon = { AppIcons.Tune(modifier = Modifier.size(22.dp), tint = AccentBlue) },
                 iconBackground = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                 onClick = { onNavigate(SettingsSection.NOTIFICATIONS) },
@@ -5956,8 +5993,8 @@ private fun SettingsHubScreen(
         }
         item {
             CategoryTile(
-                title = "Theme & Appearance",
-                subtitle = "Dark/Light display mode, AMOLED black, curated athletic presets & custom palette",
+                title = str(R.string.theme_appearance),
+                subtitle = str(R.string.dark_light_display_mode_amoled_black_curated),
                 badgeText = "${viewModel.themeConfig.preset.title} · ${viewModel.themeConfig.mode.label}",
                 icon = { AppIcons.Palette(modifier = Modifier.size(22.dp), tint = AccentBlue) },
                 iconBackground = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
@@ -5966,9 +6003,9 @@ private fun SettingsHubScreen(
         }
         item {
             CategoryTile(
-                title = "Exercise Library & Media",
-                subtitle = "Animated exercise GIFs, dataset reload, and cached demonstration media",
-                badgeText = "${viewModel.exercises.size} exercises · ${if (viewModel.preferAnimatedExerciseGif) "GIFs on" else "Static images"}",
+                title = str(R.string.exercise_library_media),
+                subtitle = str(R.string.animated_exercise_gifs_dataset_reload_and_ca),
+                badgeText = str(R.string.exercises_2, viewModel.exercises.size, if (viewModel.preferAnimatedExerciseGif) str(R.string.gifs_on) else str(R.string.static_images)),
                 icon = { AppIcons.Analytics(modifier = Modifier.size(22.dp), tint = AccentTertiary) },
                 iconBackground = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                 onClick = { onNavigate(SettingsSection.EXERCISES) },
@@ -5976,12 +6013,12 @@ private fun SettingsHubScreen(
         }
 
         // Section: Integrations & Devices
-        item { SectionHeader("Integrations & Devices") }
+        item { SectionHeader(str(R.string.integrations_devices)) }
         item {
             CategoryTile(
-                title = "Health Connect & Biometrics",
-                subtitle = "Workout sync, calories, heart rate, weight & body fat measurements",
-                badgeText = if (viewModel.isHealthConnectAvailable) "$grantedCount of ${viewModel.healthPermissions.size} permissions" else "Setup required",
+                title = str(R.string.health_connect_biometrics),
+                subtitle = str(R.string.workout_sync_calories_heart_rate_weight_body),
+                badgeText = if (viewModel.isHealthConnectAvailable) str(R.string.of_permissions, grantedCount, viewModel.healthPermissions.size) else str(R.string.setup_required),
                 icon = { AppIcons.HeartPulse(modifier = Modifier.size(22.dp), tint = AccentRed) },
                 iconBackground = AccentRed.copy(alpha = 0.16f),
                 onClick = { onNavigate(SettingsSection.HEALTH_CONNECT) },
@@ -5989,12 +6026,12 @@ private fun SettingsHubScreen(
         }
         item {
             CategoryTile(
-                title = "Wear OS Watch Companion",
-                subtitle = "Live workout mirroring, wrist heart rate stream & watch app launcher",
+                title = str(R.string.wear_os_watch_companion),
+                subtitle = str(R.string.live_workout_mirroring_wrist_heart_rate_stre),
                 badgeText = when {
-                    watchStatus.isWatchWithAppReachable -> "${watchStatus.watchModelName} · Connected"
-                    watchStatus.hasConnectedWatch -> "${watchStatus.watchModelName} · App missing"
-                    else -> "No watch connected"
+                    watchStatus.isWatchWithAppReachable -> str(R.string.connected, watchStatus.watchModelName)
+                    watchStatus.hasConnectedWatch -> str(R.string.app_missing, watchStatus.watchModelName)
+                    else -> str(R.string.no_watch_connected)
                 },
                 icon = { AppIcons.Watch(modifier = Modifier.size(22.dp), tint = GarminBlue) },
                 iconBackground = GarminBlue.copy(alpha = 0.16f),
@@ -6003,8 +6040,8 @@ private fun SettingsHubScreen(
         }
         item {
             CategoryTile(
-                title = "Polar H10 Chest Strap",
-                subtitle = "Live chest-strap heart rate for your sets, zones and calories; more accurate than the wrist while you grip",
+                title = str(R.string.polar_h10_chest_strap),
+                subtitle = str(R.string.live_chest_strap_heart_rate_for_your_sets_zo),
                 badgeText = polarH10Badge(),
                 icon = { AppIcons.HeartPulse(modifier = Modifier.size(22.dp), tint = PulseCoral) },
                 iconBackground = PulseCoral.copy(alpha = 0.16f),
@@ -6015,22 +6052,45 @@ private fun SettingsHubScreen(
         item {
             val aiProvider = viewModel.ai.activeProvider
             CategoryTile(
-                title = "AI Coach",
-                subtitle = "Bring your own model for workout analysis and coach chat: Claude, OpenAI-compatible, Gemini or a local model",
-                badgeText = aiProvider?.label ?: "Not set up",
+                title = str(R.string.ai_coach),
+                subtitle = str(R.string.bring_your_own_model_for_workout_analysis_an),
+                badgeText = aiProvider?.label ?: str(R.string.not_set_up),
                 icon = { AppIcons.Sparkles(modifier = Modifier.size(22.dp), tint = AccentTertiary) },
                 iconBackground = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                 onClick = { onNavigate(SettingsSection.AI) },
             )
         }
 
-        // Section: Data & Storage
-        item { SectionHeader("Data & Storage") }
         item {
             CategoryTile(
-                title = "Backup & Restore",
-                subtitle = "Encrypted file backups, restore, WebDAV cloud sync & automatic schedule",
-                badgeText = "Files & WebDAV",
+                title = str(R.string.voice_title),
+                subtitle = str(R.string.voice_tile_subtitle),
+                badgeText = voiceBadge(viewModel.voice),
+                icon = { AppIcons.Mic(modifier = Modifier.size(22.dp), tint = AccentTertiary) },
+                iconBackground = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                onClick = { onNavigate(SettingsSection.VOICE) },
+            )
+        }
+
+        item {
+            CategoryTile(
+                // In both languages, so it can be found from either.
+                title = if (L10n.isChinese) "${str(R.string.language_title)} · Language" else "${str(R.string.language_title)} · 语言",
+                subtitle = str(R.string.language_tile_subtitle),
+                badgeText = L10n.current(LocalContext.current).shownName,
+                icon = { AppIcons.Globe(modifier = Modifier.size(22.dp), tint = AccentCyan) },
+                iconBackground = AccentCyan.copy(alpha = 0.16f),
+                onClick = { onNavigate(SettingsSection.LANGUAGE) },
+            )
+        }
+
+        // Section: Data & Storage
+        item { SectionHeader(str(R.string.data_storage)) }
+        item {
+            CategoryTile(
+                title = str(R.string.backup_restore),
+                subtitle = str(R.string.encrypted_file_backups_restore_webdav_cloud),
+                badgeText = str(R.string.files_webdav),
                 icon = { AppIcons.Cloud(modifier = Modifier.size(22.dp), tint = AccentBlue) },
                 iconBackground = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                 onClick = { onNavigate(SettingsSection.BACKUP) },
@@ -6038,9 +6098,9 @@ private fun SettingsHubScreen(
         }
         item {
             CategoryTile(
-                title = "Data, Export & Storage",
-                subtitle = "Workout CSV import/export, portable JSON/CSV sharing, storage counts & reset",
-                badgeText = "${viewModel.workoutHistory.size} workouts · ${viewModel.routines.size} routines",
+                title = str(R.string.data_export_storage),
+                subtitle = str(R.string.workout_csv_import_export_portable_json_csv),
+                badgeText = str(R.string.workouts_routines, viewModel.workoutHistory.size, viewModel.routines.size),
                 icon = { AppIcons.Database(modifier = Modifier.size(22.dp), tint = SamsungGreen) },
                 iconBackground = SamsungGreen.copy(alpha = 0.16f),
                 onClick = { onNavigate(SettingsSection.DATA) },
@@ -6062,7 +6122,7 @@ private fun SettingsHubScreen(
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    text = "Local-first & private · Workout logs and preferences stay on your devices.",
+                    text = str(R.string.local_first_private_workout_logs_and_prefere),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary.copy(alpha = 0.55f),
                     textAlign = TextAlign.Center,
@@ -6091,13 +6151,13 @@ private fun WorkoutSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Workout & Rest Timer",
-                subtitle = "Configure weight display units, increment steps, rest countdown, and training toggles.",
+                title = str(R.string.workout_rest_timer),
+                subtitle = str(R.string.configure_weight_display_units_increment_ste),
                 onBack = onBack,
             )
         }
 
-        item { SectionHeader("Units & Step Increment") }
+        item { SectionHeader(str(R.string.units_step_increment)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -6106,7 +6166,7 @@ private fun WorkoutSettingsSubScreen(
                 border = BorderStroke(1.dp, CardOutline),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Weight Unit", color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.weight_unit), color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     SegmentedSwitcher(
                         selectedIndex = WeightUnit.entries.indexOf(viewModel.weightUnit),
                         options = WeightUnit.entries.map { it.label.uppercase(Locale.US) },
@@ -6116,7 +6176,7 @@ private fun WorkoutSettingsSubScreen(
                     HorizontalDivider(color = CardElevated)
 
                     Text(
-                        text = "Weight Step Increment (${viewModel.weightUnit.label.uppercase(Locale.US)})",
+                        text = str(R.string.weight_step_increment, viewModel.weightUnit.label.uppercase(Locale.US)),
                         color = TextPrimary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -6130,10 +6190,10 @@ private fun WorkoutSettingsSubScreen(
             }
         }
 
-        item { SectionHeader("Barbell Plates") }
+        item { SectionHeader(str(R.string.barbell_plates)) }
         item { BarbellPlatesSettingsCard(viewModel) }
 
-        item { SectionHeader("Rest Timer") }
+        item { SectionHeader(str(R.string.rest_timer)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -6142,14 +6202,14 @@ private fun WorkoutSettingsSubScreen(
                 border = BorderStroke(1.dp, CardOutline),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Default Rest Duration", color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.default_rest_duration), color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     RestStepper(
                         seconds = viewModel.defaultRestTimerSeconds,
                         onChange = { viewModel.updateDefaultRestTimer(it) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        "Used for exercises you add. Each exercise can have its own rest time; Off disables the timer.",
+                        str(R.string.used_for_exercises_you_add_each_exercise_can),
                         color = TextSecondary,
                         fontSize = 11.sp
                     )
@@ -6165,20 +6225,20 @@ private fun WorkoutSettingsSubScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Rest Timer Alert & Sound", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.rest_timer_alert_sound), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                if (viewModel.restAlertEnabled) viewModel.restAlertSoundTitle else "Alerts off",
+                                if (viewModel.restAlertEnabled) viewModel.restAlertSoundTitle else str(R.string.alerts_off),
                                 color = AccentCyan,
                                 fontSize = 12.sp
                             )
                         }
-                        Text("Notifications ›", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(str(R.string.notifications), color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
 
-        item { SectionHeader("Session Behavior") }
+        item { SectionHeader(str(R.string.session_behavior)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -6188,22 +6248,22 @@ private fun WorkoutSettingsSubScreen(
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SettingToggleRow(
-                        title = "Enable RPE (1–10 Scale)",
-                        subtitle = "Optional Rate of Perceived Exertion column on workout sets (skippable)",
+                        title = str(R.string.enable_rpe_1_10_scale),
+                        subtitle = str(R.string.optional_rate_of_perceived_exertion_column_o),
                         checked = viewModel.showRpeColumn,
                         onCheckedChange = { viewModel.updateShowRpeColumn(it) }
                     )
                     HorizontalDivider(color = CardElevated)
                     SettingToggleRow(
-                        title = "Auto-Start Rest Timer",
-                        subtitle = "Start countdown automatically when a set is checked",
+                        title = str(R.string.auto_start_rest_timer),
+                        subtitle = str(R.string.start_countdown_automatically_when_a_set_is),
                         checked = viewModel.autoStartRestTimer,
                         onCheckedChange = { viewModel.updateAutoStartRestTimer(it) }
                     )
                     HorizontalDivider(color = CardElevated)
                     SettingToggleRow(
-                        title = "Keep Screen Awake",
-                        subtitle = "Prevent screen sleep while the Active Workout Layer is open",
+                        title = str(R.string.keep_screen_awake),
+                        subtitle = str(R.string.prevent_screen_sleep_while_the_active_workou),
                         checked = viewModel.keepScreenAwake,
                         onCheckedChange = { viewModel.updateKeepScreenAwake(it) }
                     )
@@ -6229,21 +6289,21 @@ private fun BarbellPlatesSettingsCard(viewModel: LiftTrackerViewModel) {
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingToggleRow(
-                title = "Plate Loading Guide",
-                subtitle = "Show the plates for each side under barbell sets",
+                title = str(R.string.plate_loading_guide),
+                subtitle = str(R.string.show_the_plates_for_each_side_under_barbell),
                 checked = viewModel.showPlateCalculator,
                 onCheckedChange = { viewModel.updateShowPlateCalculator(it) }
             )
             if (viewModel.showPlateCalculator) {
                 HorizontalDivider(color = CardElevated)
-                Text("Bar Weight (${unit.uppercase(Locale.US)})", color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.bar_weight, unit.uppercase(Locale.US)), color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 SegmentedSwitcher(
                     selectedIndex = barOptions.indexOf(viewModel.activeBarWeight).coerceAtLeast(0),
                     options = barOptions.map { "${PlateCalculator.formatWeight(it)} $unit" },
                     onSelect = { idx -> viewModel.updateBarWeightInCurrentUnit(barOptions[idx]) }
                 )
                 HorizontalDivider(color = CardElevated)
-                Text("Available Plates (${unit.uppercase(Locale.US)})", color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.available_plates, unit.uppercase(Locale.US)), color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -6266,7 +6326,7 @@ private fun BarbellPlatesSettingsCard(viewModel: LiftTrackerViewModel) {
                     }
                 }
                 Text(
-                    "Tap a size to add or remove it. Plates are loaded in pairs, one on each side.",
+                    str(R.string.tap_a_size_to_add_or_remove_it_plates_are_lo),
                     color = TextSecondary,
                     fontSize = 11.sp
                 )
@@ -6313,8 +6373,8 @@ private fun NotificationSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Notifications & Timer Sound",
-                subtitle = "Get an alert when your rest is over, even with the screen off or the app in the background.",
+                title = str(R.string.notifications_timer_sound),
+                subtitle = str(R.string.get_an_alert_when_your_rest_is_over_even_wit),
                 onBack = onBack,
             )
         }
@@ -6331,8 +6391,8 @@ private fun NotificationSettingsSubScreen(
                     border = BorderStroke(1.dp, AccentAmber),
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Notifications are off for Lift Tracker", color = AccentAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("Rest timer alerts cannot sound or show until notifications are allowed.", color = TextSecondary, fontSize = 12.sp)
+                        Text(str(R.string.notifications_are_off_for_lift_tracker), color = AccentAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(str(R.string.rest_timer_alerts_cannot_sound_or_show_until), color = TextSecondary, fontSize = 12.sp)
                         Button(
                             onClick = {
                                 if (Build.VERSION.SDK_INT >= 33 && !RestTimerAlerts.hasNotificationPermission(context)) {
@@ -6348,14 +6408,14 @@ private fun NotificationSettingsSubScreen(
                             },
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Allow Notifications", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.allow_notifications), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
 
-        item { SectionHeader("Rest Timer Alert") }
+        item { SectionHeader(str(R.string.rest_timer_alert)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -6365,8 +6425,8 @@ private fun NotificationSettingsSubScreen(
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SettingToggleRow(
-                        title = "Alert When Rest Is Over",
-                        subtitle = "Notification with sound at the end of each rest countdown",
+                        title = str(R.string.alert_when_rest_is_over),
+                        subtitle = str(R.string.notification_with_sound_at_the_end_of_each_r),
                         checked = viewModel.restAlertEnabled,
                         onCheckedChange = { viewModel.updateRestAlertEnabled(it) }
                     )
@@ -6381,7 +6441,7 @@ private fun NotificationSettingsSubScreen(
                                         RingtoneManager.EXTRA_RINGTONE_TYPE,
                                         RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_RINGTONE
                                     )
-                                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Rest timer sound")
+                                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, str(R.string.rest_timer_sound))
                                     .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                                     .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
                                     .putExtra(
@@ -6397,43 +6457,43 @@ private fun NotificationSettingsSubScreen(
                                         }
                                     )
                                 runCatching { pickSound.launch(intent) }
-                                    .onFailure { viewModel.settingsStatusMessage = "No sound picker is available on this device." }
+                                    .onFailure { viewModel.settingsStatusMessage = str(R.string.no_sound_picker_is_available_on_this_device) }
                             }
                             .padding(vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Alert Sound", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.alert_sound), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(viewModel.restAlertSoundTitle, color = AccentCyan, fontSize = 12.sp)
                         }
-                        Text("Choose ›", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(str(R.string.choose), color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     HorizontalDivider(color = CardElevated)
                     SettingToggleRow(
-                        title = "Vibrate",
-                        subtitle = "Vibrate with the alert",
+                        title = str(R.string.vibrate),
+                        subtitle = str(R.string.vibrate_with_the_alert),
                         checked = viewModel.restAlertVibrate,
                         onCheckedChange = { viewModel.updateRestAlertVibrate(it) }
                     )
                     HorizontalDivider(color = CardElevated)
                     SettingToggleRow(
-                        title = "Sound On",
-                        subtitle = "Loudness follows the phone's notification volume; Do Not Disturb can silence it",
+                        title = str(R.string.sound_on),
+                        subtitle = str(R.string.loudness_follows_the_phones_notification_vol),
                         checked = viewModel.restTimerVolumeFloat > 0.02f,
                         onCheckedChange = { viewModel.updateRestTimerVolume(if (it) "normal" else "off") }
                     )
                     if (!exactAlarms) {
                         Text(
-                            "Exact alarms are not allowed for this app, so the alert can arrive a little late when the phone is idle.",
+                            str(R.string.exact_alarms_are_not_allowed_for_this_app_so),
                             color = AccentAmber,
                             fontSize = 11.sp
                         )
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallActionChip("🔔 Test Alert") { viewModel.testRestAlert() }
-                        SmallActionChip("System notification settings") {
+                        SmallActionChip(str(R.string.test_alert)) { viewModel.testRestAlert() }
+                        SmallActionChip(str(R.string.system_notification_settings)) {
                             runCatching {
                                 context.startActivity(
                                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -6451,7 +6511,7 @@ private fun NotificationSettingsSubScreen(
 
 @Composable
 private fun NotificationExtrasCards(viewModel: LiftTrackerViewModel) {
-    SectionHeader("Watch")
+    SectionHeader(str(R.string.watch))
     Spacer(modifier = Modifier.height(8.dp))
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -6461,27 +6521,27 @@ private fun NotificationExtrasCards(viewModel: LiftTrackerViewModel) {
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingToggleRow(
-                title = "Vibrate on Watch",
-                subtitle = "Buzz the watch when the rest is over",
+                title = str(R.string.vibrate_on_watch),
+                subtitle = str(R.string.buzz_the_watch_when_the_rest_is_over),
                 checked = viewModel.watchAlertVibrate,
                 onCheckedChange = { viewModel.updateWatchAlert(vibrate = it) }
             )
             HorizontalDivider(color = CardElevated)
             SettingToggleRow(
-                title = "Sound on Watch",
-                subtitle = "Play the watch's notification sound (watches with a speaker)",
+                title = str(R.string.sound_on_watch),
+                subtitle = str(R.string.play_the_watchs_notification_sound_watches_w),
                 checked = viewModel.watchAlertSound,
                 onCheckedChange = { viewModel.updateWatchAlert(sound = it) }
             )
             Text(
-                "Needs the Lift Tracker watch app, and \"Alert When Rest Is Over\" switched on above.",
+                str(R.string.needs_the_lift_tracker_watch_app_and_alert_w),
                 color = TextSecondary,
                 fontSize = 11.sp
             )
         }
     }
     Spacer(modifier = Modifier.height(14.dp))
-    SectionHeader("Workout In Progress")
+    SectionHeader(str(R.string.workout_in_progress))
     Spacer(modifier = Modifier.height(8.dp))
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -6491,8 +6551,8 @@ private fun NotificationExtrasCards(viewModel: LiftTrackerViewModel) {
     ) {
         Column(Modifier.padding(14.dp)) {
             SettingToggleRow(
-                title = "Keep a Workout Notification",
-                subtitle = "Stays up during a workout with the next set, the rest countdown, and buttons: Complete set, Skip rest, −15s, +15s",
+                title = str(R.string.keep_a_workout_notification),
+                subtitle = str(R.string.stays_up_during_a_workout_with_the_next_set),
                 checked = viewModel.workoutNotificationEnabled,
                 onCheckedChange = { viewModel.updateWorkoutNotificationEnabled(it) }
             )
@@ -6518,11 +6578,11 @@ private fun LiveUpdatesRow() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     SettingToggleRow(
-        title = "Live Updates & Now Bar",
+        title = str(R.string.live_updates_now_bar),
         subtitle = if (allowed) {
-            "The workout shows in the status bar chip, on the lock screen and in the Samsung Now Bar"
+            str(R.string.the_workout_shows_in_the_status_bar_chip_on)
         } else {
-            "Off in system settings — turn on to show the workout in the status bar chip and the Samsung Now Bar"
+            str(R.string.off_in_system_settings_turn_on_to_show_the_w)
         },
         checked = allowed,
         onCheckedChange = {
@@ -6557,8 +6617,8 @@ private fun BackupSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Backup & Restore",
-                subtitle = "Save everything to a file or a WebDAV folder, by hand or on a schedule, and bring it back on this or another phone.",
+                title = str(R.string.backup_restore),
+                subtitle = str(R.string.save_everything_to_a_file_or_a_webdav_folder),
                 onBack = onBack,
             )
         }
@@ -6568,7 +6628,7 @@ private fun BackupSettingsSubScreen(
         viewModel.backupMessage?.let { msg ->
             item { StatusMessageCard(msg) { viewModel.backupMessage = null } }
         }
-        item { SectionHeader("Local File Backup & Restore") }
+        item { SectionHeader(str(R.string.local_file_backup_restore)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -6579,23 +6639,23 @@ private fun BackupSettingsSubScreen(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     BackupRow(
                         title = BackupKind.CONFIG.label,
-                        subtitle = "Units, rest timer, theme and notification choices, your AI providers and picture model with their keys, and the exercises you created (with pictures). Always password-protected.",
+                        subtitle = str(R.string.units_rest_timer_theme_and_notification_choi),
                         enabled = ready,
                         onBackup = { asking = BackupKind.CONFIG }
                     )
                     HorizontalDivider(color = CardElevated)
                     BackupRow(
                         title = BackupKind.DATA.label,
-                        subtitle = "${viewModel.workoutHistory.size} logged workouts, ${viewModel.routines.size} routines, your exercises with their pictures, body measurements, AI chats and analyses. Password optional.",
+                        subtitle = str(R.string.logged_workouts_routines_your_exercises_with, viewModel.workoutHistory.size, viewModel.routines.size),
                         enabled = ready,
                         onBackup = { asking = BackupKind.DATA }
                     )
                     HorizontalDivider(color = CardElevated)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Restore from a backup", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.restore_from_a_backup), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                "Settings or data — the file says which. You'll see what's in it before anything is replaced.",
+                                str(R.string.settings_or_data_the_file_says_which_youll_s),
                                 color = TextSecondary,
                                 fontSize = 11.sp
                             )
@@ -6606,29 +6666,29 @@ private fun BackupSettingsSubScreen(
                             enabled = ready,
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Restore", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.restore), color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
-        item { SectionHeader("WebDAV") }
+        item { SectionHeader(str(R.string.webdav)) }
         item { WebDavBackupCard(viewModel) }
-        item { SectionHeader("Automatic Backup") }
+        item { SectionHeader(str(R.string.automatic_backup)) }
         item { AutoBackupCard(viewModel) }
     }
 
     asking?.let { kind ->
         BackupPasswordDialog(
-            title = "Back up ${kind.phrase}",
+            title = str(R.string.back_up, kind.phrase),
             message = if (kind == BackupKind.CONFIG) {
-                "This backup holds your API keys, so it is encrypted. You need this password to restore it — it cannot be recovered."
+                str(R.string.this_backup_holds_your_api_keys_so_it_is_enc)
             } else {
-                "Add a password to encrypt the file, or leave both fields empty for a plain zip."
+                str(R.string.add_a_password_to_encrypt_the_file_or_leave)
             },
             passwordRequired = kind == BackupKind.CONFIG,
             confirmTwice = true,
-            confirmLabel = "Choose File",
+            confirmLabel = str(R.string.choose_file),
             onDismiss = { asking = null },
             onConfirm = { password ->
                 asking = null
@@ -6640,11 +6700,11 @@ private fun BackupSettingsSubScreen(
     }
     if (viewModel.restoreNeedsPassword) {
         BackupPasswordDialog(
-            title = "Encrypted backup",
-            message = viewModel.backupMessage ?: "Enter the password this backup was made with.",
+            title = str(R.string.encrypted_backup),
+            message = viewModel.backupMessage ?: str(R.string.enter_the_password_this_backup_was_made_with),
             passwordRequired = true,
             confirmTwice = false,
-            confirmLabel = "Open",
+            confirmLabel = str(R.string.open),
             onDismiss = { viewModel.cancelRestore() },
             onConfirm = { password -> password?.let { viewModel.submitRestorePassword(it) } }
         )
@@ -6656,16 +6716,16 @@ private fun BackupSettingsSubScreen(
             containerColor = CardDark,
             titleContentColor = TextPrimary,
             textContentColor = TextSecondary,
-            title = { Text("Restore ${m.kind.phrase}?", fontWeight = FontWeight.Bold) },
+            title = { Text(str(R.string.restore_2, m.kind.phrase), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Made ${m.createdAt.replace('T', ' ')} on ${m.device}" + if (m.appVersion.isNotBlank()) " (app ${m.appVersion})" else "", fontSize = 12.sp)
-                    Text("Contains: ${m.summary()}", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.made_on, m.createdAt.replace('T', ' '), m.device) + if (m.appVersion.isNotBlank()) str(R.string.app, m.appVersion) else "", fontSize = 12.sp)
+                    Text(str(R.string.contains, m.summary()), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (m.kind == BackupKind.CONFIG) {
-                            "Your current settings, AI providers and picture model on this phone will be replaced. The backup's custom exercises are added to yours. Workouts and routines are not touched."
+                            str(R.string.your_current_settings_ai_providers_and_pictu)
                         } else {
-                            "ALL workouts, routines, custom exercises, body measurements and AI history on this phone will be replaced by the backup's. This cannot be undone."
+                            str(R.string.all_workouts_routines_custom_exercises_body)
                         },
                         color = AccentAmber,
                         fontSize = 12.sp
@@ -6676,10 +6736,10 @@ private fun BackupSettingsSubScreen(
                 Button(
                     onClick = { viewModel.confirmRestore() },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
-                ) { Text("Replace & Restore", color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text(str(R.string.replace_restore), color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.cancelRestore() }) { Text("Cancel", color = TextSecondary) }
+                TextButton(onClick = { viewModel.cancelRestore() }) { Text(str(R.string.cancel), color = TextSecondary) }
             }
         )
     }
@@ -6694,7 +6754,7 @@ private fun BackupRow(title: String, subtitle: String, enabled: Boolean, onBacku
         }
         Spacer(modifier = Modifier.width(8.dp))
         Button(onClick = onBackup, enabled = enabled, shape = RoundedCornerShape(10.dp)) {
-            Text("Back up", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.back_up_2), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -6728,7 +6788,7 @@ internal fun BackupPasswordDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(if (passwordRequired) "Password" else "Password (optional)") },
+                    label = { Text(if (passwordRequired) str(R.string.password) else str(R.string.password_optional)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = passwordKeys,
                     singleLine = true,
@@ -6738,7 +6798,7 @@ internal fun BackupPasswordDialog(
                     OutlinedTextField(
                         value = repeat,
                         onValueChange = { repeat = it },
-                        label = { Text("Repeat password") },
+                        label = { Text(str(R.string.repeat_password)) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = passwordKeys,
                         isError = mismatch && repeat.isNotEmpty(),
@@ -6747,8 +6807,8 @@ internal fun BackupPasswordDialog(
                     )
                 }
                 when {
-                    tooShort -> Text("Use at least 6 characters.", color = AccentAmber, fontSize = 11.sp)
-                    mismatch && repeat.isNotEmpty() -> Text("The passwords don't match.", color = AccentAmber, fontSize = 11.sp)
+                    tooShort -> Text(str(R.string.use_at_least_6_characters), color = AccentAmber, fontSize = 11.sp)
+                    mismatch && repeat.isNotEmpty() -> Text(str(R.string.the_passwords_dont_match), color = AccentAmber, fontSize = 11.sp)
                 }
             }
         },
@@ -6757,7 +6817,7 @@ internal fun BackupPasswordDialog(
                 Text(confirmLabel, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel), color = TextSecondary) } }
     )
 }
 
@@ -6815,13 +6875,13 @@ private fun AppearanceSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Theme & Appearance",
-                subtitle = "Customize display mode, select a curated color preset, or craft your own palette.",
+                title = str(R.string.theme_appearance),
+                subtitle = str(R.string.customize_display_mode_select_a_curated_colo),
                 onBack = onBack,
                 trailingAction = {
                     if (themeConfig != ThemeConfig()) {
                         TextButton(onClick = { onUpdateTheme(ThemeConfig()) }) {
-                            Text("Reset")
+                            Text(str(R.string.reset))
                         }
                     }
                 },
@@ -6843,7 +6903,7 @@ private fun AppearanceSubScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Live Theme Preview",
+                            text = str(R.string.live_theme_preview),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = AccentBlue,
@@ -6857,19 +6917,19 @@ private fun AppearanceSubScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatusBadge(
-                            text = "Bench · 105 kg",
+                            text = str(R.string.bench_105_kg),
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),
                         )
                         StatusBadge(
-                            text = "HR · 148 bpm",
+                            text = str(R.string.hr_148_bpm),
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.weight(1f),
                         )
                         StatusBadge(
-                            text = "PR Streak ★",
+                            text = str(R.string.pr_streak),
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.weight(1f),
@@ -6880,7 +6940,7 @@ private fun AppearanceSubScreen(
         }
 
         // Display Mode
-        item { SectionHeader("Display Mode") }
+        item { SectionHeader(str(R.string.display_mode)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -6897,9 +6957,9 @@ private fun AppearanceSubScreen(
                     if (themeConfig.mode != ThemeMode.LIGHT) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("AMOLED Pure Black", color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(str(R.string.amoled_pure_black), color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    text = "Uses true #000000 pitch-black background in dark mode for OLED screens.",
+                                    text = str(R.string.uses_true_000000_pitch_black_background_in_d),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary,
                                 )
@@ -6916,7 +6976,7 @@ private fun AppearanceSubScreen(
         }
 
         // Color Presets
-        item { SectionHeader("Curated Color Presets") }
+        item { SectionHeader(str(R.string.curated_color_presets)) }
         items(ThemePreset.selectablePresets.chunked(2), key = { it.first().name }) { rowPresets ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -6997,7 +7057,7 @@ private fun AppearanceSubScreen(
         }
 
         // Custom Palette Editor
-        item { SectionHeader("Custom Accent Palette") }
+        item { SectionHeader(str(R.string.custom_accent_palette)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -7007,14 +7067,14 @@ private fun AppearanceSubScreen(
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Fine-tune individual accent roles with swatches, hex codes, or RGB sliders.",
+                        text = str(R.string.fine_tune_individual_accent_roles_with_swatc),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                     )
 
                     SegmentedSwitcher(
                         selectedIndex = editingSlot,
-                        options = listOf("Primary", "Secondary", "Tertiary"),
+                        options = listOf(str(R.string.primary), str(R.string.secondary), str(R.string.tertiary)),
                         onSelect = { editingSlot = it },
                     )
 
@@ -7067,7 +7127,7 @@ private fun AppearanceSubScreen(
                                     applySlotColor(parsed)
                                 }
                             },
-                            label = { Text("Hex Color (#RRGGBB)") },
+                            label = { Text(str(R.string.hex_color_rrggbb)) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
@@ -7162,8 +7222,8 @@ private fun ExerciseLibrarySettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Exercise Library",
-                subtitle = "Your own exercises, the built-in dataset, animated GIFs and the media cache.",
+                title = str(R.string.exercise_library),
+                subtitle = str(R.string.your_own_exercises_the_built_in_dataset_anim),
                 onBack = onBack,
             )
         }
@@ -7183,7 +7243,7 @@ private fun ExerciseLibrarySettingsSubScreen(
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Loaded Exercises: ${viewModel.exercises.size}",
+                        text = str(R.string.loaded_exercises, viewModel.exercises.size),
                         color = TextPrimary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold
@@ -7196,8 +7256,8 @@ private fun ExerciseLibrarySettingsSubScreen(
                     )
                     HorizontalDivider(color = CardElevated)
                     SettingToggleRow(
-                        title = "Animate Exercise GIFs",
-                        subtitle = "Play animated demonstration GIFs in How-To & workout guides",
+                        title = str(R.string.animate_exercise_gifs),
+                        subtitle = str(R.string.play_animated_demonstration_gifs_in_how_to_w),
                         checked = viewModel.preferAnimatedExerciseGif,
                         onCheckedChange = { viewModel.updatePreferAnimatedGif(it) }
                     )
@@ -7211,7 +7271,7 @@ private fun ExerciseLibrarySettingsSubScreen(
                             border = BorderStroke(1.dp, CardOutline),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Reload Dataset", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.reload_dataset), color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         OutlinedButton(
                             onClick = { viewModel.clearMediaCache() },
@@ -7219,7 +7279,7 @@ private fun ExerciseLibrarySettingsSubScreen(
                             border = BorderStroke(1.dp, CardOutline),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Clear Image Cache", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.clear_image_cache), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -7241,8 +7301,8 @@ private fun HealthConnectSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Health Connect",
-                subtitle = "Sync workouts, watch heart rate, body weight, and body fat percentage.",
+                title = str(R.string.health_connect),
+                subtitle = str(R.string.sync_workouts_watch_heart_rate_body_weight_a),
                 onBack = onBack,
             )
         }
@@ -7274,8 +7334,8 @@ private fun WatchSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Wear OS Watch",
-                subtitle = "Monitor companion watch connectivity, live heart rate, and remote launch.",
+                title = str(R.string.wear_os_watch),
+                subtitle = str(R.string.monitor_companion_watch_connectivity_live_he),
                 onBack = onBack,
             )
         }
@@ -7307,8 +7367,8 @@ private fun DataAndStorageSettingsSubScreen(
     ) {
         item {
             SubScreenHeader(
-                title = "Data, Export & Storage",
-                subtitle = "Import or export CSV and JSON data, review SQLite storage counts, or reset app data.",
+                title = str(R.string.data_export_storage),
+                subtitle = str(R.string.import_or_export_csv_and_json_data_review_sq),
                 onBack = onBack,
             )
         }
@@ -7317,7 +7377,7 @@ private fun DataAndStorageSettingsSubScreen(
             item { StatusMessageCard(msg) { viewModel.settingsStatusMessage = null } }
         }
 
-        item { SectionHeader("Local Storage & Reset") }
+        item { SectionHeader(str(R.string.local_storage_reset)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -7328,15 +7388,15 @@ private fun DataAndStorageSettingsSubScreen(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OverviewMetricTile(
-                            label = "Logged Workouts",
+                            label = str(R.string.logged_workouts),
                             value = "${viewModel.workoutHistory.size}",
-                            subtitle = "Stored in SQLite",
+                            subtitle = str(R.string.stored_in_sqlite),
                             modifier = Modifier.weight(1f),
                         )
                         OverviewMetricTile(
-                            label = "Routines",
+                            label = str(R.string.routines),
                             value = "${viewModel.routines.size}",
-                            subtitle = "Active templates",
+                            subtitle = str(R.string.active_templates),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -7347,37 +7407,37 @@ private fun DataAndStorageSettingsSubScreen(
                         OutlinedButton(
                             onClick = {
                                 viewModel.requestConfirmation(
-                                    title = "Clear workout history?",
-                                    message = "All ${viewModel.workoutHistory.size} logged workouts will be permanently deleted from this device. Routines and settings are kept. This cannot be undone.",
-                                    confirmLabel = "Clear history"
+                                    title = str(R.string.clear_workout_history),
+                                    message = str(R.string.all_logged_workouts_will_be_permanently_dele, viewModel.workoutHistory.size),
+                                    confirmLabel = str(R.string.clear_history)
                                 ) { viewModel.clearWorkoutHistory() }
                             },
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, AccentAmber.copy(alpha = 0.5f)),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Clear History", color = AccentAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.clear_history_2), color = AccentAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = {
                                 viewModel.requestConfirmation(
-                                    title = "Reset everything?",
-                                    message = "Your workout history, routines and preferences will be replaced with the app defaults, and any workout in progress is discarded. This cannot be undone.",
-                                    confirmLabel = "Reset"
+                                    title = str(R.string.reset_everything),
+                                    message = str(R.string.your_workout_history_routines_and_preference),
+                                    confirmLabel = str(R.string.reset)
                                 ) { viewModel.resetAppDefaults() }
                             },
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = Color.White),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Reset Defaults", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.reset_defaults), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
 
-        item { SectionHeader("Import & Export") }
+        item { SectionHeader(str(R.string.import_export)) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -7413,9 +7473,9 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
 
     Text(
         text = when (viewModel.healthConnectSdkStatus) {
-            WorkoutMechanics.HEALTH_CONNECT_SDK_AVAILABLE -> "Available"
-            WorkoutMechanics.HEALTH_CONNECT_SDK_UPDATE_REQUIRED -> "Needs install or update"
-            else -> "Not available on this device"
+            WorkoutMechanics.HEALTH_CONNECT_SDK_AVAILABLE -> str(R.string.available)
+            WorkoutMechanics.HEALTH_CONNECT_SDK_UPDATE_REQUIRED -> str(R.string.needs_install_or_update)
+            else -> str(R.string.not_available_on_this_device)
         },
         color = if (available) AccentGreen else AccentAmber,
         fontSize = 14.sp,
@@ -7423,8 +7483,8 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
     )
     Spacer(modifier = Modifier.height(4.dp))
     SettingToggleRow(
-        title = "Auto-Sync Finished Workouts",
-        subtitle = "Write each workout, its calories and watch heart rate to Health Connect",
+        title = str(R.string.auto_sync_finished_workouts),
+        subtitle = str(R.string.write_each_workout_its_calories_and_watch_he),
         checked = viewModel.autoSyncWorkoutsToHealthConnect,
         onCheckedChange = { viewModel.updateAutoSyncHealthConnect(it) }
     )
@@ -7437,28 +7497,28 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
     ) {
         if (available) {
             if (grantedCount < viewModel.healthPermissions.size) {
-                SmallActionChip("Grant permissions") {
+                SmallActionChip(str(R.string.grant_permissions)) {
                     permissionLauncher.launch(viewModel.healthPermissionsToRequest)
                 }
             }
-            SmallActionChip("Manage in Health Connect") {
+            SmallActionChip(str(R.string.manage_in_health_connect)) {
                 viewModel.healthConnectManageIntent()?.let { intent ->
                     runCatching { context.startActivity(intent) }
                 }
             }
             if (viewModel.canWriteWorkoutsToHealthConnect && unsyncedCount > 0) {
-                SmallActionChip("Sync $unsyncedCount workout(s)") {
+                SmallActionChip(str(R.string.sync_workout_s, unsyncedCount)) {
                     viewModel.syncAllUnsyncedWorkoutsToHealthConnect()
                 }
             }
         } else if (viewModel.healthConnectSdkStatus == WorkoutMechanics.HEALTH_CONNECT_SDK_UPDATE_REQUIRED) {
-            SmallActionChip("Install Health Connect") {
+            SmallActionChip(str(R.string.install_health_connect)) {
                 viewModel.healthConnectInstallIntent()?.let { intent ->
                     runCatching { context.startActivity(intent) }
                 }
             }
         }
-        SmallActionChip("↻ Refresh") { viewModel.refreshHealthConnectState() }
+        SmallActionChip(str(R.string.refresh)) { viewModel.refreshHealthConnectState() }
     }
 
     Spacer(modifier = Modifier.height(12.dp))
@@ -7470,22 +7530,22 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Weight & Body Fat", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        SmallActionChip(if (viewModel.isMeasurementSyncInProgress) "Syncing…" else "↻ Sync now") {
+        Text(str(R.string.weight_body_fat), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        SmallActionChip(if (viewModel.isMeasurementSyncInProgress) str(R.string.syncing) else str(R.string.sync_now)) {
             viewModel.syncMeasurementsFromHealthConnect()
         }
     }
     Text(
-        text = "Latest: " +
-            (viewModel.latestWeightKg?.let { WorkoutMechanics.formatWeight(it, viewModel.weightUnit) } ?: "no weight") +
-            " • " + (viewModel.latestBodyFatPercent?.let { "$it % body fat" } ?: "no body fat") +
-            (viewModel.lastMeasurementSyncLabel?.let { "\nLast synced $it" } ?: ""),
+        text = str(R.string.latest) +
+            (viewModel.latestWeightKg?.let { WorkoutMechanics.formatWeight(it, viewModel.weightUnit) } ?: str(R.string.no_weight)) +
+            " • " + (viewModel.latestBodyFatPercent?.let { str(R.string.body_fat_2, it) } ?: str(R.string.no_body_fat)) +
+            (viewModel.lastMeasurementSyncLabel?.let { str(R.string.last_synced, it) } ?: ""),
         color = AccentCyan,
         fontSize = 12.sp
     )
     SettingToggleRow(
-        title = "Sync From Health Connect Automatically",
-        subtitle = "Pull new, edited and deleted weight and body fat records when the app opens",
+        title = str(R.string.sync_from_health_connect_automatically),
+        subtitle = str(R.string.pull_new_edited_and_deleted_weight_and_body),
         checked = viewModel.autoSyncMeasurementsFromHealthConnect,
         onCheckedChange = { viewModel.updateAutoSyncMeasurements(it) }
     )
@@ -7498,7 +7558,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
         OutlinedTextField(
             value = weightInput,
             onValueChange = { weightInput = it },
-            label = { Text("Weight (kg)") },
+            label = { Text(str(R.string.weight_kg)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f),
@@ -7509,7 +7569,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
             onClick = { weightInput.toDoubleOrNull()?.let { viewModel.writeBodyMeasurement("write_weight", it) } },
             shape = RoundedCornerShape(10.dp),
         ) {
-            Text("Save", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.save_2), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
     Spacer(modifier = Modifier.height(6.dp))
@@ -7521,7 +7581,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
         OutlinedTextField(
             value = bodyFatInput,
             onValueChange = { bodyFatInput = it },
-            label = { Text("Body fat (%)") },
+            label = { Text(str(R.string.body_fat_3)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f),
@@ -7532,12 +7592,12 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
             onClick = { bodyFatInput.toDoubleOrNull()?.let { viewModel.writeBodyMeasurement("write_bodyFat", it) } },
             shape = RoundedCornerShape(10.dp),
         ) {
-            Text("Save", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.save_2), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
     if (viewModel.bodyMeasurements.isEmpty()) {
-        Text("No body measurements synced yet.", color = TextSecondary, fontSize = 12.sp)
+        Text(str(R.string.no_body_measurements_synced_yet), color = TextSecondary, fontSize = 12.sp)
     }
     // Newest of each kind: daily resting heart rates would otherwise fill the list.
     viewModel.bodyMeasurements.distinctBy { it.unit }.forEach { bm ->
@@ -7568,7 +7628,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
     HorizontalDivider(color = CardElevated)
     Spacer(modifier = Modifier.height(10.dp))
 
-    Text("Permissions", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Text(str(R.string.permissions), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     viewModel.healthPermissions.forEach { perm ->
         Row(
             modifier = Modifier
@@ -7578,7 +7638,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = perm.description,
+                text = perm.shownDescription,
                 color = TextSecondary,
                 fontSize = 11.sp,
                 modifier = Modifier
@@ -7586,7 +7646,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
                     .padding(end = 8.dp)
             )
             Text(
-                text = if (perm.granted) "✓ Granted" else "Not granted",
+                text = if (perm.granted) str(R.string.granted) else str(R.string.not_granted),
                 color = if (perm.granted) AccentGreen else TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -7598,7 +7658,7 @@ private fun HealthConnectSettingsContent(viewModel: LiftTrackerViewModel) {
         Spacer(modifier = Modifier.height(10.dp))
         HorizontalDivider(color = CardElevated)
         Spacer(modifier = Modifier.height(10.dp))
-        Text("Recent Sync Activity", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(str(R.string.recent_sync_activity), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         viewModel.healthExportLogs.take(5).forEach { log ->
             Spacer(modifier = Modifier.height(6.dp))
             Text("${log.timestampLabel} • ${log.summary}", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -7617,17 +7677,17 @@ private fun WatchSettingsContent(viewModel: LiftTrackerViewModel) {
         Spacer(modifier = Modifier.height(8.dp))
     }
     Text(
-        text = status.watchModelName,
+        text = status.watchModelName.ifBlank { str(R.string.no_watch_connected) },
         color = TextPrimary,
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold
     )
     Text(
         text = when {
-            status.isWatchWithAppReachable -> "Watch app is connected. Workouts mirror to your wrist, and you can log sets from the watch."
-            status.hasWatchAppInstalled -> "Watch app is installed but the watch is out of reach."
-            status.hasConnectedWatch -> "Install Lift Tracker on the watch to control workouts from your wrist."
-            else -> "Pair a Wear OS watch with this phone to use the companion app."
+            status.isWatchWithAppReachable -> str(R.string.watch_app_is_connected_workouts_mirror_to_yo)
+            status.hasWatchAppInstalled -> str(R.string.watch_app_is_installed_but_the_watch_is_out)
+            status.hasConnectedWatch -> str(R.string.install_lift_tracker_on_the_watch_to_control)
+            else -> str(R.string.pair_a_wear_os_watch_with_this_phone_to_use)
         },
         color = TextSecondary,
         fontSize = 12.sp
@@ -7639,31 +7699,31 @@ private fun WatchSettingsContent(viewModel: LiftTrackerViewModel) {
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             MetricPill(
-                "WATCH",
-                if (status.hasConnectedWatch) "Connected" else "None",
+                str(R.string.watch_2),
+                if (status.hasConnectedWatch) str(R.string.connected_2) else str(R.string.none),
                 if (status.hasConnectedWatch) AccentGreen else AccentRed
             )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             MetricPill(
-                "WATCH APP",
-                if (status.hasWatchAppInstalled) "Installed" else "Missing",
+                str(R.string.watch_app),
+                if (status.hasWatchAppInstalled) str(R.string.installed) else str(R.string.missing),
                 if (status.hasWatchAppInstalled) AccentGreen else AccentAmber
             )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             MetricPill(
-                "REACHABLE",
-                if (status.isWatchWithAppReachable) "Yes" else "No",
+                str(R.string.reachable),
+                if (status.isWatchWithAppReachable) str(R.string.yes) else str(R.string.no),
                 if (status.isWatchWithAppReachable) AccentGreen else AccentAmber
             )
         }
     }
     Spacer(modifier = Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SmallActionChip("↻ Refresh") { viewModel.refreshWatchStatus() }
+        SmallActionChip(str(R.string.refresh)) { viewModel.refreshWatchStatus() }
         if (status.hasConnectedWatch) {
-            SmallActionChip("Open app on watch") { viewModel.launchAppOnWear() }
+            SmallActionChip(str(R.string.open_app_on_watch)) { viewModel.launchAppOnWear() }
         }
     }
 }
@@ -7768,7 +7828,7 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
         ActivityResultContracts.CreateDocument(ExportFormat.CSV.mimeType)
     ) { uri ->
         if (uri != null) {
-            viewModel.writeTextToUri(uri, viewModel.buildWorkoutHistoryCsv(), "Saved ${viewModel.workoutHistory.size} workouts as a history CSV.")
+            viewModel.writeTextToUri(uri, viewModel.buildWorkoutHistoryCsv(), str(R.string.saved_workouts_as_a_history_csv, viewModel.workoutHistory.size))
         }
     }
     val openHistoryCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -7781,18 +7841,16 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri(name, uri)
-        runCatching { context.startActivity(Intent.createChooser(send, "Share workout export")) }
+        runCatching { context.startActivity(Intent.createChooser(send, str(R.string.share_workout_export))) }
     }
 
     fun share(format: ExportFormat) =
         shareUri(ExportProvider.uriFor(context, format), format.mimeType, WorkoutExporter.suggestedFileName(format))
 
-    Text("WORKOUT HISTORY (CSV)", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    Text(str(R.string.workout_history_csv), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Spacer(modifier = Modifier.height(4.dp))
     Text(
-        text = "One row per set (title, start_time, exercise_title, set_type, weight, reps, distance_km, duration_seconds, rpe) — " +
-            "the layout other strength trackers export. Importing the same file twice does not create duplicates. " +
-            "Exported weights use your current unit (${viewModel.weightUnit.label}).",
+        text = str(R.string.one_row_per_set_title_start_time_exercise_ti, viewModel.weightUnit.label),
         color = TextSecondary,
         fontSize = 12.sp
     )
@@ -7807,7 +7865,7 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.weight(1f)
         ) {
-            Text(if (viewModel.isImportInProgress) "Importing…" else "Import CSV", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (viewModel.isImportInProgress) str(R.string.importing) else str(R.string.import_csv), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         OutlinedButton(
             onClick = { saveHistoryCsv.launch("lift-tracker-workouts.csv") },
@@ -7815,16 +7873,16 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
             border = BorderStroke(1.dp, CardOutline),
             modifier = Modifier.weight(1f)
         ) {
-            Text("Export CSV", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.export_csv), color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
     Spacer(modifier = Modifier.height(6.dp))
-    SmallActionChip("Share history CSV") {
+    SmallActionChip(str(R.string.share_history_csv)) {
         shareUri(ExportProvider.historyCsvUri(context), ExportFormat.CSV.mimeType, "lift-tracker-workouts.csv")
     }
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        text = "Routines are imported, exported and shared as JSON from the Routines tab.",
+        text = str(R.string.routines_are_imported_exported_and_shared_as),
         color = TextSecondary,
         fontSize = 12.sp
     )
@@ -7832,10 +7890,10 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
     Spacer(modifier = Modifier.height(14.dp))
     HorizontalDivider(color = CardElevated)
     Spacer(modifier = Modifier.height(14.dp))
-    Text("PORTABLE DATA EXPORT (JSON / CSV)", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    Text(str(R.string.portable_data_export_json_csv), color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Spacer(modifier = Modifier.height(4.dp))
     Text(
-        text = "JSON holds every workout and routine. The detailed CSV has one row per set with ids and estimated 1RM. Weights are always in kg.",
+        text = str(R.string.json_holds_every_workout_and_routine_the_det),
         color = TextSecondary,
         fontSize = 12.sp
     )
@@ -7850,7 +7908,7 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
             border = BorderStroke(1.dp, CardOutline),
             modifier = Modifier.weight(1f)
         ) {
-            Text("Save JSON", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.save_json), color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         OutlinedButton(
             onClick = { saveCsv.launch(WorkoutExporter.suggestedFileName(ExportFormat.CSV)) },
@@ -7858,12 +7916,12 @@ private fun DataExportContent(viewModel: LiftTrackerViewModel) {
             border = BorderStroke(1.dp, CardOutline),
             modifier = Modifier.weight(1f)
         ) {
-            Text("Save detailed CSV", color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.save_detailed_csv), color = AccentBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
     Spacer(modifier = Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SmallActionChip("Share workouts JSON") { share(ExportFormat.JSON) }
-        SmallActionChip("Share detailed CSV") { share(ExportFormat.CSV) }
+        SmallActionChip(str(R.string.share_workouts_json)) { share(ExportFormat.JSON) }
+        SmallActionChip(str(R.string.share_detailed_csv)) { share(ExportFormat.CSV) }
     }
 }

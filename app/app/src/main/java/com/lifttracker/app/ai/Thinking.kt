@@ -1,5 +1,8 @@
 package com.lifttracker.app.ai
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import com.google.gson.JsonObject
 import kotlin.math.abs
 
@@ -8,15 +11,18 @@ import kotlin.math.abs
  * least to most effort; which levels a model actually accepts comes from [Thinking.levelsFor].
  * Stored by name, so entries may be added but not renamed.
  */
-enum class ThinkingLevel(val label: String, val apiValue: String?, val description: String) {
-    DEFAULT("Default", null, "Model decides / unchanged"),
-    OFF("Off", "off", "Disable thinking where supported"),
-    MINIMAL("Minimal", "minimal", "Near-off thinking, fastest"),
-    LOW("Low", "low", "Fast, light reasoning"),
-    MEDIUM("Medium", "medium", "Balanced reasoning effort"),
-    HIGH("High", "high", "Deep thinking"),
-    XHIGH("Extra High", "xhigh", "Extended reasoning for hard problems"),
-    MAX("Max", "max", "Maximum effort, slowest and costliest"),
+enum class ThinkingLevel(@StringRes private val labelRes: Int, val apiValue: String?, @StringRes private val descriptionRes: Int) {
+    DEFAULT(R.string.thinking_level_default, null, R.string.thinking_level_model_decides_unchanged),
+    OFF(R.string.thinking_level_off, "off", R.string.thinking_level_disable_thinking_where_supported),
+    MINIMAL(R.string.thinking_level_minimal, "minimal", R.string.thinking_level_near_off_thinking_fastest),
+    LOW(R.string.thinking_level_low, "low", R.string.thinking_level_fast_light_reasoning),
+    MEDIUM(R.string.thinking_level_medium, "medium", R.string.thinking_level_balanced_reasoning_effort),
+    HIGH(R.string.thinking_level_high, "high", R.string.thinking_level_deep_thinking),
+    XHIGH(R.string.thinking_level_extra_high, "xhigh", R.string.thinking_level_extended_reasoning_for_hard_problems),
+    MAX(R.string.thinking_level_max, "max", R.string.thinking_level_maximum_effort_slowest_and_costliest);
+
+    val label: String get() = str(labelRes)
+    val description: String get() = str(descriptionRes)
 }
 
 private typealias L = ThinkingLevel

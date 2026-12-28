@@ -63,6 +63,7 @@ data class SetAnalysis(
 
 data class ExerciseAnalysis(
     val entryId: String,
+    val exerciseId: String,
     val title: String,
     val measure: ExerciseMeasure,
     val completedSets: Int,
@@ -272,6 +273,7 @@ object SessionAnalyzer {
             val ownRests = rests.filter { it.first.exerciseIndex == idx && it.second.exerciseIndex == idx }
             ExerciseAnalysis(
                 entryId = ex.id,
+                exerciseId = ex.exerciseId,
                 title = ex.exerciseTitle,
                 measure = ex.measure,
                 completedSets = ex.sets.count { it.completed },

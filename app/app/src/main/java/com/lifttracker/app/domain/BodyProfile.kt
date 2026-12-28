@@ -1,19 +1,26 @@
 package com.lifttracker.app.domain
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
-enum class BodySex(val label: String) {
-    UNSPECIFIED("Not set"),
-    MALE("Male"),
-    FEMALE("Female")
+enum class BodySex(@StringRes private val labelRes: Int) {
+    UNSPECIFIED(R.string.body_sex_not_set),
+    MALE(R.string.body_sex_male),
+    FEMALE(R.string.body_sex_female);
+
+    val label: String get() = str(labelRes)
 }
 
 /** Where the maximum heart rate used for zones comes from. */
-enum class MaxHeartRateSource(val description: String) {
-    ENTERED("your max heart rate"),
-    AGE_ESTIMATE("estimated from your age"),
-    HIGHEST_RECORDED("the highest heart rate you've recorded")
+enum class MaxHeartRateSource(@StringRes private val descriptionRes: Int) {
+    ENTERED(R.string.max_heart_rate_source_your_max_heart_rate),
+    AGE_ESTIMATE(R.string.max_heart_rate_source_estimated_from_your_age),
+    HIGHEST_RECORDED(R.string.max_heart_rate_source_the_highest_heart_rate_youve_recorded);
+
+    val description: String get() = str(descriptionRes)
 }
 
 /** Body data the user enters on the Profile tab; every field is optional. */

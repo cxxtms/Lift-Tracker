@@ -1,5 +1,7 @@
 package com.lifttracker.app.export
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import com.lifttracker.app.domain.ExerciseMeasure
 import com.lifttracker.app.domain.RepType
 import com.lifttracker.app.domain.RoutineTemplate
@@ -104,17 +106,17 @@ object RoutineCodec {
                     val obj = JSONObject(trimmed)
                     obj.optJSONArray("routines")
                         ?: if (obj.has("exercises")) JSONArray().put(obj) else null
-                        ?: throw IllegalArgumentException("No routines found in this JSON.")
+                        ?: throw IllegalArgumentException(str(R.string.no_routines_found_in_this_json))
                 }
-                else -> throw IllegalArgumentException("This is not routine JSON.")
+                else -> throw IllegalArgumentException(str(R.string.this_is_not_routine_json))
             }
         } catch (e: org.json.JSONException) {
-            throw IllegalArgumentException("Invalid JSON: ${e.message}")
+            throw IllegalArgumentException(str(R.string.invalid_json, e.message))
         }
         val routines = (0 until array.length()).mapNotNull { i ->
             array.optJSONObject(i)?.let { parseRoutine(it, resolver, defaultRestSeconds) }
         }
-        require(routines.isNotEmpty()) { "No routines found in this JSON." }
+        require(routines.isNotEmpty()) { str(R.string.no_routines_found_in_this_json) }
         return routines
     }
 

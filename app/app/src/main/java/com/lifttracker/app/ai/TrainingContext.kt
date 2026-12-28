@@ -1,5 +1,8 @@
 package com.lifttracker.app.ai
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.L10n
+import com.lifttracker.app.l10n.str
 import com.lifttracker.app.domain.ExerciseDefinition
 import com.lifttracker.app.domain.HeartRateMerge
 import com.lifttracker.app.domain.MuscleGroup
@@ -79,7 +82,7 @@ object TrainingContext {
             appendLine("Duration: ${WorkoutMechanics.formatDuration(session.durationSeconds)}")
             appendLine("Working volume: ${WorkoutMechanics.formatWeight(session.totalVolumeKg, unit)}")
             if (session.averageHeartRateBpm > 0) appendLine("Average heart rate: ${session.averageHeartRateBpm} bpm")
-            HeartRateMerge.describeSource(session.heartRateSamples)?.let { appendLine("Heart rate source: $it") }
+            HeartRateMerge.describeSourceInEnglish(session.heartRateSamples)?.let { appendLine("Heart rate source: $it") }
             val analysis = SessionAnalyzer.analyze(session)
             analysis.heartRate?.let { hr ->
                 appendLine("Heart rate range: ${hr.minBpm}–${hr.maxBpm} bpm")
@@ -326,8 +329,13 @@ object CoachPrompts {
             "Answer in the language the athlete writes in, in Markdown, and keep it short enough to read on a phone. " +
             "You are not a doctor: for pain or injury, suggest seeing a professional."
 
+    private const val CHINESE =
+        "The athlete uses the app in Chinese: answer in Simplified Chinese unless they write in another language. " +
+            "The data has the exercises' English names; use their common Chinese names, with the English name in " +
+            "brackets where it could be unclear."
+
     fun system(extra: String, vararg blocks: String): String =
-        (listOf(SYSTEM, extra.trim()) + blocks.map { it.trim() }).filter { it.isNotEmpty() }.joinToString("\n\n")
+        (listOf(SYSTEM, if (L10n.isChinese) CHINESE else "", extra.trim()) + blocks.map { it.trim() }).filter { it.isNotEmpty() }.joinToString("\n\n")
 
     fun analyzeWorkout(sessionDetail: String, previous: String, weekly: String, profile: String): String =
         "Analyze this workout. Cover: how it went compared with my previous sessions of the same exercises " +
@@ -336,16 +344,12 @@ object CoachPrompts {
             "$profile\n\n# This workout\n$sessionDetail\n\n# Previous performances of these exercises\n$previous\n\n" +
             "# Weekly totals (last 4 weeks)\n$weekly"
 
-    val QUICK_PROMPTS = listOf(
-        "Review my last 4 weeks" to
-            "Review my training over the last 4 weeks: volume and frequency per muscle group, progress on my " +
-            "main lifts, and the top 3 things I should change.",
-        "Plan my next workout" to
-            "Based on what I trained recently and how recovered each muscle group should be, plan my next " +
-            "workout: exercises, sets, reps and loads.",
-        "Where am I stalling?" to
-            "Which lifts have stalled or regressed, why do you think that is, and how should I break through?",
-        "Am I balanced?" to
-            "Is my training balanced between push, pull and legs? Point out neglected muscle groups and how to fix it.",
-    )
+    /** Label and question of the coach's quick questions. */
+    val QUICK_PROMPTS: List<Pair<String, String>>
+        get() = listOf(
+            str(R.string.quick_review_title) to str(R.string.quick_review),
+            str(R.string.quick_plan_title) to str(R.string.quick_plan),
+            str(R.string.quick_stall_title) to str(R.string.quick_stall),
+            str(R.string.quick_balance_title) to str(R.string.quick_balance),
+        )
 }

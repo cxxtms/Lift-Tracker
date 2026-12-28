@@ -1,5 +1,7 @@
 package com.lifttracker.app.wear
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -44,7 +46,7 @@ class PhoneWearListenerService : WearableListenerService() {
         }
         val manager = getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Watch workouts", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL_ID, str(R.string.watch_workouts), NotificationManager.IMPORTANCE_HIGH)
         )
         val open = PendingIntent.getActivity(
             this,
@@ -55,8 +57,8 @@ class PhoneWearListenerService : WearableListenerService() {
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Workout requested from your watch")
-            .setContentText("Open Lift Tracker on your phone to start logging.")
+            .setContentTitle(str(R.string.workout_requested_from_your_watch))
+            .setContentText(str(R.string.open_lift_tracker_on_your_phone_to_start_log))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

@@ -36,6 +36,15 @@ An Android strength-training log with a Wear OS companion. Plan routines, log ev
 - Chat with a coach that sees your recent training.
 - AI help that writes into the app: fill in a new exercise, set up a routine from a description, or optimise an existing routine.
 
+**Voice input**
+- A microphone in the exercise searches, the coach chat, routine notes and the AI forms: speak English, Chinese or both in one sentence.
+- Recognises offline with a speech model you download once in Settings → Voice Input (136 MB), or with the phone's own recognizer.
+- Knows lifting words in both languages (bodybuilding, powerlifting, Olympic weightlifting, CrossFit and more), the exercises in your library and words you add, and puts misheard ones right ("front squad" → front squat).
+
+**English and Chinese**
+- The phone and watch apps are in English and Simplified Chinese, exercise names included. The phone app follows the phone or your choice in Settings → Language; the watch app follows the watch.
+- Exercises are found by their Chinese or English name in either language. Step-by-step instructions are in English.
+
 **Wear OS watch app**
 - Start an empty workout or a routine from the watch, follow the current exercise, complete sets and adjust weight or reps.
 - Rest timer with −15 / skip / +15 and a vibration when rest ends.
@@ -60,7 +69,7 @@ An Android strength-training log with a Wear OS companion. Plan routines, log ev
 
 Download the APKs from the [latest release](https://github.com/sunrisewestern/Lift-Tracker/releases/latest):
 
-- `LiftTracker-<version>.apk`: the phone app, Android 8.0 (API 26) or newer.
+- `LiftTracker-<version>.apk`: the phone app, Android 8.0 (API 26) or newer. The offline speech model needs a 64-bit ARM phone (nearly all current ones); others dictate with the phone's own recognizer.
 - `LiftTracker-Wear-<version>.apk`: the watch app, Wear OS 3 (API 30) or newer. Install it on the watch with `adb install` (Wireless debugging on the watch). Phone and watch apps are signed with the same key, which the Wearable Data Layer requires.
 
 Health Connect features need the Health Connect app (built into Android 14 and newer). Grant permissions in Settings → Health Connect.
@@ -68,6 +77,12 @@ Health Connect features need the Health Connect app (built into Android 14 and n
 ## Build
 
 The Gradle project lives in `app/` and has two modules: `app` (phone) and `wear` (watch). Both share code in `app/shared/`.
+
+Speech recognition uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), which isn't on Maven. Download its AAR once (50 MB) before the first build:
+
+```bash
+curl -fL --create-dirs -o app/app/libs/sherpa-onnx-1.13.8.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+```
 
 ```bash
 cd app
@@ -116,3 +131,4 @@ Release notes come from `release-notes/<version>.md` when present. The workflow 
 ## Credits
 
 - Muscle map drawing in `com.fittribe.musclemap` (see its `LICENSE`).
+- Offline speech recognition: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and the X-ASR model (both Apache-2.0), and Silero VAD (MIT).

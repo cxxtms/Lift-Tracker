@@ -1,5 +1,10 @@
 package com.lifttracker.app.viewmodel
 
+import com.lifttracker.app.l10n.shownWord
+import com.lifttracker.app.l10n.shownLabel
+import com.lifttracker.app.l10n.shownTitle
+import com.lifttracker.app.l10n.L10n
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -16,6 +21,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fittribe.musclemap.BodyGender
+import com.lifttracker.app.LiftTrackerApp
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.ExerciseNames
+import com.lifttracker.app.l10n.str
 import com.lifttracker.app.ai.AiController
 import com.lifttracker.app.ai.AiDataSource
 import com.lifttracker.app.ai.AiStore
@@ -113,12 +122,14 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
-enum class MainTab(val title: String) {
-    WORKOUT("Workout"),
-    EXERCISES("Exercises"),
-    ROUTINES("Routines"),
-    COACH("Coach"),
-    PROFILE("Profile")
+enum class MainTab(@StringRes private val titleRes: Int) {
+    WORKOUT(R.string.main_tab_workout),
+    EXERCISES(R.string.main_tab_exercises),
+    ROUTINES(R.string.main_tab_routines),
+    COACH(R.string.main_tab_coach),
+    PROFILE(R.string.main_tab_profile);
+
+    val title: String get() = str(titleRes)
 }
 
 /** Pages opened from the Profile tab; they cover the tabs like the other layers. */
@@ -138,23 +149,29 @@ class ConfirmationRequest(
 )
 
 /** Categories of the Settings layer. */
-enum class SettingsSection(val title: String) {
-    WORKOUT("Workout"),
-    NOTIFICATIONS("Notifications"),
-    APPEARANCE("Theme & Appearance"),
-    EXERCISES("Exercise Library"),
-    HEALTH_CONNECT("Health Connect"),
-    WATCH("Wear OS Watch"),
-    CHEST_STRAP("Polar H10 Chest Strap"),
-    AI("AI Coach"),
-    BACKUP("Backup & Restore"),
-    DATA("Data, Export & Storage")
+enum class SettingsSection(@StringRes private val titleRes: Int) {
+    WORKOUT(R.string.settings_section_workout),
+    NOTIFICATIONS(R.string.settings_section_notifications),
+    APPEARANCE(R.string.settings_section_theme_appearance),
+    EXERCISES(R.string.settings_section_exercise_library),
+    HEALTH_CONNECT(R.string.settings_section_health_connect),
+    WATCH(R.string.settings_section_wear_os_watch),
+    CHEST_STRAP(R.string.settings_section_polar_h10_chest_strap),
+    AI(R.string.settings_section_ai_coach),
+    VOICE(R.string.settings_section_voice_input),
+    LANGUAGE(R.string.settings_section_language),
+    BACKUP(R.string.settings_section_backup_restore),
+    DATA(R.string.settings_section_data_export_storage);
+
+    val title: String get() = str(titleRes)
 }
 
-enum class ExerciseSubTab(val title: String) {
-    SUMMARY("Summary"),
-    HISTORY("History"),
-    HOW_TO("How To")
+enum class ExerciseSubTab(@StringRes private val titleRes: Int) {
+    SUMMARY(R.string.exercise_sub_tab_summary),
+    HISTORY(R.string.exercise_sub_tab_history),
+    HOW_TO(R.string.exercise_sub_tab_how_to);
+
+    val title: String get() = str(titleRes)
 }
 
 class LiftTrackerViewModel : ViewModel() {
@@ -302,8 +319,8 @@ class LiftTrackerViewModel : ViewModel() {
     // --- Active Workout Layer & Rest Timer State ---
     var isWorkoutActive by mutableStateOf(false)
     var isWorkoutLayerOpen by mutableStateOf(false)
-    var activeWorkoutTitle by mutableStateOf("Push Day A — Heavy Chest & Delts")
-    var activeWorkoutNotes by mutableStateOf("Focusing on controlled eccentric and crisp lockout.")
+    var activeWorkoutTitle by mutableStateOf(str(R.string.sample_push))
+    var activeWorkoutNotes by mutableStateOf(str(R.string.sample_active_notes))
     var workoutElapsedSeconds by mutableLongStateOf(0L)
     var isTimerPaused by mutableStateOf(false)
     var workoutBannerMessage by mutableStateOf<String?>(null)
@@ -529,9 +546,9 @@ class LiftTrackerViewModel : ViewModel() {
         val ctx = appContext ?: return
         if (remaining > 0 && isWorkoutActive && !isTimerPaused) {
             val next = currentWatchTarget()?.let { (exIdx, setIdx) ->
-                "${activeExercises[exIdx].exerciseTitle} · ${describeSet(exIdx, setIdx)}"
-            } ?: "Time for your next set."
-            RestTimerAlerts.schedule(ctx, remaining, "Rest is over", next)
+                "${activeExercises[exIdx].shownTitle} · ${describeSet(exIdx, setIdx)}"
+            } ?: str(R.string.time_for_your_next_set)
+            RestTimerAlerts.schedule(ctx, remaining, str(R.string.rest_is_over), next)
         } else {
             RestTimerAlerts.cancel(ctx)
         }
@@ -556,7 +573,7 @@ class LiftTrackerViewModel : ViewModel() {
     /** null = system default notification sound, "" = silent, otherwise a ringtone URI. */
     var restAlertSoundUri by mutableStateOf<String?>(null)
     var restAlertVibrate by mutableStateOf(true)
-    var restAlertSoundTitle by mutableStateOf("Default notification sound")
+    var restAlertSoundTitle by mutableStateOf(str(R.string.default_notification_sound))
     /** Bumped to make the UI re-read the system's notification permission state. */
     var notificationStateVersion by mutableIntStateOf(0)
 
@@ -568,7 +585,7 @@ class LiftTrackerViewModel : ViewModel() {
 
     fun updateRestAlertSound(uri: String?) {
         restAlertSoundUri = uri
-        restAlertSoundTitle = appContext?.let { RestTimerAlerts.soundTitle(it, uri) } ?: "Custom sound"
+        restAlertSoundTitle = appContext?.let { RestTimerAlerts.soundTitle(it, uri) } ?: str(R.string.custom_sound)
         saveSettingsToPrefs()
     }
 
@@ -599,10 +616,10 @@ class LiftTrackerViewModel : ViewModel() {
     fun testRestAlert() {
         val ctx = appContext ?: return
         // Settings are written with apply(); the alert reads them back from the same in-memory prefs.
-        settingsStatusMessage = if (RestTimerAlerts.show(ctx, "Rest is over", "Test alert from Lift Tracker.")) {
-            "Test alert sent. If you heard nothing, check the phone's notification volume and Do Not Disturb."
+        settingsStatusMessage = if (RestTimerAlerts.show(ctx, str(R.string.rest_is_over), str(R.string.test_alert_from_lift_tracker))) {
+            str(R.string.test_alert_sent_if_you_heard_nothing_check_t)
         } else {
-            "Notifications are turned off for Lift Tracker. Allow them to get rest timer alerts."
+            str(R.string.notifications_are_turned_off_for_lift_tracke)
         }
     }
     var restTimerTargetSeconds by mutableIntStateOf(90)
@@ -701,6 +718,26 @@ class LiftTrackerViewModel : ViewModel() {
 
     /** AI helpers that write into the app: exercise editor, routine optimizer and routine set-up. */
     val assist: AiAssistController by lazy { AiAssistController(this, viewModelScope) }
+
+    /** Settings › Voice Input. */
+    val voice: VoiceController by lazy { VoiceController(viewModelScope, ::voiceLibraryNames) }
+
+    /** What voice input should expect to hear: the exercises trained and planned (most used first), then routine names. */
+    fun voiceLibraryNames(): List<String> {
+        val uses = LinkedHashMap<String, Int>()
+        val ids = HashMap<String, String>()
+        fun count(id: String, title: String, weight: Int) {
+            uses.merge(title, weight, Int::plus)
+            ids.putIfAbsent(title, id)
+        }
+        // A planned exercise counts like a few logged ones: it is about to be trained.
+        routines.forEach { r -> r.exercises.forEach { count(it.exerciseId, it.exerciseTitle, 3) } }
+        workoutHistory.forEach { w -> w.exercises.forEach { count(it.exerciseId, it.exerciseTitle, 1) } }
+        customExercises.forEach { count(it.id, it.title, 1) }
+        return uses.entries.sortedByDescending { it.value }
+            .flatMap { (title, _) -> listOfNotNull(title, ExerciseNames.chinese(ids.getValue(title), title)) } +
+            routines.map { it.title }
+    }
 
     /** How an exercise is tracked: weight & reps, bodyweight reps, duration, or weight & distance. */
     fun measureFor(exerciseId: String, title: String): ExerciseMeasure =
@@ -852,7 +889,7 @@ class LiftTrackerViewModel : ViewModel() {
                     applyGrantedHealthPermissions(granted)
                     syncMeasurementsFromHealthConnect(announce = true)
                 }
-                .onFailure { healthStatusMessage = "Health Connect: ${it.message ?: it.javaClass.simpleName}" }
+                .onFailure { healthStatusMessage = str(R.string.health_connect_3, it.message ?: it.javaClass.simpleName) }
         }
     }
 
@@ -910,7 +947,7 @@ class LiftTrackerViewModel : ViewModel() {
                     id = "act_ex_1",
                     exerciseId = "ex_bench_press",
                     exerciseTitle = "Barbell Bench Press",
-                    notes = "Competition pause on chest",
+                    notes = str(R.string.sample_bench_note),
                     restTimerSeconds = 120,
                     sets = listOf(
                         WorkoutSetEntry("act_s1", 1, SetType.WARMUP, "60kg × 10", 60.0, 10, null, false),
@@ -923,7 +960,7 @@ class LiftTrackerViewModel : ViewModel() {
                     id = "act_ex_2",
                     exerciseId = "ex_overhead_press",
                     exerciseTitle = "Barbell Seated Overhead Press",
-                    notes = "Strict seated press",
+                    notes = str(R.string.sample_press_note),
                     restTimerSeconds = 90,
                     sets = listOf(
                         WorkoutSetEntry("act_s5", 1, SetType.NORMAL, "60kg × 8", 62.5, 8, null, false),
@@ -935,7 +972,7 @@ class LiftTrackerViewModel : ViewModel() {
                     id = "act_ex_3",
                     exerciseId = "ex_incline_db_press",
                     exerciseTitle = "Dumbbell Incline Bench Press",
-                    notes = "45° bench angle, deep stretch",
+                    notes = str(R.string.sample_incline_note),
                     restTimerSeconds = 90,
                     sets = listOf(
                         WorkoutSetEntry("act_s8", 1, SetType.NORMAL, "34kg × 10", 36.0, 10, null, false),
@@ -947,8 +984,12 @@ class LiftTrackerViewModel : ViewModel() {
     }
 
     fun initializeWithContext(context: Context) {
-        if (hasInitializedContext) return
+        if (hasInitializedContext) {
+            refreshTextsAfterLanguageChange()
+            return
+        }
         hasInitializedContext = true
+        textsLanguage = L10n.language
         val appCtx = context.applicationContext
         appContext = appCtx
         val sp = appCtx.getSharedPreferences("lifttracker_settings", Context.MODE_PRIVATE)
@@ -958,6 +999,7 @@ class LiftTrackerViewModel : ViewModel() {
         loadSettingsFromPrefs(sp)
         attachWorkoutDraftStore(WorkoutDraftStore(File(appCtx.filesDir, WorkoutDraftStore.FILE_NAME)))
         runCatching { ai.attach(AiStore(appCtx)) }
+        (appCtx as? LiftTrackerApp)?.let { voice.attach(it) }
         runCatching { refreshRemoteBackupState() }
         loadExercisesDatasetAsync(appCtx)
         loadWorkoutHistoryFromSqliteAsync(storage, sp)
@@ -974,6 +1016,33 @@ class LiftTrackerViewModel : ViewModel() {
         publishWearRoutines()
         publishRoutineShortcuts()
         attachPolarH10(PolarH10.get(appCtx))
+    }
+
+    /** The language of the texts this view model keeps. */
+    private var textsLanguage = L10n.language
+
+    /**
+     * Changing the interface language only recreates the activity. This view model stays, so what it
+     * keeps or has handed out as text (exercise notes, sound name, shortcuts, watch, notification) is
+     * made again.
+     */
+    private fun refreshTextsAfterLanguageChange() {
+        if (textsLanguage == L10n.language) return
+        textsLanguage = L10n.language
+        appContext?.let { ctx ->
+            loadExercisesDatasetAsync(ctx)
+            restAlertSoundTitle = RestTimerAlerts.soundTitle(ctx, restAlertSoundUri)
+            runCatching { RestTimerAlerts.renameChannel(ctx); WorkoutSessionNotification.renameChannel(ctx) }
+        }
+        // The sample routines, as long as the user hasn't changed or added any.
+        if (prefs?.contains("routines_json") == false) {
+            routines.clear()
+            routines.addAll(SampleCatalog.defaultRoutines)
+        }
+        if (restRemainingState > 0) syncRestAlert()
+        publishWearState() // also shows the workout notification again
+        publishWearRoutines()
+        publishRoutineShortcuts()
     }
 
     /** Streams the chest strap while a workout runs, and takes in its readings. */
@@ -1079,7 +1148,7 @@ class LiftTrackerViewModel : ViewModel() {
             selectedTab = MainTab.WORKOUT
             if (isWorkoutActive) {
                 openActiveWorkoutLayer()
-                workoutBannerMessage = "A workout is already running."
+                workoutBannerMessage = str(R.string.a_workout_is_already_running)
                 return@launch
             }
             if (routineId == null) {
@@ -1090,7 +1159,7 @@ class LiftTrackerViewModel : ViewModel() {
             val routine = routines.find { it.id == routineId }
             if (routine == null) {
                 selectedTab = MainTab.ROUTINES
-                routinesStatusMessage = "That routine no longer exists."
+                routinesStatusMessage = str(R.string.that_routine_no_longer_exists)
             } else {
                 startRoutineAsWorkout(routine)
             }
@@ -1334,7 +1403,7 @@ class LiftTrackerViewModel : ViewModel() {
     fun reloadDatasetFromAssets() {
         val ctx = appContext ?: return
         loadExercisesDatasetAsync(ctx)
-        settingsStatusMessage = "Reloaded exercises from exercises-dataset."
+        settingsStatusMessage = str(R.string.reloaded_exercises_from_exercises_dataset)
     }
 
     fun clearMediaCache() {
@@ -1345,7 +1414,7 @@ class LiftTrackerViewModel : ViewModel() {
                 cacheDir.deleteRecursively()
             }
             withContext(Dispatchers.Main) {
-                settingsStatusMessage = "Cleared cached dataset images & GIFs."
+                settingsStatusMessage = str(R.string.cleared_cached_dataset_images_gifs)
             }
         }
     }
@@ -1419,14 +1488,14 @@ class LiftTrackerViewModel : ViewModel() {
             val primaryMuscle = WorkoutMechanics.mapBodyPartToMuscleGroup(bodyPart, target)
             val equipment = WorkoutMechanics.mapEquipmentString(equipmentStr)
 
-            val secSummary = if (secondaryList.isNotEmpty()) secondaryList.joinToString(", ") else muscleGroupStr
-            val summary = "Dataset #$dsId • Body part: $bodyPart • Target: $target" +
-                (if (secSummary.isNotBlank()) " • Secondary: $secSummary" else "") +
-                " • Equipment: $equipmentStr."
+            val secSummary = if (secondaryList.isNotEmpty()) secondaryList.joinToString(", ") { shownWord(it) } else shownWord(muscleGroupStr)
+            val summary = str(R.string.dataset_body_part_target, dsId, shownWord(bodyPart), shownWord(target)) +
+                (if (secSummary.isNotBlank()) str(R.string.secondary_2, secSummary) else "") +
+                str(R.string.equipment, shownWord(equipmentStr))
 
             val cues = curatedDefault?.coachingCues ?: listOf(
-                "Target muscle focus: $target ($bodyPart) using $equipmentStr.",
-                "Perform controlled eccentric and full-range repetitions."
+                str(R.string.target_muscle_focus_using, shownWord(target), shownWord(bodyPart), shownWord(equipmentStr)),
+                str(R.string.perform_controlled_eccentric_and_full_range)
             )
 
             val def = ExerciseDefinition(
@@ -1576,7 +1645,7 @@ class LiftTrackerViewModel : ViewModel() {
         if (isWorkoutSessionDetailLayerOpen) {
             isWorkoutSessionDetailLayerOpen = false
         }
-        settingsStatusMessage = "Cleared logged workout history."
+        settingsStatusMessage = str(R.string.cleared_logged_workout_history)
     }
 
     fun resetAppDefaults() {
@@ -1629,7 +1698,7 @@ class LiftTrackerViewModel : ViewModel() {
         clearWorkoutDraft()
         saveSettingsToPrefs()
         publishWearState()
-        settingsStatusMessage = "Reset workouts, routines, and preferences to defaults."
+        settingsStatusMessage = str(R.string.reset_workouts_routines_and_preferences_to_d)
     }
 
     // --- Exercise Drawers & Detail Layer ---
@@ -1801,9 +1870,9 @@ class LiftTrackerViewModel : ViewModel() {
     fun requestCloseRoutineEditorLayer() {
         if (hasUnsavedRoutineDraftChanges()) {
             requestConfirmation(
-                title = "Discard unsaved changes?",
-                message = "You have unsaved changes to this routine. Quit without saving?",
-                confirmLabel = "Quit without saving"
+                title = str(R.string.discard_unsaved_changes),
+                message = str(R.string.you_have_unsaved_changes_to_this_routine_qui),
+                confirmLabel = str(R.string.quit_without_saving)
             ) {
                 closeRoutineEditorLayer()
             }
@@ -2102,7 +2171,7 @@ class LiftTrackerViewModel : ViewModel() {
         get() = WorkoutMechanics.estimateWorkoutCalories(workoutElapsedSeconds, activeCompletedSets)
 
     // --- Active Workout Layer Navigation & Session Actions ---
-    fun startEmptyWorkoutSession(title: String = "Freestyle Workout") {
+    fun startEmptyWorkoutSession(title: String = str(R.string.freestyle_workout)) {
         activeExercises.clear()
         activeRoutineId = null
         activeWorkoutTitle = title
@@ -2214,7 +2283,7 @@ class LiftTrackerViewModel : ViewModel() {
     fun updateSourceRoutineFromActiveWorkout(): RoutineTemplate? {
         val routine = activeSourceRoutine ?: return null
         val updated = overwriteRoutineExercises(routine.id, activeExercises.toList()) ?: return null
-        workoutBannerMessage = "Updated \"${updated.title}\" with this workout."
+        workoutBannerMessage = str(R.string.updated_with_this_workout, updated.title)
         return updated
     }
 
@@ -2222,25 +2291,25 @@ class LiftTrackerViewModel : ViewModel() {
     fun updateSourceRoutineFromSession(session: WorkoutSession): RoutineTemplate? {
         val routine = sourceRoutineOf(session) ?: return null
         val updated = overwriteRoutineExercises(routine.id, session.exercises) ?: return null
-        routinesStatusMessage = "Updated \"${updated.title}\" from this workout."
-        workoutBannerMessage = "Updated \"${updated.title}\" from this workout."
+        routinesStatusMessage = str(R.string.updated_from_this_workout, updated.title)
+        workoutBannerMessage = str(R.string.updated_from_this_workout, updated.title)
         return updated
     }
 
     fun saveCurrentWorkoutAsRoutine(customTitle: String? = null): RoutineTemplate? {
         if (activeExercises.isEmpty()) return null
         val routineTitle = customTitle?.trim()?.takeIf { it.isNotEmpty() }
-            ?: "${activeWorkoutTitle.ifBlank { "Custom Workout" }} (Routine)"
+            ?: str(R.string.routine_3, activeWorkoutTitle.ifBlank { str(R.string.custom_workout) })
         val created = RoutineTemplate(
             id = "rt_from_active_${System.currentTimeMillis()}",
             folderName = "",
             title = routineTitle,
-            notes = activeWorkoutNotes.ifBlank { "Saved from active workout session." },
+            notes = activeWorkoutNotes.ifBlank { str(R.string.saved_from_active_workout_session) },
             exercises = templateExercisesFrom(activeExercises)
         )
         routines.add(0, created)
         onRoutinesChanged()
-        workoutBannerMessage = "Saved \"${created.title}\" to Routines."
+        workoutBannerMessage = str(R.string.saved_to_routines, created.title)
         return created
     }
 
@@ -2248,13 +2317,13 @@ class LiftTrackerViewModel : ViewModel() {
         val created = RoutineTemplate(
             id = "rt_from_wk_${System.currentTimeMillis()}",
             folderName = "",
-            title = "${session.title} (Routine)",
-            notes = session.notes.ifBlank { "Converted from logged workout." },
+            title = str(R.string.routine_3, session.title),
+            notes = session.notes.ifBlank { str(R.string.converted_from_logged_workout) },
             exercises = templateExercisesFrom(session.exercises)
         )
         routines.add(0, created)
         onRoutinesChanged()
-        workoutBannerMessage = "Converted \"${session.title}\" into a new routine."
+        workoutBannerMessage = str(R.string.converted_into_a_new_routine, session.title)
         return created
     }
 
@@ -2267,7 +2336,7 @@ class LiftTrackerViewModel : ViewModel() {
                 isWorkoutSessionDetailLayerOpen = false
                 selectedWorkoutSessionId = null
             }
-            workoutBannerMessage = "Deleted workout session."
+            workoutBannerMessage = str(R.string.deleted_workout_session)
         }
     }
 
@@ -2280,9 +2349,9 @@ class LiftTrackerViewModel : ViewModel() {
         workoutHistory[idx] = updated
         persistWorkoutSessionToDb(updated)
         workoutBannerMessage = if (nextArchived) {
-            "Archived \"${current.title}\"."
+            str(R.string.archived_2, current.title)
         } else {
-            "Unarchived \"${current.title}\"."
+            str(R.string.unarchived, current.title)
         }
     }
 
@@ -2464,7 +2533,7 @@ class LiftTrackerViewModel : ViewModel() {
                 id = "act_ex_${now}_$idx",
                 exerciseId = exerciseDef.id,
                 exerciseTitle = exerciseDef.title,
-                notes = exerciseDef.targetMuscle.ifBlank { "" }.let { if (it.isNotBlank()) "Target: $it" else "" },
+                notes = exerciseDef.targetMuscle.ifBlank { "" }.let { if (it.isNotBlank()) str(R.string.target, shownWord(it)) else "" },
                 restTimerSeconds = defaultRestTimerSeconds,
                 sets = lastPerformedSets(exerciseDef.id, exerciseDef.title)
                     .let { last -> (1..last.size.coerceAtLeast(2)).map { defaultSetFor(measure, "act_s_${now}_$it", it) } }
@@ -2581,7 +2650,7 @@ class LiftTrackerViewModel : ViewModel() {
             val samples = HeartRateMerge.merge(recorded)
             val completedSession = WorkoutSession(
                 id = "wk_${System.currentTimeMillis()}",
-                title = activeWorkoutTitle.ifBlank { "Strength Session" },
+                title = activeWorkoutTitle.ifBlank { str(R.string.strength_session) },
                 startTimeEpochSeconds = startSec,
                 endTimeEpochSeconds = nowSec,
                 notes = activeWorkoutNotes,
@@ -2691,7 +2760,7 @@ class LiftTrackerViewModel : ViewModel() {
                     exerciseId = rEx.exerciseId,
                     exerciseTitle = rEx.exerciseTitle,
                     notes = if (rEx.measure == ExerciseMeasure.WEIGHT_REPS) {
-                        "Target: ${rEx.targetSets}×${rEx.targetReps} @ ${WorkoutMechanics.formatWeight(rEx.targetWeightKg, weightUnit)}"
+                        str(R.string.target_2, rEx.targetSets, rEx.targetReps, WorkoutMechanics.formatWeight(rEx.targetWeightKg, weightUnit))
                     } else {
                         ""
                     },
@@ -2725,7 +2794,7 @@ class LiftTrackerViewModel : ViewModel() {
                 id = "rt_${System.currentTimeMillis()}",
                 folderName = folder.trim(),
                 title = title.trim(),
-                notes = "Custom routine created in Lift Tracker.",
+                notes = str(R.string.custom_routine_created_in_lift_tracker),
                 exercises = templateExercises
             )
         )
@@ -2736,7 +2805,7 @@ class LiftTrackerViewModel : ViewModel() {
     /** Logged sessions of an exercise, newest first. Aliases of the exercise count as the exercise. */
     fun getExerciseHistory(exerciseId: String): List<ExerciseHistoryPoint> {
         val points = mutableListOf<ExerciseHistoryPoint>()
-        val fmt = SimpleDateFormat("MMM dd, yyyy", Locale.US)
+        val fmt = SimpleDateFormat(str(R.string.mmm_dd_yyyy), L10n.locale)
         val family = exerciseFamily(exerciseId)
         for (session in workoutHistory) {
             val matchingBlocks = session.exercises.filter { family.matches(it) }
@@ -2801,7 +2870,7 @@ class LiftTrackerViewModel : ViewModel() {
                 val granted = withContext(Dispatchers.IO) { hc.grantedPermissions() }
                 applyGrantedHealthPermissions(granted)
                 if (autoSyncMeasurementsFromHealthConnect) syncMeasurementsFromHealthConnect(announce = false)
-            }.onFailure { healthStatusMessage = "Health Connect: ${it.message ?: it.javaClass.simpleName}" }
+            }.onFailure { healthStatusMessage = str(R.string.health_connect_3, it.message ?: it.javaClass.simpleName) }
         }
     }
 
@@ -2816,7 +2885,7 @@ class LiftTrackerViewModel : ViewModel() {
     /** Result callback of Health Connect's permission request contract. */
     fun onHealthPermissionsResult(granted: Set<String>) {
         applyGrantedHealthPermissions(granted)
-        healthStatusMessage = "${healthPermissions.count { it.granted }} of ${healthPermissions.size} Health Connect permissions granted."
+        healthStatusMessage = str(R.string.of_health_connect_permissions_granted, healthPermissions.count { it.granted }, healthPermissions.size)
         refreshHealthConnectState()
     }
 
@@ -2891,11 +2960,11 @@ class LiftTrackerViewModel : ViewModel() {
     fun syncMeasurementsFromHealthConnect(announce: Boolean = true) {
         val hc = healthConnect
         if (hc == null || !isHealthConnectAvailable) {
-            if (announce) healthStatusMessage = "Health Connect is not available on this device."
+            if (announce) healthStatusMessage = str(R.string.health_connect_is_not_available_on_this_devi)
             return
         }
         if (!canReadMeasurementsFromHealthConnect) {
-            if (announce) healthStatusMessage = "Grant a Health Connect read permission (weight, body fat, height or resting heart rate) first."
+            if (announce) healthStatusMessage = str(R.string.grant_a_health_connect_read_permission_weigh)
             return
         }
         if (isMeasurementSyncInProgress) return
@@ -2911,21 +2980,21 @@ class LiftTrackerViewModel : ViewModel() {
                     val changed = changes.measurements.size + changes.deletedRecordIds.size
                     if (announce || changed > 0) {
                         addHealthLog(
-                            recordType = "Measurement sync",
-                            summary = "${changes.measurements.size} new or updated, ${changes.deletedRecordIds.size} removed",
-                            details = if (changes.tokenWasReset) "Initial import of the last 90 days" else "Changes since the last sync"
+                            recordType = str(R.string.measurement_sync),
+                            summary = str(R.string.new_or_updated_removed, changes.measurements.size, changes.deletedRecordIds.size),
+                            details = if (changes.tokenWasReset) str(R.string.initial_import_of_the_last_90_days) else str(R.string.changes_since_the_last_sync)
                         )
                     }
                     if (announce) {
                         healthStatusMessage = if (changed == 0) {
-                            "Body measurements are up to date."
+                            str(R.string.body_measurements_are_up_to_date)
                         } else {
-                            "Synced $changed body measurement change(s) from Health Connect."
+                            str(R.string.synced_body_measurement_change_s_from_health, changed)
                         }
                     }
                 }
                 .onFailure {
-                    if (announce) healthStatusMessage = "Could not read measurements: ${it.message ?: it.javaClass.simpleName}"
+                    if (announce) healthStatusMessage = str(R.string.could_not_read_measurements, it.message ?: it.javaClass.simpleName)
                 }
             isMeasurementSyncInProgress = false
         }
@@ -2935,7 +3004,7 @@ class LiftTrackerViewModel : ViewModel() {
         val hc = healthConnect
         val session = workoutHistory.find { it.id == sessionId } ?: return
         if (hc == null || !isHealthConnectAvailable) {
-            healthStatusMessage = "Health Connect is not available on this device."
+            healthStatusMessage = str(R.string.health_connect_is_not_available_on_this_devi)
             return
         }
         if (sessionId in healthSyncingSessionIds) return
@@ -2951,15 +3020,15 @@ class LiftTrackerViewModel : ViewModel() {
                         recordType = parts.joinToString(" + "),
                         summary = "${session.title} (${WorkoutMechanics.formatDuration(session.durationSeconds)})",
                         details = buildString {
-                            append("Strength training session written")
-                            if (result.wroteCalories) append(" • ${session.caloriesBurnedKcal.toInt()} kcal")
-                            if (result.heartRateSamplesWritten > 0) append(" • ${result.heartRateSamplesWritten} heart rate samples")
+                            append(str(R.string.strength_training_session_written))
+                            if (result.wroteCalories) append(str(R.string.kcal_2, session.caloriesBurnedKcal.toInt()))
+                            if (result.heartRateSamplesWritten > 0) append(str(R.string.heart_rate_samples, result.heartRateSamplesWritten))
                         }
                     )
-                    healthStatusMessage = "Synced \"${session.title}\" to Health Connect."
+                    healthStatusMessage = str(R.string.synced_to_health_connect, session.title)
                 }
                 .onFailure {
-                    healthStatusMessage = "Could not sync \"${session.title}\": ${it.message ?: it.javaClass.simpleName}"
+                    healthStatusMessage = str(R.string.could_not_sync, session.title, it.message ?: it.javaClass.simpleName)
                 }
             healthSyncingSessionIds.remove(sessionId)
         }
@@ -2968,7 +3037,7 @@ class LiftTrackerViewModel : ViewModel() {
     fun syncAllUnsyncedWorkoutsToHealthConnect() {
         val pending = workoutHistory.filter { !it.syncedToHealthConnect }.map { it.id }
         if (pending.isEmpty()) {
-            healthStatusMessage = "All workouts are already synced."
+            healthStatusMessage = str(R.string.all_workouts_are_already_synced)
             return
         }
         pending.forEach { syncWorkoutToHealthConnect(it) }
@@ -2978,7 +3047,7 @@ class LiftTrackerViewModel : ViewModel() {
         val type = if (typeKey.contains("weight", ignoreCase = true)) MeasurementType.WEIGHT else MeasurementType.BODY_FAT
         val hc = healthConnect
         if (hc == null || !isHealthConnectAvailable) {
-            healthStatusMessage = "Health Connect is not available on this device."
+            healthStatusMessage = str(R.string.health_connect_is_not_available_on_this_devi)
             return
         }
         viewModelScope.launch {
@@ -2989,12 +3058,12 @@ class LiftTrackerViewModel : ViewModel() {
                 syncMeasurementsFromHealthConnect(announce = false)
                 addHealthLog(
                     recordType = if (type == MeasurementType.WEIGHT) "WeightRecord" else "BodyFatRecord",
-                    summary = "$value ${type.unit} written",
-                    details = "Today's Lift Tracker entry was created or replaced"
+                    summary = str(R.string.written, value, type.unit),
+                    details = str(R.string.todays_lift_tracker_entry_was_created_or_rep)
                 )
-                healthStatusMessage = "Saved $value ${type.unit} to Health Connect."
+                healthStatusMessage = str(R.string.saved_to_health_connect, value, type.unit)
             }.onFailure {
-                healthStatusMessage = "Could not write measurement: ${it.message ?: it.javaClass.simpleName}"
+                healthStatusMessage = str(R.string.could_not_write_measurement, it.message ?: it.javaClass.simpleName)
             }
         }
     }
@@ -3033,13 +3102,13 @@ class LiftTrackerViewModel : ViewModel() {
                         hasWatchAppInstalled = snapshot.nodesWithApp.isNotEmpty(),
                         isWatchWithAppReachable = snapshot.reachableNodesWithApp.isNotEmpty(),
                         watchNodeId = primary?.id.orEmpty(),
-                        watchModelName = primary?.displayName ?: "No watch connected"
+                        watchModelName = primary?.displayName.orEmpty()
                     )
                     wearStatusMessage = null
                 }
                 .onFailure {
                     wearWatchStatus = WearWatchStatus(false, false, false)
-                    wearStatusMessage = "Wear OS is unavailable: ${it.message ?: it.javaClass.simpleName}"
+                    wearStatusMessage = str(R.string.wear_os_is_unavailable, it.message ?: it.javaClass.simpleName)
                 }
         }
     }
@@ -3059,8 +3128,8 @@ class LiftTrackerViewModel : ViewModel() {
     private fun describeSet(exerciseIndex: Int, setIndex: Int): String {
         val ex = activeExercises.getOrNull(exerciseIndex) ?: return ""
         val set = ex.sets.getOrNull(setIndex) ?: return ""
-        val type = if (set.setType == SetType.NORMAL) "" else " ${set.setType.label}"
-        return "Set ${setIndex + 1}/${ex.sets.size}$type · ${setSummary(set, ex.measure)}"
+        val type = if (set.setType == SetType.NORMAL) "" else " ${set.setType.shownLabel}"
+        return str(R.string.set_3, setIndex + 1, ex.sets.size, type, setSummary(set, ex.measure))
     }
 
     fun buildWearWorkoutState(nowEpochMs: Long = System.currentTimeMillis()): WearWorkoutState {
@@ -3081,14 +3150,14 @@ class LiftTrackerViewModel : ViewModel() {
             weightUnit = weightUnit.label,
             reps = targetSet?.reps ?: 0,
             exercises = activeExercises.map { ex ->
-                WearExerciseSummary(ex.exerciseTitle, ex.sets.count { it.completed }, ex.sets.size)
+                WearExerciseSummary(ex.shownTitle, ex.sets.count { it.completed }, ex.sets.size)
             },
             active = true,
             title = activeWorkoutTitle,
             paused = isTimerPaused,
             elapsedSeconds = workoutElapsedSeconds,
             sentAtEpochMs = nowEpochMs,
-            exerciseTitle = exercise?.exerciseTitle.orEmpty(),
+            exerciseTitle = exercise?.shownTitle.orEmpty(),
             exerciseIndex = target?.first ?: -1,
             exerciseCount = activeExercises.size,
             setLabel = target?.let { describeSet(it.first, it.second) }.orEmpty(),
@@ -3125,10 +3194,10 @@ class LiftTrackerViewModel : ViewModel() {
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) { connector.launchAppOnWear() } }
                 .onSuccess { count ->
-                    wearStatusMessage = if (count > 0) "Asked $count watch(es) to open Lift Tracker." else "No watch is connected."
+                    wearStatusMessage = if (count > 0) str(R.string.asked_watch_es_to_open_lift_tracker, count) else str(R.string.no_watch_is_connected)
                     if (count > 0) addWearLog("PHONE -> WATCH", WearProtocol.WEAR_LAUNCH_URI, "RemoteActivityHelper", "phone")
                 }
-                .onFailure { wearStatusMessage = "Could not open the watch app: ${it.message ?: it.javaClass.simpleName}" }
+                .onFailure { wearStatusMessage = str(R.string.could_not_open_the_watch_app, it.message ?: it.javaClass.simpleName) }
         }
     }
 
@@ -3147,7 +3216,7 @@ class LiftTrackerViewModel : ViewModel() {
         }
         when (message.path) {
             WearProtocol.MSG_WORKOUT_STARTED -> {
-                if (!isWorkoutActive) startEmptyWorkoutSession("Watch Workout") else publishWearState()
+                if (!isWorkoutActive) startEmptyWorkoutSession(str(R.string.watch_workout)) else publishWearState()
             }
             WearProtocol.MSG_START_ROUTINE -> {
                 val routine = routines.find { it.id == message.data }
@@ -3219,7 +3288,7 @@ class LiftTrackerViewModel : ViewModel() {
 
     /** Writes an export to a document the user picked with the system file picker. */
     fun writeExportToUri(uri: Uri, format: ExportFormat) =
-        writeTextToUri(uri, buildExport(format), "Exported ${workoutHistory.size} workouts as ${format.name}.")
+        writeTextToUri(uri, buildExport(format), str(R.string.exported_workouts_as, workoutHistory.size, format.name))
 
     fun writeTextToUri(uri: Uri, content: String, successMessage: String, forRoutines: Boolean = false) {
         val ctx = appContext ?: return
@@ -3230,10 +3299,10 @@ class LiftTrackerViewModel : ViewModel() {
             runCatching {
                 withContext(Dispatchers.IO) {
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
-                        ?: error("Could not open the selected file")
+                        ?: error(str(R.string.could_not_open_the_selected_file))
                 }
             }.onSuccess { report(successMessage) }
-                .onFailure { report("Export failed: ${it.message ?: it.javaClass.simpleName}") }
+                .onFailure { report(str(R.string.export_failed, it.message ?: it.javaClass.simpleName)) }
         }
     }
 
@@ -3255,6 +3324,10 @@ class LiftTrackerViewModel : ViewModel() {
             library.forEach {
                 byTitle.putIfAbsent(it.title.lowercase(Locale.US), it)
                 byKey.putIfAbsent(ExerciseMatching.nameKey(it.title), it)
+            }
+            // The built-in ones by their Chinese names too, after the user's own names.
+            library.filterNot { it.isCustom }.forEach { def ->
+                ExerciseNames.chinese(def.id, def.title)?.let { byTitle.putIfAbsent(it.lowercase(Locale.US), def) }
             }
         }
 
@@ -3314,27 +3387,27 @@ class LiftTrackerViewModel : ViewModel() {
         val resolver = newImportResolver()
         val parsed = runCatching { RoutineCodec.parseRoutines(text, resolver, defaultRestTimerSeconds) }
             .getOrElse {
-                routinesStatusMessage = "Import failed: ${it.message ?: "not routine JSON"}"
+                routinesStatusMessage = str(R.string.import_failed, it.message ?: str(R.string.not_routine_json))
                 return 0
             }
         val added = addParsedRoutines(parsed, resolver)
         val customCount = resolver.newCustomTitles.size
-        routinesStatusMessage = "Imported ${added.size} routine(s)" +
-            (if (customCount > 0) " and added $customCount new exercise(s) to the library." else ".")
+        routinesStatusMessage = str(R.string.imported_routine_s, added.size) +
+            (if (customCount > 0) str(R.string.and_added_new_exercise_s_to_the_library, customCount) else ".")
         return added.size
     }
 
     private suspend fun readTextFromUri(uri: Uri): String = withContext(Dispatchers.IO) {
-        val ctx = appContext ?: error("App is not ready")
+        val ctx = appContext ?: error(str(R.string.app_is_not_ready))
         ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            ?: error("Could not open the selected file")
+            ?: error(str(R.string.could_not_open_the_selected_file))
     }
 
     fun importRoutinesFromUri(uri: Uri) {
         viewModelScope.launch {
             runCatching { readTextFromUri(uri) }
                 .onSuccess { importRoutinesFromText(it) }
-                .onFailure { routinesStatusMessage = "Import failed: ${it.message ?: it.javaClass.simpleName}" }
+                .onFailure { routinesStatusMessage = str(R.string.import_failed, it.message ?: it.javaClass.simpleName) }
         }
     }
 
@@ -3345,7 +3418,7 @@ class LiftTrackerViewModel : ViewModel() {
     fun importWorkoutHistoryFromUri(uri: Uri) {
         if (isImportInProgress) return
         isImportInProgress = true
-        settingsStatusMessage = "Importing workouts…"
+        settingsStatusMessage = str(R.string.importing_workouts)
         val resolver = newImportResolver()
         val rest = defaultRestTimerSeconds
         viewModelScope.launch {
@@ -3366,15 +3439,15 @@ class LiftTrackerViewModel : ViewModel() {
                     withContext(Dispatchers.IO) { runCatching { storage.saveWorkoutSessions(result.sessions) } }
                 }
                 settingsStatusMessage = buildString {
-                    append("Imported ${result.sessions.size} workouts")
-                    append(" (${result.sessions.sumOf { s -> s.exercises.sumOf { it.sets.size } }} sets)")
-                    if (replaced > 0) append(", replacing $replaced already imported")
-                    if (resolver.newCustomTitles.isNotEmpty()) append("; added ${resolver.newCustomTitles.size} new exercises to the library")
-                    if (result.skippedRows > 0) append("; skipped ${result.skippedRows} unreadable rows")
+                    append(str(R.string.imported_workouts, result.sessions.size))
+                    append(str(R.string.sets_5, result.sessions.sumOf { s -> s.exercises.sumOf { it.sets.size } }))
+                    if (replaced > 0) append(str(R.string.replacing_already_imported, replaced))
+                    if (resolver.newCustomTitles.isNotEmpty()) append(str(R.string.added_new_exercises_to_the_library, resolver.newCustomTitles.size))
+                    if (result.skippedRows > 0) append(str(R.string.skipped_unreadable_rows, result.skippedRows))
                     append(".")
                 }
             }.onFailure {
-                settingsStatusMessage = "Import failed: ${it.message ?: it.javaClass.simpleName}"
+                settingsStatusMessage = str(R.string.import_failed, it.message ?: it.javaClass.simpleName)
             }
             isImportInProgress = false
         }
@@ -3407,7 +3480,7 @@ class LiftTrackerViewModel : ViewModel() {
             runCatching { block(ctx) }.onFailure {
                 backupMessage = when (it) {
                     is WrongPasswordException -> it.message
-                    else -> "Failed: ${it.message ?: it.javaClass.simpleName}"
+                    else -> str(R.string.failed, it.message ?: it.javaClass.simpleName)
                 }
             }
             backupProgress = null
@@ -3416,7 +3489,7 @@ class LiftTrackerViewModel : ViewModel() {
     }
 
     /** Writes a backup to the document the user picked. [password] null = unencrypted (data only). */
-    fun backupToUri(kind: BackupKind, password: CharArray?, uri: Uri) = runBackupJob("Preparing backup…") { ctx ->
+    fun backupToUri(kind: BackupKind, password: CharArray?, uri: Uri) = runBackupJob(str(R.string.preparing_backup)) { ctx ->
         // Settings are saved with apply(); make sure the file on disk is current before reading it back.
         saveSettingsToPrefs()
         val manifest = withContext(Dispatchers.IO) {
@@ -3426,24 +3499,24 @@ class LiftTrackerViewModel : ViewModel() {
                     viewModelScope.launch { if (backupBusy) backupProgress = step }
                 }
                 ctx.contentResolver.openOutputStream(uri, "wt")?.use { out -> tmp.inputStream().use { it.copyTo(out) } }
-                    ?: error("Could not open the selected file")
+                    ?: error(str(R.string.could_not_open_the_selected_file))
                 m
             } finally {
                 tmp.delete()
             }
         }
-        backupMessage = "Backed up ${kind.phrase}: ${manifest.summary()}." +
-            if (password != null) " The file is encrypted with your password." else ""
+        backupMessage = str(R.string.backed_up, kind.phrase, manifest.summary()) +
+            if (password != null) str(R.string.the_file_is_encrypted_with_your_password) else ""
     }
 
     /** Opens a backup file picked for restore; asks for a password first when it is encrypted. */
-    fun pickRestoreFile(uri: Uri) = runBackupJob("Reading backup…") { ctx ->
-        if (isWorkoutActive) error("finish or discard the running workout before restoring")
+    fun pickRestoreFile(uri: Uri) = runBackupJob(str(R.string.reading_backup)) { ctx ->
+        if (isWorkoutActive) error(str(R.string.finish_or_discard_the_running_workout_before))
         cancelRestore()
         val local = withContext(Dispatchers.IO) {
             File.createTempFile("picked", ".bak", ctx.cacheDir).also { file ->
                 ctx.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
-                    ?: error("Could not open the selected file")
+                    ?: error(str(R.string.could_not_open_the_selected_file))
             }
         }
         openRestoreFile(ctx, local)
@@ -3496,7 +3569,7 @@ class LiftTrackerViewModel : ViewModel() {
             autoToWebDav = s.autoToWebDav,
             autoFolderUri = folder,
             autoFolderName = folder?.let { uri ->
-                runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(ctx, Uri.parse(uri))?.name }.getOrNull() ?: "Chosen folder"
+                runCatching { androidx.documentfile.provider.DocumentFile.fromTreeUri(ctx, Uri.parse(uri))?.name }.getOrNull() ?: str(R.string.chosen_folder)
             },
             keepCount = s.keepCount,
             hasAutoPassword = s.hasAutoPassword,
@@ -3508,17 +3581,17 @@ class LiftTrackerViewModel : ViewModel() {
     /** Saves the WebDAV folder and checks it by connecting. A blank [password] keeps the saved one. */
     fun saveWebDav(url: String, user: String, password: String) {
         WebDavConfig.urlProblem(url)?.let { backupMessage = it; return }
-        runBackupJob("Connecting to the WebDAV folder…") { ctx ->
+        runBackupJob(str(R.string.connecting_to_the_webdav_folder)) { ctx ->
             val s = RemoteBackupSettings(ctx)
             s.webDavUrl = url
             s.webDavUser = user
             if (password.isNotEmpty()) s.setWebDavPassword(password)
             refreshRemoteBackupState()
             webDavFiles = null
-            val cfg = s.webDav() ?: error("the WebDAV address can't be used")
+            val cfg = s.webDav() ?: error(str(R.string.the_webdav_address_cant_be_used))
             val count = withContext(Dispatchers.IO) { WebDav.ensureFolder(cfg); WebDav.list(cfg).size }
             AutoBackup.reschedule(ctx)
-            backupMessage = "Saved. Connected to the WebDAV folder — $count Lift Tracker backup(s) in it."
+            backupMessage = str(R.string.saved_connected_to_the_webdav_folder_lift_tr, count)
         }
     }
 
@@ -3528,20 +3601,20 @@ class LiftTrackerViewModel : ViewModel() {
         webDavFiles = null
         AutoBackup.reschedule(ctx)
         refreshRemoteBackupState()
-        backupMessage = "Removed the WebDAV folder from this phone. Backups already on the server are untouched."
+        backupMessage = str(R.string.removed_the_webdav_folder_from_this_phone_ba)
     }
 
     /** Makes a backup and uploads it to the WebDAV folder. [password] null = unencrypted (data only). */
-    fun backupToWebDav(kind: BackupKind, password: CharArray?) = runBackupJob("Preparing backup…") { ctx ->
+    fun backupToWebDav(kind: BackupKind, password: CharArray?) = runBackupJob(str(R.string.preparing_backup)) { ctx ->
         saveSettingsToPrefs()
-        val cfg = RemoteBackupSettings(ctx).webDav() ?: error("set up the WebDAV folder first")
+        val cfg = RemoteBackupSettings(ctx).webDav() ?: error(str(R.string.set_up_the_webdav_folder_first))
         val manager = BackupManager(ctx)
         val name = manager.fileName(kind, password != null)
         val manifest = withContext(Dispatchers.IO) {
             val tmp = File.createTempFile("out", ".bak", ctx.cacheDir)
             try {
                 val m = manager.create(kind, tmp, password) { step -> viewModelScope.launch { if (backupBusy) backupProgress = step } }
-                viewModelScope.launch { if (backupBusy) backupProgress = "Uploading…" }
+                viewModelScope.launch { if (backupBusy) backupProgress = str(R.string.uploading) }
                 WebDav.ensureFolder(cfg)
                 WebDav.upload(cfg, name, tmp)
                 m
@@ -3550,20 +3623,20 @@ class LiftTrackerViewModel : ViewModel() {
             }
         }
         webDavFiles = null
-        backupMessage = "Uploaded $name to WebDAV: ${manifest.summary()}." +
-            if (password != null) " The file is encrypted with your password." else ""
+        backupMessage = str(R.string.uploaded_to_webdav, name, manifest.summary()) +
+            if (password != null) str(R.string.the_file_is_encrypted_with_your_password) else ""
     }
 
-    fun loadWebDavFiles() = runBackupJob("Reading the WebDAV folder…") { ctx ->
-        val cfg = RemoteBackupSettings(ctx).webDav() ?: error("set up the WebDAV folder first")
+    fun loadWebDavFiles() = runBackupJob(str(R.string.reading_the_webdav_folder)) { ctx ->
+        val cfg = RemoteBackupSettings(ctx).webDav() ?: error(str(R.string.set_up_the_webdav_folder_first))
         webDavFiles = withContext(Dispatchers.IO) { WebDav.list(cfg) }
     }
 
     /** Downloads a backup from the WebDAV folder and opens it for restore (password and confirmation follow). */
-    fun restoreFromWebDav(name: String) = runBackupJob("Downloading $name…") { ctx ->
-        if (isWorkoutActive) error("finish or discard the running workout before restoring")
+    fun restoreFromWebDav(name: String) = runBackupJob(str(R.string.downloading, name)) { ctx ->
+        if (isWorkoutActive) error(str(R.string.finish_or_discard_the_running_workout_before))
         cancelRestore()
-        val cfg = RemoteBackupSettings(ctx).webDav() ?: error("set up the WebDAV folder first")
+        val cfg = RemoteBackupSettings(ctx).webDav() ?: error(str(R.string.set_up_the_webdav_folder_first))
         val local = withContext(Dispatchers.IO) {
             File.createTempFile("picked", ".bak", ctx.cacheDir).also { file ->
                 try { WebDav.download(cfg, name, file) } catch (e: Exception) { file.delete(); throw e }
@@ -3604,11 +3677,11 @@ class LiftTrackerViewModel : ViewModel() {
     fun setAutoBackupPassword(password: CharArray?) {
         val ctx = appContext ?: return
         runCatching { RemoteBackupSettings(ctx).setAutoPassword(password) }
-            .onFailure { backupMessage = "Couldn't store the password on this device: ${it.message}" }
+            .onFailure { backupMessage = str(R.string.couldnt_store_the_password_on_this_device, it.message) }
         refreshRemoteBackupState()
     }
 
-    fun runAutoBackupNow() = runBackupJob("Backing up…") { ctx ->
+    fun runAutoBackupNow() = runBackupJob(str(R.string.backing_up)) { ctx ->
         saveSettingsToPrefs()
         val result = withContext(Dispatchers.IO) { AutoBackup.run(ctx) }
         refreshRemoteBackupState()
@@ -3616,8 +3689,8 @@ class LiftTrackerViewModel : ViewModel() {
         backupMessage = result.message
     }
 
-    fun submitRestorePassword(password: CharArray) = runBackupJob("Decrypting…") { ctx ->
-        val file = restoreFile ?: error("no backup file selected")
+    fun submitRestorePassword(password: CharArray) = runBackupJob(str(R.string.decrypting)) { ctx ->
+        val file = restoreFile ?: error(str(R.string.no_backup_file_selected))
         // A wrong password leaves the dialog open so the user can try again.
         pendingRestore = withContext(Dispatchers.IO) { BackupManager(ctx).open(file, password) }
         restoreNeedsPassword = false
@@ -3626,14 +3699,13 @@ class LiftTrackerViewModel : ViewModel() {
     fun confirmRestore() {
         val opened = pendingRestore ?: return
         pendingRestore = null
-        runBackupJob("Restoring…") { ctx ->
+        runBackupJob(str(R.string.restoring)) { ctx ->
             try {
                 withContext(Dispatchers.IO) {
                     BackupManager(ctx).restore(opened) { step -> viewModelScope.launch { if (backupBusy) backupProgress = step } }
                 }
                 reloadFromDisk()
-                backupMessage = "Restored ${opened.manifest.kind.phrase} from ${opened.manifest.createdAt.replace('T', ' ')}" +
-                    " (${opened.manifest.summary()})."
+                backupMessage = str(R.string.restored_from, opened.manifest.kind.phrase, opened.manifest.createdAt.replace('T', ' '), opened.manifest.summary())
             } finally {
                 opened.cleanup()
                 restoreFile?.delete()

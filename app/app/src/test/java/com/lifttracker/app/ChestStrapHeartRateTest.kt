@@ -21,6 +21,8 @@ import org.junit.Test
 
 /** Heart rate from a Polar H10 chest strap next to the watch's: merging, storing and live display. */
 class ChestStrapHeartRateTest {
+    init { TestTexts.use("en") }
+
     private val baseMs = 1_800_000_000_000L
     private fun watch(sec: Long, bpm: Int) = HeartRateSamplePoint(baseMs + sec * 1000L, bpm.toDouble())
     private fun strap(sec: Long, bpm: Int) =

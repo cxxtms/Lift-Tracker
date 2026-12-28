@@ -13,6 +13,8 @@ import java.io.File
 import kotlin.random.Random
 
 class BackupCryptoTest {
+    init { TestTexts.use("en") }
+
     private fun temp() = File.createTempFile("backup", ".bin").apply { deleteOnExit() }
 
     @Test

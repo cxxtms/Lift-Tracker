@@ -1,5 +1,8 @@
 package com.lifttracker.app.ui.theme
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.app.Activity
 import android.content.SharedPreferences
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -15,89 +18,94 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-enum class ThemeMode(val label: String) {
-    SYSTEM("System"),
-    DARK("Dark"),
-    LIGHT("Light"),
+enum class ThemeMode(@StringRes private val labelRes: Int) {
+    SYSTEM(R.string.theme_mode_system),
+    DARK(R.string.theme_mode_dark),
+    LIGHT(R.string.theme_mode_light);
+
+    val label: String get() = str(labelRes)
 }
 
 enum class ThemePreset(
-    val title: String,
-    val subtitle: String,
+    @StringRes private val titleRes: Int,
+    @StringRes private val subtitleRes: Int,
     val primary: Color,
     val secondary: Color,
     val tertiary: Color,
 ) {
     GLASS_SPECTRUM(
-        title = "Glass Spectrum",
-        subtitle = "Electric cyan, neon magenta & ember gold",
+        titleRes = R.string.theme_preset_glass_spectrum,
+        subtitleRes = R.string.theme_preset_electric_cyan_neon_magenta_ember_gold,
         primary = GlassCyan,
         secondary = NeonMagenta,
         tertiary = EmberAmber,
     ),
     COBALT_OVERLOAD(
-        title = "Cobalt Overload",
-        subtitle = "Power blue, electric cyan & emerald",
+        titleRes = R.string.theme_preset_cobalt_overload,
+        subtitleRes = R.string.theme_preset_power_blue_electric_cyan_emerald,
         primary = CobaltLift,
         secondary = GlassCyan,
         tertiary = LiftGreen,
     ),
     RUNNER_TEAL(
-        title = "Runner Teal",
-        subtitle = "Endurance teal, coral pulse & AI purple",
+        titleRes = R.string.theme_preset_runner_teal,
+        subtitleRes = R.string.theme_preset_endurance_teal_coral_pulse_ai_purple,
         primary = RunnerTeal,
         secondary = PulseCoral,
         tertiary = AiPurple,
     ),
     GARMIN_BLUE(
-        title = "Garmin Connect",
-        subtitle = "Telemetry blue, cyan & indigo",
+        titleRes = R.string.theme_preset_garmin_connect,
+        subtitleRes = R.string.theme_preset_telemetry_blue_cyan_indigo,
         primary = GarminBlue,
         secondary = RunnerTeal,
         tertiary = Color(0xFF7C4DFF),
     ),
     SAMSUNG_GREEN(
-        title = "Galaxy Emerald",
-        subtitle = "Vitality green, mint & sky blue",
+        titleRes = R.string.theme_preset_galaxy_emerald,
+        subtitleRes = R.string.theme_preset_vitality_green_mint_sky_blue,
         primary = SamsungGreen,
         secondary = Color(0xFF00E676),
         tertiary = Color(0xFF29B6F6),
     ),
     TRACKSIDE_BLAZE(
-        title = "Trackside Blaze",
-        subtitle = "Racing orange, warm gold & neon rose",
+        titleRes = R.string.theme_preset_trackside_blaze,
+        subtitleRes = R.string.theme_preset_racing_orange_warm_gold_neon_rose,
         primary = Color(0xFFFF5722),
         secondary = Color(0xFFFFC107),
         tertiary = Color(0xFFFF4081),
     ),
     CYBER_NEON(
-        title = "Cyber Neon",
-        subtitle = "Electric violet, neon cyan & coral",
+        titleRes = R.string.theme_preset_cyber_neon,
+        subtitleRes = R.string.theme_preset_electric_violet_neon_cyan_coral,
         primary = AiPurple,
         secondary = Color(0xFF00E5FF),
         tertiary = PulseCoral,
     ),
     CARDIO_CRIMSON(
-        title = "Cardio Crimson",
-        subtitle = "High-intensity red, amber & deep violet",
+        titleRes = R.string.theme_preset_cardio_crimson,
+        subtitleRes = R.string.theme_preset_high_intensity_red_amber_deep_violet,
         primary = Color(0xFFFF3B5C),
         secondary = Color(0xFFFF9800),
         tertiary = Color(0xFF8C52FF),
     ),
     CHAMPIONSHIP_GOLD(
-        title = "Championship Gold",
-        subtitle = "Podium amber, forest emerald & indigo",
+        titleRes = R.string.theme_preset_championship_gold,
+        subtitleRes = R.string.theme_preset_podium_amber_forest_emerald_indigo,
         primary = Color(0xFFF59E0B),
         secondary = Color(0xFF10B981),
         tertiary = Color(0xFF6366F1),
     ),
     CUSTOM(
-        title = "Custom Palette",
-        subtitle = "Personalized primary, secondary & tertiary colors",
+        titleRes = R.string.theme_preset_custom_palette,
+        subtitleRes = R.string.theme_preset_personalized_primary_secondary_tertiary_colo,
         primary = GlassCyan,
         secondary = NeonMagenta,
         tertiary = EmberAmber,
     );
+
+    val title: String get() = str(titleRes)
+    val subtitle: String get() = str(subtitleRes)
 
     companion object {
         val selectablePresets: List<ThemePreset> = entries.filter { it != CUSTOM }

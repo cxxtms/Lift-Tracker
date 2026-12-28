@@ -1,5 +1,7 @@
 package com.lifttracker.app.backup
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -14,7 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-class WrongPasswordException : IOException("Wrong password, or the backup file is damaged")
+class WrongPasswordException : IOException(str(R.string.wrong_password_or_the_backup_file_is_damaged))
 
 /**
  * Password encryption for backup files. Format:
@@ -68,7 +70,7 @@ object BackupCrypto {
     fun decrypt(encrypted: File, out: File, password: CharArray) {
         DataInputStream(encrypted.inputStream().buffered()).use { input ->
             val head = ByteArray(MAGIC.size).also { input.readFully(it) }
-            if (!head.contentEquals(MAGIC)) throw IOException("Not an encrypted Lift Tracker backup")
+            if (!head.contentEquals(MAGIC)) throw IOException(str(R.string.not_an_encrypted_lift_tracker_backup))
             val salt = ByteArray(16).also { input.readFully(it) }
             val key = key(password, salt)
             out.outputStream().buffered().use { output ->

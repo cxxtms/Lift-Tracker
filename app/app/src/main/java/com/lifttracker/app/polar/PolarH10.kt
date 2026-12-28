@@ -1,5 +1,7 @@
 package com.lifttracker.app.polar
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -128,18 +130,18 @@ class PolarH10 private constructor(context: Context) {
                     api.searchForDevice().first { it.name.contains("H10", ignoreCase = true) }
                 }
                 if (found == null) {
-                    "No Polar H10 found. Wear the strap (moisten the electrodes) and try again."
+                    str(R.string.no_polar_h10_found_wear_the_strap_moisten_th)
                 } else {
                     prefs.edit().putString(KEY_DEVICE_ID, found.deviceId).putString(KEY_DEVICE_NAME, found.name).apply()
                     _state.update { it.copy(deviceId = found.deviceId, deviceName = found.name, batteryPercent = null) }
                     // A workout already running starts using it now.
                     updateStream()
-                    "Found ${found.name}. Connecting to it now."
+                    str(R.string.found_connecting_to_it_now, found.name)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                "Couldn't search for the strap: ${e.message ?: e.javaClass.simpleName}"
+                str(R.string.couldnt_search_for_the_strap, e.message ?: e.javaClass.simpleName)
             } finally {
                 _state.update { it.copy(searching = false) }
             }
@@ -255,8 +257,7 @@ class PolarH10 private constructor(context: Context) {
         private const val RETRY_MS = 2_000L
         private const val MIN_BPM = 25
         private const val MAX_BPM = 250
-        const val BLUETOOTH_PERMISSION_MESSAGE = "Bluetooth permission is needed to talk to the strap. " +
-            "If no prompt appears, allow Nearby devices for LiftTracker in Android Settings › Apps."
+        val BLUETOOTH_PERMISSION_MESSAGE: String get() = str(R.string.polar_bluetooth_permission)
 
         @Volatile
         private var instance: PolarH10? = null

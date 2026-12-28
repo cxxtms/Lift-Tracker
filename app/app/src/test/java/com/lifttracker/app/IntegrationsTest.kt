@@ -29,6 +29,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 class IntegrationsTest {
+    init { TestTexts.use("en") }
+
 
     private fun session(
         title: String = "Push Day",

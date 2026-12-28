@@ -1,5 +1,8 @@
 package com.lifttracker.app.domain
 
+import androidx.annotation.StringRes
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -50,23 +53,25 @@ class ExerciseFamily(val ids: Set<String>, titles: Collection<String>) {
 }
 
 /** A muscle drawn on the body heatmap and listed in the monthly report. */
-enum class BodyMuscle(val displayName: String, val group: MuscleGroup) {
-    CHEST("Chest", MuscleGroup.CHEST),
-    SHOULDERS("Shoulders", MuscleGroup.SHOULDERS),
-    BICEPS("Biceps", MuscleGroup.ARMS),
-    TRICEPS("Triceps", MuscleGroup.ARMS),
-    FOREARMS("Forearms", MuscleGroup.ARMS),
-    ABS("Abs", MuscleGroup.CORE),
-    OBLIQUES("Obliques", MuscleGroup.CORE),
-    LATS("Lats", MuscleGroup.BACK),
-    UPPER_BACK("Upper Back", MuscleGroup.BACK),
-    TRAPS("Traps", MuscleGroup.BACK),
-    LOWER_BACK("Lower Back", MuscleGroup.BACK),
-    GLUTES("Glutes", MuscleGroup.LEGS),
-    QUADS("Quads", MuscleGroup.LEGS),
-    HAMSTRINGS("Hamstrings", MuscleGroup.LEGS),
-    ADDUCTORS("Adductors", MuscleGroup.LEGS),
-    CALVES("Calves", MuscleGroup.LEGS);
+enum class BodyMuscle(@StringRes private val displayNameRes: Int, val group: MuscleGroup) {
+    CHEST(R.string.body_muscle_chest, MuscleGroup.CHEST),
+    SHOULDERS(R.string.body_muscle_shoulders, MuscleGroup.SHOULDERS),
+    BICEPS(R.string.body_muscle_biceps, MuscleGroup.ARMS),
+    TRICEPS(R.string.body_muscle_triceps, MuscleGroup.ARMS),
+    FOREARMS(R.string.body_muscle_forearms, MuscleGroup.ARMS),
+    ABS(R.string.body_muscle_abs, MuscleGroup.CORE),
+    OBLIQUES(R.string.body_muscle_obliques, MuscleGroup.CORE),
+    LATS(R.string.body_muscle_lats, MuscleGroup.BACK),
+    UPPER_BACK(R.string.body_muscle_upper_back, MuscleGroup.BACK),
+    TRAPS(R.string.body_muscle_traps, MuscleGroup.BACK),
+    LOWER_BACK(R.string.body_muscle_lower_back, MuscleGroup.BACK),
+    GLUTES(R.string.body_muscle_glutes, MuscleGroup.LEGS),
+    QUADS(R.string.body_muscle_quads, MuscleGroup.LEGS),
+    HAMSTRINGS(R.string.body_muscle_hamstrings, MuscleGroup.LEGS),
+    ADDUCTORS(R.string.body_muscle_adductors, MuscleGroup.LEGS),
+    CALVES(R.string.body_muscle_calves, MuscleGroup.LEGS);
+
+    val displayName: String get() = str(displayNameRes)
 
     companion object {
         /** Maps a muscle name as the exercise dataset (or the user) writes it; null when it names no drawn muscle. */
@@ -134,11 +139,14 @@ enum class BodyMuscle(val displayName: String, val group: MuscleGroup) {
     }
 }
 
-enum class StatPeriod(val label: String, val adjective: String) {
-    WEEK("Week", "Weekly"),
-    MONTH("Month", "Monthly"),
-    QUARTER("Quarter", "Quarterly"),
-    YEAR("Year", "Yearly");
+enum class StatPeriod(@StringRes private val labelRes: Int, @StringRes private val adjectiveRes: Int) {
+    WEEK(R.string.stat_period_week, R.string.stat_period_weekly),
+    MONTH(R.string.stat_period_month, R.string.stat_period_monthly),
+    QUARTER(R.string.stat_period_quarter, R.string.stat_period_quarterly),
+    YEAR(R.string.stat_period_year, R.string.stat_period_yearly);
+
+    val label: String get() = str(labelRes)
+    val adjective: String get() = str(adjectiveRes)
 
     /** First day of the period [date] falls in. */
     fun startOf(date: LocalDate, firstDayOfWeek: DayOfWeek): LocalDate = when (this) {
@@ -157,12 +165,14 @@ enum class StatPeriod(val label: String, val adjective: String) {
     }
 }
 
-enum class StatMetric(val label: String) {
-    WORKOUTS("Workouts"),
-    DURATION("Duration"),
-    VOLUME("Volume"),
-    SETS("Sets"),
-    REPS("Reps")
+enum class StatMetric(@StringRes private val labelRes: Int) {
+    WORKOUTS(R.string.stat_metric_workouts),
+    DURATION(R.string.stat_metric_duration),
+    VOLUME(R.string.stat_metric_volume),
+    SETS(R.string.stat_metric_sets),
+    REPS(R.string.stat_metric_reps);
+
+    val label: String get() = str(labelRes)
 }
 
 data class WorkoutTotals(
@@ -288,14 +298,16 @@ data class ExerciseSessionPoint(
 )
 
 /** What the progression chart of an exercise can plot. */
-enum class ExerciseChartMetric(val label: String) {
-    ONE_REP_MAX("Est. 1RM"),
-    HEAVIEST("Heaviest"),
-    VOLUME("Volume"),
-    REPS("Reps"),
-    MAX_REPS("Best set reps"),
-    DURATION("Longest"),
-    DISTANCE("Distance");
+enum class ExerciseChartMetric(@StringRes private val labelRes: Int) {
+    ONE_REP_MAX(R.string.exercise_chart_metric_est_1rm),
+    HEAVIEST(R.string.exercise_chart_metric_heaviest),
+    VOLUME(R.string.exercise_chart_metric_volume),
+    REPS(R.string.exercise_chart_metric_reps),
+    MAX_REPS(R.string.exercise_chart_metric_best_set_reps),
+    DURATION(R.string.exercise_chart_metric_longest),
+    DISTANCE(R.string.exercise_chart_metric_distance);
+
+    val label: String get() = str(labelRes)
 
     val isWeight: Boolean get() = this == ONE_REP_MAX || this == HEAVIEST || this == VOLUME
 

@@ -14,6 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExerciseSearchAndNotificationTest {
+    init { TestTexts.use("en") }
+
     private fun def(id: String, title: String, equipment: EquipmentType = EquipmentType.BARBELL) = ExerciseDefinition(
         id = id, title = title, primaryMuscle = MuscleGroup.CHEST, secondaryMuscles = emptyList(),
         equipment = equipment, targetMuscle = "pectorals", bodyPart = "chest",

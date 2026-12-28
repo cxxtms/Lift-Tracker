@@ -75,6 +75,22 @@ class ImportExportTest {
     }
 
     @Test
+    fun aFileWithoutTitlesGivesTheSameWorkoutsInEveryLanguage() {
+        val untitled = csv.lines().let { lines ->
+            val title = lines.first().split(',').indexOfFirst { it.trim('"') == "title" }
+            check(title == 0) { "the title is the first column" }
+            (listOf(lines.first()) + lines.drop(1).map { line -> line.replace(Regex("^(\"[^\"]*\"|[^,]*),"), ",") }).joinToString("\n")
+        }
+        val ids = listOf("en", "zh").map { language ->
+            TestTexts.use(language)
+            WorkoutCsv.importWorkouts(untitled, resolver, 90, zone).sessions.map { it.id }
+        }
+        TestTexts.use("en")
+        assertTrue(ids[0].isNotEmpty())
+        assertEquals(ids[0], ids[1])
+    }
+
+    @Test
     fun historyCsvAndStorageRoundTrip() {
         val first = WorkoutCsv.importWorkouts(csv, resolver, 90, zone).sessions
         val exported = WorkoutCsv.exportWorkouts(first, WeightUnit.LBS, zone)

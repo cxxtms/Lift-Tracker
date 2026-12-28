@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The language of this file, for code that needs to know (dates, exercise names). -->
+    <string name="l10n_language">zh</string>
+
+    <!-- Settings › Language -->
+    <string name="language_title">语言</string>
+    <string name="language_subtitle">应用界面和提示的语言。你自己写的备注、计划名称和动作保持原样。</string>
+    <string name="language_tile_subtitle">整个应用使用中文或英文（English），包括动作名称</string>
+    <string name="language_system">跟随手机</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">中文</string>
+    <string name="language_system_about">手机设为简体中文时显示中文，否则显示英文。</string>
+    <string name="language_note">动作名称、肌肉和器械也会显示中文，搜索时中英文都能找到。动作的分步说明目前只有英文。导出文件和备份中保留英文动作名称，因此两种语言下都能使用。</string>
+    <string name="language_watch_note">手表应用跟随手表自己的语言设置。</string>
+
+    <!-- Settings › Voice Input -->
+    <string name="voice_title">语音输入</string>
+    <string name="voice_subtitle">点文本框里的麦克风，即可用中文、英文或中英混合口述。X-ASR 在手机上把语音转成文字；AI 输入框只在你点发送时发送文字。</string>
+    <string name="voice_tile_subtitle">在教练对话、备注和动作搜索中口述，认识中英文健身词汇</string>
+    <string name="voice_badge_offline">离线模型已就绪</string>
+    <string name="voice_badge_phone">使用手机自带识别</string>
+    <string name="voice_recognizer">语音识别引擎</string>
+    <string name="voice_engine_xasr">X-ASR（离线）</string>
+    <string name="voice_engine_phone">手机自带识别</string>
+    <string name="voice_model_title">X-ASR 离线模型</string>
+    <string name="voice_model_about">一个模型同时识别中文、英文和中英混说，自动加标点，不用选语言。它会优先识别你的动作和下面的健身词汇。在手机上运行，没有网络也能用。</string>
+    <string name="voice_model_size">下载 %1$s MB，安装后占用 %2$s MB</string>
+    <string name="voice_model_missing">未下载 · %1$s</string>
+    <string name="voice_model_missing_part">未下载 · %1$s · 已下载 %2$s</string>
+    <string name="voice_model_download">下载</string>
+    <string name="voice_model_resume">继续下载</string>
+    <string name="voice_model_discard">丢弃</string>
+    <string name="voice_model_downloading">正在下载… %1$s / %2$s MB</string>
+    <string name="voice_model_checking">正在校验下载文件…</string>
+    <string name="voice_model_unpacking">正在解压…</string>
+    <string name="voice_model_deleting">正在删除…</string>
+    <string name="voice_model_in_use">已安装 · %1$s · 使用中</string>
+    <string name="voice_model_not_in_use">已安装 · %1$s · 未使用</string>
+    <string name="voice_model_not_here">离线模型需要 64 位 ARM 手机。这台手机使用自带的语音识别。</string>
+    <string name="voice_model_until_then">下载完成前，语音输入使用手机自带的识别。</string>
+    <string name="voice_model_credits">X-ASR（Apache 2.0，由 k2-fsa/sherpa-onnx 项目转换）和 Silero VAD（MIT），从 github.com/k2-fsa/sherpa-onnx 下载。</string>
+    <string name="voice_model_delete_title">删除语音模型？</string>
+    <string name="voice_model_delete_text">将释放 %1$s 空间。重新下载（%2$s）之前，语音输入改用手机自带的识别。</string>
+    <string name="voice_under_one_mb">不到 1 MB</string>
+    <string name="voice_delete">删除</string>
+    <string name="voice_keep">保留</string>
+    <string name="voice_cancel">取消</string>
+    <string name="voice_model_no_space">存储空间不足：模型需要约 %1$s MB。</string>
+    <string name="voice_model_damaged">下载的文件已损坏（校验和不符）。请重试。</string>
+    <string name="voice_model_start_over">需要重新开始下载。请重试。</string>
+    <string name="voice_model_server_answered">下载服务器返回 %1$s。</string>
+    <string name="voice_model_empty">下载内容为空。</string>
+    <string name="voice_model_wrong_part">下载服务器返回了错误的片段（%1$s）。请重试。</string>
+    <string name="voice_model_something_else">下载服务器返回了别的内容（%1$s 字节）。请检查网络后重试。</string>
+    <string name="voice_model_stopped_early">下载提前中断。重试即可从中断处继续。</string>
+    <string name="voice_model_offline">无法连接 GitHub。请检查网络后重试，会从中断处继续下载。</string>
+
+    <!-- The phone's own recognizer -->
+    <string name="voice_phone_language">手机自带识别：语言</string>
+    <string name="voice_language_auto">自动</string>
+    <string name="voice_language_auto_about">从手机的语言开始；两种语言都已离线下载时，会随你说的话在中英文之间切换（Android 14 及以上）。</string>
+    <string name="voice_language_english_about">始终识别英文。中文句子里夹英文词时，选“自动”或“中文”效果更好。</string>
+    <string name="voice_language_chinese_about">始终识别普通话，按手机设置输出简体或繁體。常见英文词也能识别。</string>
+    <string name="voice_offline_speech">离线语音</string>
+    <string name="voice_offline_checking">正在检查…</string>
+    <string name="voice_offline_not_reported">手机自带的识别没有说明哪些语言可离线使用（或系统低于 Android 13），语音输入会直接使用它。</string>
+    <string name="voice_offline_state">%1$s：%2$s</string>
+    <string name="voice_offline_installed">可离线使用</string>
+    <string name="voice_offline_downloading">正在下载</string>
+    <string name="voice_offline_available">可以下载</string>
+    <string name="voice_offline_missing">不可离线使用</string>
+    <string name="voice_offline_unknown">未知</string>
+    <string name="voice_offline_missing_notice">手机上没有%1$s的离线语音，因此使用了手机的语音服务（可能会联网）。%2$s</string>
+    <string name="voice_download_in_app">可在“设置 › 语音输入”中下载离线语音。</string>
+    <string name="voice_download_in_phone">可在手机设置中下载离线语音（Google → 语音，或键盘的语音输入语言）。</string>
+    <string name="voice_download_asking">正在请求下载%1$s…</string>
+    <string name="voice_download_progress">正在下载%1$s… %2$s%%</string>
+    <string name="voice_download_done">%1$s已可离线使用。</string>
+    <string name="voice_download_scheduled">%1$s将稍后下载（例如连上 Wi-Fi 时）。</string>
+    <string name="voice_download_started">%1$s已开始下载，请过一会儿再看。</string>
+    <string name="voice_download_failed">无法下载%1$s。请在手机的“设置 → Google → 语音”中试试。</string>
+
+    <!-- The words voice input knows -->
+    <string name="voice_dictionary">词汇</string>
+    <string name="voice_dictionary_size">已收录 %1$s 个词和名称</string>
+    <string name="voice_dictionary_counting">正在统计…</string>
+    <string name="voice_pack_basics">健身基础</string>
+    <string name="voice_pack_basics_examples">组间休息、力竭、递减组、背阔肌、腘绳肌、史密斯机</string>
+    <string name="voice_pack_bodybuilding">健美</string>
+    <string name="voice_pack_bodybuilding_examples">高位下拉、蝴蝶机夹胸、仰卧臂屈伸、肌肥大、备赛</string>
+    <string name="voice_pack_powerlifting">力量举</string>
+    <string name="voice_pack_powerlifting_examples">相扑硬拉、暂停深蹲、垫高硬拉、顶组、三大项</string>
+    <string name="voice_pack_weightlifting">举重</string>
+    <string name="voice_pack_weightlifting_examples">抓举、挺举、悬垂高翻、箭步挺</string>
+    <string name="voice_pack_conditioning">体能与有氧</string>
+    <string name="voice_pack_conditioning_examples">壶铃摇摆、波比跳、火箭推、推雪橇、高强度间歇</string>
+    <string name="voice_use_library">我的动作和计划</string>
+    <string name="voice_use_library_about">你训练用到的名称，常用的在前</string>
+    <string name="voice_autocorrect">修正听错的词</string>
+    <string name="voice_autocorrect_about">把听起来或拼写相近的词换成已知的词：哈克身蹲 → 哈克深蹲，“front squad” → front squat。很短的词交给识别引擎判断。</string>
+    <string name="voice_words">我的词汇（每行一个）</string>
+    <string name="voice_words_hint">例如：龙旗\n西西里深蹲\nJefferson curl</string>
+    <string name="voice_words_save">保存词汇</string>
+    <string name="voice_try">试一试</string>
+    <string name="voice_try_hint">点麦克风，说说你练了什么</string>
+
+    <!-- While dictating -->
+    <string name="voice_dictate">语音输入</string>
+    <string name="voice_stop_dictation">停止语音输入</string>
+    <string name="voice_listening">正在听…</string>
+    <string name="voice_transcribing">正在转成文字…</string>
+    <string name="voice_fixed">已修正：%1$s</string>
+    <string name="voice_nothing_heard">没听清，请再试一次。</string>
+    <string name="voice_permission_off">Lift Tracker 没有麦克风权限。请在“系统设置 → 应用 → Lift Tracker → 权限”中允许。</string>
+    <string name="voice_needs_permission">语音输入需要麦克风权限。</string>
+    <string name="voice_start_failed">无法开始语音输入：%1$s</string>
+    <string name="voice_stopped">语音输入已停止：%1$s</string>
+    <string name="voice_mic_busy">麦克风仍被占用，请再试一次。</string>
+    <string name="voice_mic_unavailable">无法打开麦克风，可能有其他应用正在使用。</string>
+    <string name="voice_model_gone">语音模型已被删除。请在“设置 › 语音输入”中重新下载。</string>
+    <string name="voice_decode_failed">无法把语音转成文字：%1$s</string>
+    <string name="voice_model_load_failed">语音模型无法加载（%1$s）。请在“设置 › 语音输入”中删除后重新下载。</string>
+    <string name="voice_recognizer_failed">无法启动语音识别。</string>
+    <string name="voice_no_recognizer">这部手机没有语音识别服务。请在“设置 › 语音输入”中下载离线模型，或安装 Google 的“语音识别和语音合成”应用。</string>
+    <string name="voice_service_after_stop">手机上的离线识别中断，因此改用手机的语音服务（可能会联网）。</string>
+    <string name="voice_listen_failed">无法开始收听。</string>
+    <string name="voice_needs_connection">语音服务需要联网。%1$s</string>
+    <string name="voice_recognizer_busy">语音识别正忙，请再试一次。</string>
+    <string name="voice_audio_error">无法从麦克风录音。</string>
+    <string name="voice_language_unsupported">语音识别不支持这种语言。</string>
+    <string name="voice_language_missing">这种语言的语音还没有下载。%1$s</string>
+    <string name="voice_failed">语音识别失败（错误 %1$s）。</string>
+</resources>

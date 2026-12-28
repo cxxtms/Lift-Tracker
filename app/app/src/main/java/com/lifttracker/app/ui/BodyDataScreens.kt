@@ -1,5 +1,7 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,12 +67,12 @@ internal fun BodyDataCard(viewModel: LiftTrackerViewModel) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            SectionTitle("Body data")
-            Chip(if (nothingYet) "Add" else "Edit", onClick = { viewModel.openProfileLayer(ProfileLayer.BODY_DATA) })
+            SectionTitle(str(R.string.body_data))
+            Chip(if (nothingYet) str(R.string.add_2) else str(R.string.edit_2), onClick = { viewModel.openProfileLayer(ProfileLayer.BODY_DATA) })
         }
         if (nothingYet) {
             Text(
-                text = "Add your age, sex, height, weight and heart rate, or sync them from Health Connect. Workout analysis then uses them for heart rate zones, calories from heart rate and strength relative to body weight.",
+                text = str(R.string.add_your_age_sex_height_weight_and_heart_rat),
                 color = Muted,
                 fontSize = 12.sp,
                 modifier = Modifier.testTag("body_data_empty")
@@ -78,25 +80,25 @@ internal fun BodyDataCard(viewModel: LiftTrackerViewModel) {
         } else {
             val weight = viewModel.effectiveBodyWeightKg
             val lines = buildList {
-                profile.ageIn(year)?.let { add("Age" to "$it") }
-                if (profile.sex != BodySex.UNSPECIFIED) add("Sex" to profile.sex.label)
+                profile.ageIn(year)?.let { add(str(R.string.age) to "$it") }
+                if (profile.sex != BodySex.UNSPECIFIED) add(str(R.string.sex) to profile.sex.label)
                 when {
-                    profile.heightCm != null -> add("Height" to heightLabel(profile.heightCm, unit))
-                    healthHeight != null -> add("Height" to heightLabel(healthHeight, unit) + HEALTH_TAG)
+                    profile.heightCm != null -> add(str(R.string.height) to heightLabel(profile.heightCm, unit))
+                    healthHeight != null -> add(str(R.string.height) to heightLabel(healthHeight, unit) + HEALTH_TAG)
                 }
                 weight?.let {
                     val source = if (profile.weightKg == null) HEALTH_TAG else ""
-                    add("Weight" to WorkoutMechanics.formatWeight(it, unit) + source)
+                    add(str(R.string.weight_2) to WorkoutMechanics.formatWeight(it, unit) + source)
                 }
                 BodyMetrics.bmi(profile.heightCm ?: healthHeight, weight)?.let { add("BMI" to number(it)) }
                 when {
-                    profile.restingHeartRateBpm != null -> add("Resting heart rate" to "${profile.restingHeartRateBpm} bpm")
-                    healthResting != null -> add("Resting heart rate" to "$healthResting bpm$HEALTH_TAG")
+                    profile.restingHeartRateBpm != null -> add(str(R.string.resting_heart_rate) to "${profile.restingHeartRateBpm} bpm")
+                    healthResting != null -> add(str(R.string.resting_heart_rate) to "$healthResting bpm$HEALTH_TAG")
                 }
                 when {
-                    profile.maxHeartRateBpm != null -> add("Max heart rate" to "${profile.maxHeartRateBpm} bpm")
+                    profile.maxHeartRateBpm != null -> add(str(R.string.max_heart_rate) to "${profile.maxHeartRateBpm} bpm")
                     profile.estimatedMaxHeartRate(year) != null ->
-                        add("Max heart rate" to "${profile.estimatedMaxHeartRate(year)} bpm (from age)")
+                        add(str(R.string.max_heart_rate) to str(R.string.bpm_from_age, profile.estimatedMaxHeartRate(year)))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("body_data_summary")) {
@@ -181,14 +183,14 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
     val birthYearError = when {
         birthYear.isBlank() -> null
         birthYearValue == null || birthYearValue !in (year - BodyMetrics.MAX_AGE)..(year - 5) ->
-            "Enter a year from ${year - BodyMetrics.MAX_AGE} to ${year - 5}"
+            str(R.string.enter_a_year_from_to, year - BodyMetrics.MAX_AGE, year - 5)
         else -> null
     }
     val heightCm = parseDecimal(height)?.let { if (metricHeight) it else it * CM_PER_INCH }
     val heightError = when {
         height.isBlank() -> null
         heightCm == null || heightCm !in BodyMetrics.HEIGHT_CM_RANGE ->
-            if (metricHeight) "Enter 100 to 250 cm" else "Enter 40 to 98 inches"
+            if (metricHeight) str(R.string.enter_100_to_250_cm) else str(R.string.enter_40_to_98_inches)
         else -> null
     }
     val weightKg = parseDecimal(weight)?.let { it / unit.factorFromKg }
@@ -197,50 +199,50 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
         weightKg == null || weightKg !in BodyMetrics.WEIGHT_KG_RANGE -> {
             val low = kotlin.math.ceil(BodyMetrics.WEIGHT_KG_RANGE.start * unit.factorFromKg).toInt()
             val high = kotlin.math.floor(BodyMetrics.WEIGHT_KG_RANGE.endInclusive * unit.factorFromKg).toInt()
-            "Enter $low to $high ${unit.label}"
+            str(R.string.enter_to, low, high, unit.label)
         }
         else -> null
     }
     val restingValue = resting.toIntOrNull()
     val restingError = when {
         resting.isBlank() -> null
-        restingValue == null || restingValue !in BodyMetrics.RESTING_HR_RANGE -> "Enter 30 to 120 bpm"
+        restingValue == null || restingValue !in BodyMetrics.RESTING_HR_RANGE -> str(R.string.enter_30_to_120_bpm)
         else -> null
     }
     val maxValue = maxHr.toIntOrNull()
     val maxError = when {
         maxHr.isBlank() -> null
-        maxValue == null || maxValue !in BodyMetrics.MAX_HR_RANGE -> "Enter 100 to 230 bpm"
+        maxValue == null || maxValue !in BodyMetrics.MAX_HR_RANGE -> str(R.string.enter_100_to_230_bpm)
         (restingValue?.takeIf { restingError == null } ?: healthResting)?.let { maxValue <= it } == true ->
-            "Must be above your resting heart rate"
+            str(R.string.must_be_above_your_resting_heart_rate)
         else -> null
     }
     val hasErrors = listOf(birthYearError, heightError, weightError, restingError, maxError).any { it != null }
     val estimatedMax = birthYearValue?.takeIf { birthYearError == null }?.let { BodyProfile(birthYear = it).estimatedMaxHeartRate(year) }
 
-    ProfileLayerScaffold(title = "Body data", onBack = { viewModel.closeProfileLayer() }) {
+    ProfileLayerScaffold(title = str(R.string.body_data), onBack = { viewModel.closeProfileLayer() }) {
         item(key = "about") {
             Text(
-                text = "Every field is optional and stays on this phone (and in settings backups). Workout analysis uses these for heart rate zones, calories from heart rate and strength relative to body weight.",
+                text = str(R.string.every_field_is_optional_and_stays_on_this_ph),
                 color = Muted,
                 fontSize = 12.sp
             )
         }
         item(key = "health") {
             ProfileCard {
-                SectionTitle("Health Connect")
+                SectionTitle(str(R.string.health_connect))
                 Text(
-                    text = "Height, weight and resting heart rate can come from Health Connect (for example from your watch or scale). A value you type below takes priority. Health Connect has no birth date, sex or max heart rate, so enter those here.",
+                    text = str(R.string.height_weight_and_resting_heart_rate_can_com),
                     color = Muted,
                     fontSize = 12.sp
                 )
                 val synced = buildList {
-                    healthHeight?.let { add("Height ${heightLabel(it, unit)}") }
-                    healthWeight?.let { add("Weight ${WorkoutMechanics.formatWeight(it, unit)}") }
-                    healthResting?.let { add("Resting $it bpm") }
+                    healthHeight?.let { add(str(R.string.height_2, heightLabel(it, unit))) }
+                    healthWeight?.let { add(str(R.string.weight_3, WorkoutMechanics.formatWeight(it, unit))) }
+                    healthResting?.let { add(str(R.string.resting_bpm, it)) }
                 }
                 Text(
-                    text = if (synced.isEmpty()) "Nothing synced yet." else "Latest: " + synced.joinToString(" · "),
+                    text = if (synced.isEmpty()) str(R.string.nothing_synced_yet) else str(R.string.latest) + synced.joinToString(" · "),
                     color = OnSurface,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -264,9 +266,9 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
                 ) {
                     Text(
                         when {
-                            !viewModel.isHealthConnectAvailable -> "Health Connect not available"
-                            viewModel.isMeasurementSyncInProgress -> "Syncing…"
-                            else -> "Sync from Health Connect"
+                            !viewModel.isHealthConnectAvailable -> str(R.string.health_connect_not_available)
+                            viewModel.isMeasurementSyncInProgress -> str(R.string.syncing)
+                            else -> str(R.string.sync_from_health_connect)
                         }
                     )
                 }
@@ -274,68 +276,68 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
         }
         item(key = "body") {
             ProfileCard {
-                SectionTitle("You")
-                NumberField("Birth year", birthYear, { birthYear = it.take(4) }, "body_birth_year", birthYearError.takeIf { showErrors || birthYear.length == 4 })
-                Text("Sex (for calorie estimates)", color = Muted, fontSize = 12.sp)
+                SectionTitle(str(R.string.you))
+                NumberField(str(R.string.birth_year), birthYear, { birthYear = it.take(4) }, "body_birth_year", birthYearError.takeIf { showErrors || birthYear.length == 4 })
+                Text(str(R.string.sex_for_calorie_estimates), color = Muted, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BodySex.entries.forEach { option ->
                         Chip(option.label, selected = sex == option, onClick = { sex = option })
                     }
                 }
                 NumberField(
-                    label = if (metricHeight) "Height (cm)" else "Height (inches)",
+                    label = if (metricHeight) str(R.string.height_cm) else str(R.string.height_inches),
                     value = height,
                     onValueChange = { height = it.take(6) },
                     tag = "body_height",
                     error = heightError.takeIf { showErrors },
                     hint = healthHeight?.let {
-                        if (metricHeight) "Health Connect: ${heightLabel(it, unit)}"
-                        else "Health Connect: ${number(it / CM_PER_INCH)} in (${heightLabel(it, unit)})"
+                        if (metricHeight) str(R.string.health_connect_3, heightLabel(it, unit))
+                        else str(R.string.health_connect_in, number(it / CM_PER_INCH), heightLabel(it, unit))
                     },
                     decimals = true
                 )
                 NumberField(
-                    label = "Weight (${unit.label})",
+                    label = str(R.string.weight_4, unit.label),
                     value = weight,
                     onValueChange = { weight = it.take(6) },
                     tag = "body_weight",
                     error = weightError.takeIf { showErrors },
-                    hint = healthWeight?.let { "Health Connect: ${WorkoutMechanics.formatWeight(it, unit)}" },
+                    hint = healthWeight?.let { str(R.string.health_connect_3, WorkoutMechanics.formatWeight(it, unit)) },
                     decimals = true
                 )
                 if (healthWeight != null || healthHeight != null) {
-                    Text("Leave a field blank to use the Health Connect value shown in it.", color = Muted, fontSize = 11.sp)
+                    Text(str(R.string.leave_a_field_blank_to_use_the_health_connec), color = Muted, fontSize = 11.sp)
                 }
             }
         }
         item(key = "heart") {
             ProfileCard {
-                SectionTitle("Heart rate")
+                SectionTitle(str(R.string.heart_rate))
                 NumberField(
-                    label = "Resting heart rate (bpm)",
+                    label = str(R.string.resting_heart_rate_bpm),
                     value = resting,
                     onValueChange = { resting = it.take(3) },
                     tag = "body_resting_hr",
                     error = restingError.takeIf { showErrors },
-                    hint = healthResting?.let { "Health Connect: $it" }
+                    hint = healthResting?.let { str(R.string.health_connect_3, it) }
                 )
                 Text(
-                    "With a resting heart rate, zones use your heart rate reserve (max − resting), which suits fitter people better.",
+                    str(R.string.with_a_resting_heart_rate_zones_use_your_hea),
                     color = Muted,
                     fontSize = 11.sp
                 )
                 NumberField(
-                    label = "Max heart rate (bpm)",
+                    label = str(R.string.max_heart_rate_bpm),
                     value = maxHr,
                     onValueChange = { maxHr = it.take(3) },
                     tag = "body_max_hr",
                     error = maxError.takeIf { showErrors },
-                    hint = estimatedMax?.let { "Estimated $it from age" }
+                    hint = estimatedMax?.let { str(R.string.estimated_from_age, it) }
                 )
                 Text(
                     text = when {
-                        estimatedMax != null -> "Leave blank to use $estimatedMax bpm (208 − 0.7 × age). Enter your own if you've measured a higher one."
-                        else -> "Leave blank to use your birth year's estimate, or without one, the highest heart rate you've recorded."
+                        estimatedMax != null -> str(R.string.leave_blank_to_use_bpm_208_0_7_age_enter_you, estimatedMax)
+                        else -> str(R.string.leave_blank_to_use_your_birth_years_estimate)
                     },
                     color = Muted,
                     fontSize = 11.sp
@@ -347,9 +349,9 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
                 OutlinedButton(
                     onClick = {
                         viewModel.requestConfirmation(
-                            title = "Clear body data?",
-                            message = "Your birth year, sex, height, weight and heart rates are removed from this app. Health Connect data is not touched.",
-                            confirmLabel = "Clear"
+                            title = str(R.string.clear_body_data),
+                            message = str(R.string.your_birth_year_sex_height_weight_and_heart),
+                            confirmLabel = str(R.string.clear)
                         ) {
                             viewModel.updateBodyProfile(BodyProfile())
                             viewModel.closeProfileLayer()
@@ -358,7 +360,7 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
                     enabled = !saved.isEmpty,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Clear")
+                    Text(str(R.string.clear))
                 }
                 Button(
                     onClick = {
@@ -381,7 +383,7 @@ internal fun BodyDataLayerScreen(viewModel: LiftTrackerViewModel) {
                         .weight(1f)
                         .testTag("body_save")
                 ) {
-                    Text("Save", fontWeight = FontWeight.Bold)
+                    Text(str(R.string.save_2), fontWeight = FontWeight.Bold)
                 }
             }
         }

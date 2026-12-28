@@ -1,5 +1,6 @@
 package com.lifttracker.app.shortcuts
 
+import com.lifttracker.app.l10n.str
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -34,15 +35,15 @@ object RoutineShortcuts {
         val routineShortcuts = routines.filter { it.title.isNotBlank() }.take((max - 1).coerceAtLeast(0)).mapIndexed { rank, routine ->
             ShortcutInfoCompat.Builder(context, ROUTINE_PREFIX + routine.id)
                 .setShortLabel(routine.title.take(25).trimEnd())
-                .setLongLabel("Start ${routine.title}".take(45).trimEnd())
+                .setLongLabel(str(R.string.start_2, routine.title).take(45).trimEnd())
                 .setIcon(icon)
                 .setIntent(intent(context, routine.id))
                 .setRank(rank)
                 .build()
         }
         val empty = ShortcutInfoCompat.Builder(context, EMPTY_ID)
-            .setShortLabel("Empty workout")
-            .setLongLabel("Start an empty workout")
+            .setShortLabel(str(R.string.empty_workout))
+            .setLongLabel(str(R.string.start_an_empty_workout))
             .setIcon(icon)
             .setIntent(intent(context, null))
             .setRank(routineShortcuts.size)
@@ -64,7 +65,7 @@ object RoutineShortcuts {
             // Pinned shortcuts of deleted routines show a message instead of doing nothing.
             val live = routines.map { ROUTINE_PREFIX + it.id }.toHashSet()
             val gone = pinned.filter { it.startsWith(ROUTINE_PREFIX) && it !in live }
-            if (gone.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(context, gone, "This routine was deleted")
+            if (gone.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(context, gone, str(R.string.this_routine_was_deleted))
         }
     }
 

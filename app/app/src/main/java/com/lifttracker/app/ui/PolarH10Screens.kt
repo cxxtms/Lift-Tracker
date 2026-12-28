@@ -1,5 +1,7 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,11 +59,11 @@ private val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.o
 @Composable
 internal fun polarH10Badge(): String {
     val state by PolarH10.get(LocalContext.current).state.collectAsState()
-    val name = state.deviceName ?: return "Not set up"
-    if (state.bluetoothOff) return "$name · Bluetooth off"
+    val name = state.deviceName ?: return str(R.string.not_set_up)
+    if (state.bluetoothOff) return str(R.string.bluetooth_off, name)
     return when (state.link) {
-        StrapLink.STREAMING -> state.liveBpm?.let { "$name · $it bpm" } ?: "$name · No skin contact"
-        StrapLink.CONNECTING -> "$name · Connecting"
+        StrapLink.STREAMING -> state.liveBpm?.let { "$name · $it bpm" } ?: str(R.string.no_skin_contact, name)
+        StrapLink.CONNECTING -> str(R.string.connecting_2, name)
         StrapLink.OFF -> name
     }
 }
@@ -78,10 +80,10 @@ internal fun StrapStatusChip(state: PolarH10State, workoutActive: Boolean, onCli
     val ready = state.link == StrapLink.STREAMING && state.liveBpm != null && !state.bluetoothOff
     // No brand in the labels: the icon says it's the strap, whichever strap it is.
     val label = when {
-        ready -> "Ready"
-        state.bluetoothOff -> "BT off"
-        state.link == StrapLink.STREAMING -> "No contact"
-        else -> "Strap…"
+        ready -> str(R.string.ready)
+        state.bluetoothOff -> str(R.string.bt_off)
+        state.link == StrapLink.STREAMING -> str(R.string.no_contact)
+        else -> str(R.string.strap_2)
     }
     Surface(
         onClick = onClick,
@@ -91,11 +93,11 @@ internal fun StrapStatusChip(state: PolarH10State, workoutActive: Boolean, onCli
         modifier = Modifier
             .testTag("header_strap_chip")
             .semantics {
-                contentDescription = "${state.deviceName ?: "Chest strap"}: " + when {
-                    ready -> "connected"
-                    state.bluetoothOff -> "Bluetooth is off"
-                    state.link == StrapLink.STREAMING -> "no skin contact"
-                    else -> "connecting"
+                contentDescription = "${state.deviceName ?: str(R.string.chest_strap)}: " + when {
+                    ready -> str(R.string.connected_3)
+                    state.bluetoothOff -> str(R.string.bluetooth_is_off)
+                    state.link == StrapLink.STREAMING -> str(R.string.no_skin_contact_2)
+                    else -> str(R.string.connecting_3)
                 }
             }
     ) {
@@ -166,8 +168,8 @@ internal fun PolarH10SettingsSubScreen(workoutActive: Boolean, onBack: () -> Uni
     ) {
         item {
             SubScreenHeader(
-                title = "Polar H10 Chest Strap",
-                subtitle = "Live chest-strap heart rate in your workouts.",
+                title = str(R.string.polar_h10_chest_strap),
+                subtitle = str(R.string.live_chest_strap_heart_rate_in_your_workouts),
                 onBack = onBack,
             )
         }
@@ -212,9 +214,7 @@ internal fun PolarH10Section(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            "Wear the strap: while the app is open it connects and shows H10 Ready at the top. During a " +
-                "workout its heart rate is used for your sets, zones and calories instead of the watch's, and " +
-                "where the strap drops out the watch fills in. Keep the phone within Bluetooth range.",
+            str(R.string.wear_the_strap_while_the_app_is_open_it_conn),
             color = TextSecondary,
             fontSize = 12.sp,
         )
@@ -225,12 +225,12 @@ internal fun PolarH10Section(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PulseCoral, contentColor = Color.White),
                 modifier = Modifier.testTag("polarH10Find"),
-            ) { Text("Find my strap", fontWeight = FontWeight.Bold) }
+            ) { Text(str(R.string.find_my_strap), fontWeight = FontWeight.Bold) }
             if (state.searching) {
-                Text("Looking for the strap… wear it so it wakes up.", color = TextSecondary, fontSize = 12.sp)
+                Text(str(R.string.looking_for_the_strap_wear_it_so_it_wakes_up), color = TextSecondary, fontSize = 12.sp)
             }
             if (state.bluetoothOff) {
-                Text("Bluetooth is off. Turn it on to find the strap.", color = TextPrimary, fontSize = 12.sp)
+                Text(str(R.string.bluetooth_is_off_turn_it_on_to_find_the_stra), color = TextPrimary, fontSize = 12.sp)
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -243,7 +243,7 @@ internal fun PolarH10Section(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag("polarH10Name"),
                     )
                 }
-                state.batteryPercent?.let { Text("Battery $it%", color = TextSecondary, fontSize = 12.sp) }
+                state.batteryPercent?.let { Text(str(R.string.battery, it), color = TextSecondary, fontSize = 12.sp) }
             }
             Text(
                 statusText(state, workoutActive, bluetoothAllowed),
@@ -258,12 +258,12 @@ internal fun PolarH10Section(
                         onClick = onAllowBluetooth,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.testTag("polarH10Allow"),
-                    ) { Text("Allow Bluetooth") }
+                    ) { Text(str(R.string.allow_bluetooth)) }
                 }
                 // Forgetting it mid-workout would end the stream; it can wait until the workout is saved.
                 if (!workoutActive) {
                     TextButton(onClick = onForget, modifier = Modifier.testTag("polarH10Forget")) {
-                        Text("Forget", color = MaterialTheme.colorScheme.error)
+                        Text(str(R.string.forget), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -277,19 +277,19 @@ internal fun PolarH10Section(
                     fontSize = 12.sp,
                     modifier = Modifier.weight(1f).testTag("polarH10Message"),
                 )
-                TextButton(onClick = onDismiss) { Text("OK") }
+                TextButton(onClick = onDismiss) { Text(str(R.string.ok)) }
             }
         }
     }
 }
 
 private fun statusText(state: PolarH10State, workoutActive: Boolean, bluetoothAllowed: Boolean): String = when {
-    !bluetoothAllowed -> "Allow Bluetooth so the app can connect to the strap."
-    state.bluetoothOff -> "Bluetooth is off. Turn it on to use the strap."
-    state.link == StrapLink.CONNECTING -> "Connecting… wear the strap so it wakes up, and keep it near the phone."
-    state.link == StrapLink.STREAMING && workoutActive -> "Streaming heart rate to your workout."
-    state.link == StrapLink.STREAMING -> "Connected. Its heart rate goes into your next workout."
-    else -> "Not connected."
+    !bluetoothAllowed -> str(R.string.allow_bluetooth_so_the_app_can_connect_to_th)
+    state.bluetoothOff -> str(R.string.bluetooth_is_off_turn_it_on_to_use_the_strap)
+    state.link == StrapLink.CONNECTING -> str(R.string.connecting_wear_the_strap_so_it_wakes_up_and)
+    state.link == StrapLink.STREAMING && workoutActive -> str(R.string.streaming_heart_rate_to_your_workout)
+    state.link == StrapLink.STREAMING -> str(R.string.connected_its_heart_rate_goes_into_your_next)
+    else -> str(R.string.not_connected)
 }
 
 /** The strap's latest reading and skin contact. */
@@ -306,9 +306,9 @@ private fun LiveReading(state: PolarH10State) {
         )
         Text(
             when (state.contact) {
-                true -> "Good skin contact"
-                false -> "No skin contact: moisten the electrodes"
-                null -> if (state.liveBpm == null) "Waiting for a reading…" else ""
+                true -> str(R.string.good_skin_contact)
+                false -> str(R.string.no_skin_contact_moisten_the_electrodes)
+                null -> if (state.liveBpm == null) str(R.string.waiting_for_a_reading) else ""
             },
             color = TextSecondary,
             fontSize = 12.sp,

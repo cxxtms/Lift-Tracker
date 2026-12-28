@@ -1,5 +1,7 @@
 package com.lifttracker.app.ui
 
+import com.lifttracker.app.R
+import com.lifttracker.app.l10n.str
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -75,14 +77,13 @@ internal fun WebDavBackupCard(viewModel: LiftTrackerViewModel) {
     BackupCard {
         if (!state.hasWebDav || editing) {
             Text(
-                "Keep backups on your own cloud or NAS (Nextcloud, ownCloud, Synology, any WebDAV server). " +
-                    "They go in a \"LiftTracker\" folder at this address, created automatically.",
+                str(R.string.keep_backups_on_your_own_cloud_or_nas_nextcl),
                 color = Muted, fontSize = 12.sp,
             )
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text("WebDAV address") },
+                label = { Text(str(R.string.webdav_address)) },
                 placeholder = { Text("https://cloud.example.com/remote.php/dav/files/me") },
                 singleLine = true,
                 keyboardOptions = plainText.copy(keyboardType = KeyboardType.Uri),
@@ -91,7 +92,7 @@ internal fun WebDavBackupCard(viewModel: LiftTrackerViewModel) {
             OutlinedTextField(
                 value = user,
                 onValueChange = { user = it },
-                label = { Text("User name") },
+                label = { Text(str(R.string.user_name)) },
                 singleLine = true,
                 keyboardOptions = plainText,
                 modifier = Modifier.fillMaxWidth(),
@@ -99,15 +100,15 @@ internal fun WebDavBackupCard(viewModel: LiftTrackerViewModel) {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Password or app password") },
-                placeholder = { if (state.hasWebDavPassword) Text("Saved — leave empty to keep it") },
+                label = { Text(str(R.string.password_or_app_password)) },
+                placeholder = { if (state.hasWebDavPassword) Text(str(R.string.saved_leave_empty_to_keep_it)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = plainText.copy(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (url.trim().startsWith("http://")) {
-                Text("http:// sends your password and backups unencrypted. Use it only on your own network.", color = ErrorRed, fontSize = 11.sp)
+                Text(str(R.string.http_sends_your_password_and_backups_unencry), color = ErrorRed, fontSize = 11.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -118,35 +119,35 @@ internal fun WebDavBackupCard(viewModel: LiftTrackerViewModel) {
                     },
                     enabled = ready && url.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                ) { Text("Save & connect", fontWeight = FontWeight.Bold) }
-                if (editing) OutlinedButton(onClick = { editing = false; password = "" }, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                ) { Text(str(R.string.save_connect), fontWeight = FontWeight.Bold) }
+                if (editing) OutlinedButton(onClick = { editing = false; password = "" }, modifier = Modifier.weight(1f)) { Text(str(R.string.cancel)) }
             }
-            Text("The password is encrypted with the Android Keystore, stays on this phone and is never part of a backup.", color = Muted, fontSize = 11.sp)
+            Text(str(R.string.the_password_is_encrypted_with_the_android_k), color = Muted, fontSize = 11.sp)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(WebDavConfig(state.webDavUrl, "", "").folderUrl, color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(if (state.webDavUser.isBlank()) "No user name" else "Signed in as ${state.webDavUser}", color = Muted, fontSize = 11.sp)
+                    Text(if (state.webDavUser.isBlank()) str(R.string.no_user_name) else str(R.string.signed_in_as, state.webDavUser), color = Muted, fontSize = 11.sp)
                 }
-                Chip("Edit") { editing = true }
+                Chip(str(R.string.edit_2)) { editing = true }
             }
             HorizontalDivider(color = CardHigh)
-            Text("Back up to WebDAV now", color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(str(R.string.back_up_to_webdav_now), color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { asking = BackupKind.DATA }, enabled = ready, modifier = Modifier.weight(1f)) {
-                    Text("Workouts & data", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.workouts_data), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(onClick = { asking = BackupKind.CONFIG }, enabled = ready, modifier = Modifier.weight(1f)) {
-                    Text("Settings & keys", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(str(R.string.settings_keys), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
             HorizontalDivider(color = CardHigh)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Restore from WebDAV", color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Chip(if (viewModel.webDavFiles == null) "Show backups" else "Refresh", enabled = ready) { viewModel.loadWebDavFiles() }
+                Text(str(R.string.restore_from_webdav), color = OnSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Chip(if (viewModel.webDavFiles == null) str(R.string.show_backups) else str(R.string.refresh_2), enabled = ready) { viewModel.loadWebDavFiles() }
             }
             viewModel.webDavFiles?.let { files ->
-                if (files.isEmpty()) Text("No Lift Tracker backups in this folder yet.", color = Muted, fontSize = 12.sp)
+                if (files.isEmpty()) Text(str(R.string.no_lift_tracker_backups_in_this_folder_yet), color = Muted, fontSize = 12.sp)
                 files.take(30).forEach { f ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -159,41 +160,41 @@ internal fun WebDavBackupCard(viewModel: LiftTrackerViewModel) {
                             Text(f.name, color = OnSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 listOf(
-                                    if (f.name.contains("-config-")) "Settings" else "Data",
-                                    if (f.name.contains("-auto-")) "automatic" else "manual",
+                                    if (f.name.contains("-config-")) str(R.string.settings) else str(R.string.data),
+                                    if (f.name.contains("-auto-")) str(R.string.automatic) else str(R.string.manual),
                                     sizeLabel(f.sizeBytes),
                                 ).filter { it.isNotEmpty() }.joinToString(" · "),
                                 color = Muted, fontSize = 11.sp,
                             )
                         }
-                        Text("Restore", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(str(R.string.restore), color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (files.size > 30) Text("Showing the newest 30 of ${files.size}.", color = Muted, fontSize = 11.sp)
+                if (files.size > 30) Text(str(R.string.showing_the_newest_30_of, files.size), color = Muted, fontSize = 11.sp)
             }
             TextButton(
                 onClick = {
                     viewModel.requestConfirmation(
-                        title = "Remove WebDAV folder?",
-                        message = "The address and password are removed from this phone and automatic backups stop going there. Backups on the server stay.",
-                        confirmLabel = "Remove",
+                        title = str(R.string.remove_webdav_folder),
+                        message = str(R.string.the_address_and_password_are_removed_from_th),
+                        confirmLabel = str(R.string.remove),
                     ) { viewModel.removeWebDav() }
                 },
-            ) { Text("Remove WebDAV folder", color = ErrorRed, fontSize = 12.sp) }
+            ) { Text(str(R.string.remove_webdav_folder_2), color = ErrorRed, fontSize = 12.sp) }
         }
     }
 
     asking?.let { kind ->
         BackupPasswordDialog(
-            title = "Upload ${kind.phrase}",
+            title = str(R.string.upload, kind.phrase),
             message = if (kind == BackupKind.CONFIG) {
-                "This backup holds your API keys, so it is encrypted. You need this password to restore it — it cannot be recovered."
+                str(R.string.this_backup_holds_your_api_keys_so_it_is_enc)
             } else {
-                "Add a password to encrypt the file before it leaves the phone, or leave both fields empty for a plain zip."
+                str(R.string.add_a_password_to_encrypt_the_file_before_it)
             },
             passwordRequired = kind == BackupKind.CONFIG,
             confirmTwice = true,
-            confirmLabel = "Upload",
+            confirmLabel = str(R.string.upload_2),
             onDismiss = { asking = null },
             onConfirm = { pw ->
                 asking = null
@@ -215,7 +216,7 @@ internal fun AutoBackupCard(viewModel: LiftTrackerViewModel) {
     }
 
     BackupCard {
-        Text("How often", color = Muted, fontSize = 12.sp)
+        Text(str(R.string.how_often), color = Muted, fontSize = 12.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AutoBackupFrequency.entries.forEach { f ->
                 Chip(f.label, selected = state.frequency == f) { viewModel.updateAutoBackup(frequency = f) }
@@ -223,76 +224,74 @@ internal fun AutoBackupCard(viewModel: LiftTrackerViewModel) {
         }
         Text(
             text = when {
-                state.frequency == AutoBackupFrequency.OFF -> "Automatic backups are off."
-                !state.hasDestination -> "Choose at least one destination below — nothing is backed up until you do."
-                else -> "Runs in the background about ${if (state.frequency == AutoBackupFrequency.DAILY) "once a day" else "once a week"}, " +
-                    "also when the app is closed. Android picks the exact time and waits while the battery is low" +
-                    (if (state.autoToWebDav && state.hasWebDav) " or the phone is offline." else ".")
+                state.frequency == AutoBackupFrequency.OFF -> str(R.string.automatic_backups_are_off)
+                !state.hasDestination -> str(R.string.choose_at_least_one_destination_below_nothin)
+                else -> str(R.string.runs_in_the_background_about_also_when_the_a, if (state.frequency == AutoBackupFrequency.DAILY) str(R.string.once_a_day) else str(R.string.once_a_week)) +
+                    (if (state.autoToWebDav && state.hasWebDav) str(R.string.or_the_phone_is_offline) else ".")
             },
             color = if (state.frequency != AutoBackupFrequency.OFF && !state.hasDestination) ErrorRed else Muted,
             fontSize = 12.sp,
         )
 
         HorizontalDivider(color = CardHigh)
-        Text("Where to", color = Muted, fontSize = 12.sp)
+        Text(str(R.string.where_to), color = Muted, fontSize = 12.sp)
         SettingToggleRow(
-            title = "WebDAV folder",
-            subtitle = if (state.hasWebDav) WebDavConfig(state.webDavUrl, "", "").folderUrl else "Set up the WebDAV folder above first",
+            title = str(R.string.webdav_folder),
+            subtitle = if (state.hasWebDav) WebDavConfig(state.webDavUrl, "", "").folderUrl else str(R.string.set_up_the_webdav_folder_above_first),
             checked = state.autoToWebDav && state.hasWebDav,
             onCheckedChange = { if (state.hasWebDav) viewModel.updateAutoBackup(toWebDav = it) },
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Folder on this phone", color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(state.autoFolderName ?: "Not chosen. Pick one that a sync app or the cloud keeps a copy of.", color = Muted, fontSize = 12.sp)
+                Text(str(R.string.folder_on_this_phone), color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(state.autoFolderName ?: str(R.string.not_chosen_pick_one_that_a_sync_app_or_the_c), color = Muted, fontSize = 12.sp)
             }
-            if (state.autoFolderUri != null) Chip("Stop") { viewModel.setAutoBackupFolder(null) }
-            Chip(if (state.autoFolderUri == null) "Choose" else "Change") { pickFolder.launch(null) }
+            if (state.autoFolderUri != null) Chip(str(R.string.stop)) { viewModel.setAutoBackupFolder(null) }
+            Chip(if (state.autoFolderUri == null) str(R.string.choose_3) else str(R.string.change)) { pickFolder.launch(null) }
         }
 
         HorizontalDivider(color = CardHigh)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Backup password", color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.backup_password), color = OnSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     text = if (state.hasAutoPassword) {
-                        "Set. Workouts & data and settings & API keys are both backed up, encrypted with it."
+                        str(R.string.set_workouts_data_and_settings_api_keys_are)
                     } else {
-                        "Not set. Only workouts & data are backed up, as a plain zip. Settings with API keys need a password."
+                        str(R.string.not_set_only_workouts_data_are_backed_up_as)
                     },
                     color = Muted, fontSize = 12.sp,
                 )
             }
-            if (state.hasAutoPassword) Chip("Remove") { viewModel.setAutoBackupPassword(null) }
-            Chip(if (state.hasAutoPassword) "Change" else "Set") { askingPassword = true }
+            if (state.hasAutoPassword) Chip(str(R.string.remove)) { viewModel.setAutoBackupPassword(null) }
+            Chip(if (state.hasAutoPassword) str(R.string.change) else str(R.string.set_5)) { askingPassword = true }
         }
 
         HorizontalDivider(color = CardHigh)
-        Text("Keep the newest", color = Muted, fontSize = 12.sp)
+        Text(str(R.string.keep_the_newest), color = Muted, fontSize = 12.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(3, 7, 14, 30).forEach { n ->
                 Chip("$n", selected = state.keepCount == n) { viewModel.updateAutoBackup(keepCount = n) }
             }
         }
-        Text("Older automatic backups are deleted from each destination. Backups you make by hand are never deleted.", color = Muted, fontSize = 11.sp)
+        Text(str(R.string.older_automatic_backups_are_deleted_from_eac), color = Muted, fontSize = 11.sp)
 
         HorizontalDivider(color = CardHigh)
         state.lastRunLabel?.let {
-            Text("Last run: $it", color = if (state.lastRunOk) Muted else ErrorRed, fontSize = 12.sp)
+            Text(str(R.string.last_run, it), color = if (state.lastRunOk) Muted else ErrorRed, fontSize = 12.sp)
         }
         Button(onClick = { viewModel.runAutoBackupNow() }, enabled = ready && state.hasDestination, modifier = Modifier.fillMaxWidth()) {
-            Text("Back up now", fontWeight = FontWeight.Bold)
+            Text(str(R.string.back_up_now), fontWeight = FontWeight.Bold)
         }
     }
 
     if (askingPassword) {
         BackupPasswordDialog(
-            title = "Password for automatic backups",
-            message = "Automatic backups are encrypted with this password. It is stored on this phone (encrypted with the Android Keystore) " +
-                "so backups can run unattended. You need it to restore — write it down; it cannot be recovered.",
+            title = str(R.string.password_for_automatic_backups),
+            message = str(R.string.automatic_backups_are_encrypted_with_this_pa),
             passwordRequired = true,
             confirmTwice = true,
-            confirmLabel = "Save",
+            confirmLabel = str(R.string.save_2),
             onDismiss = { askingPassword = false },
             onConfirm = { pw ->
                 askingPassword = false

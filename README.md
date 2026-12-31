@@ -70,7 +70,7 @@ An Android strength-training log with a Wear OS companion. Plan routines, log ev
 
 ## Install
 
-Download the APKs from the [latest release](https://github.com/sunrisewestern/Lift-Tracker/releases/latest):
+Download the APKs from the [latest release](https://github.com/cxxtms/Lift-Tracker/releases/latest):
 
 - `LiftTracker-<version>.apk`: the phone app, Android 8.0 (API 26) or newer. The offline speech model needs a 64-bit ARM phone (nearly all current ones); others dictate with the phone's own recognizer.
 - `LiftTracker-Wear-<version>.apk`: the watch app, Wear OS 3 (API 30) or newer. Install it on the watch with `adb install` (Wireless debugging on the watch). Phone and watch apps are signed with the same key, which the Wearable Data Layer requires.

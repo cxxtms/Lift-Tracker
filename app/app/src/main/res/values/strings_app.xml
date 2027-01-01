@@ -511,6 +511,7 @@
     <string name="unarchived">Unarchived \"%1$s\".</string>
     <string name="strength_session">Strength Session</string>
     <string name="target_2">Target: %1$s×%2$s @ %3$s</string>
+    <string name="routine_weights_hint">Workouts start from the weight you last used. A set you change here is used as it is the next time.</string>
     <string name="custom_routine_created_in_lift_tracker">Custom routine created in Lift Tracker.</string>
     <string name="mmm_dd_yyyy">MMM dd, yyyy</string>
     <string name="of_health_connect_permissions_granted">%1$s of %2$s Health Connect permissions granted.</string>

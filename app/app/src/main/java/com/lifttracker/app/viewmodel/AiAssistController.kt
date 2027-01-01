@@ -23,6 +23,7 @@ import com.lifttracker.app.domain.ExerciseMeasure
 import com.lifttracker.app.domain.MuscleGroup
 import com.lifttracker.app.domain.RoutineTemplate
 import com.lifttracker.app.domain.keepingAlternativesOf
+import com.lifttracker.app.domain.markingChangedSets
 import com.lifttracker.app.export.RoutineCodec
 import com.lifttracker.app.ui.DatasetMediaLoader
 import kotlinx.coroutines.CancellationException
@@ -402,7 +403,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
 
     fun openOptimize(routine: RoutineTemplate) {
         optimizeJob?.cancel()
-        optimizeTarget = routine
+        optimizeTarget = vm.currentPlan(routine)
         optimizeGoal = ""
         optimizeProposal = null
         optimizeBusy = null
@@ -446,7 +447,7 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
             performances = TrainingContext.performancesOf(routine.exercises.map { it.exerciseId to it.exerciseTitle }, history, unit),
             weekly = TrainingContext.weeklySummary(history, 4, now, unit) { id, title -> vm.findExercise(id, title)?.primaryMuscle },
             otherRoutines = vm.routines.filter { it.id != routine.id }.takeIf { it.isNotEmpty() }
-                ?.let { TrainingContext.routines(it, unit) }.orEmpty(),
+                ?.let { TrainingContext.routines(it.map(vm::currentPlan), unit) }.orEmpty(),
             library = libraryBlock(),
             coachNotes = ai.notesBlock(),
         )
@@ -488,16 +489,21 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
     fun acceptOptimize(asCopy: Boolean) {
         val proposal = optimizeProposal ?: return
         val original = optimizeTarget ?: return
+        val accepted = proposal.proposed.acceptedOver(original)
         if (asCopy) {
             val title = if (proposal.proposed.title.equals(original.title, ignoreCase = true)) str(R.string.optimized, original.title) else proposal.proposed.title
-            vm.addParsedRoutines(listOf(proposal.proposed.copy(title = title)), proposal.resolver, idPrefix = "rt_ai")
+            vm.addParsedRoutines(listOf(accepted.copy(title = title)), proposal.resolver, idPrefix = "rt_ai")
             vm.routinesStatusMessage = str(R.string.added_the_optimized_routine_as_the_original, title)
         } else {
-            vm.replaceRoutine(proposal.proposed, proposal.resolver)
+            vm.replaceRoutine(accepted, proposal.resolver)
             vm.routinesStatusMessage = str(R.string.updated_with_the_ais_changes, proposal.proposed.title)
         }
         closeOptimize()
     }
+
+    /** The user agreed to what is changed from [shown], the plan it was compared with, so the next workout starts from it. */
+    private fun RoutineTemplate.acceptedOver(shown: RoutineTemplate?): RoutineTemplate =
+        copy(exercises = exercises.markingChangedSets(shown?.exercises.orEmpty(), System.currentTimeMillis()))
 
     // ================================================================ routine changes from the coach chat
 
@@ -550,14 +556,15 @@ class AiAssistController(private val vm: LiftTrackerViewModel, private val scope
         val proposal = review.proposal
         val original = vm.routines.find { it.id == review.change.routineId }
         val replaces = !asCopy && original != null
+        val accepted = proposal.proposed.acceptedOver(original?.let(vm::currentPlan))
         // A reply that came in meanwhile may have replaced this proposal by a newer one.
         if (!ai.settleRoutineChange(review.change.id, if (replaces) RoutineChangeStatus.ACCEPTED else RoutineChangeStatus.COPIED)) return
         if (!replaces) {
             val sameTitle = original != null && proposal.proposed.title.equals(original.title, ignoreCase = true)
             val title = if (sameTitle) str(R.string.routine_coach_copy, proposal.proposed.title) else proposal.proposed.title
-            vm.addParsedRoutines(listOf(proposal.proposed.copy(title = title)), proposal.resolver, idPrefix = "rt_ai")
+            vm.addParsedRoutines(listOf(accepted.copy(title = title)), proposal.resolver, idPrefix = "rt_ai")
         } else {
-            vm.replaceRoutine(proposal.proposed, proposal.resolver)
+            vm.replaceRoutine(accepted, proposal.resolver)
         }
     }
 

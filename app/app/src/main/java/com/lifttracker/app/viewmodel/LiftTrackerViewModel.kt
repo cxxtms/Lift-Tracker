@@ -194,7 +194,7 @@ class LiftTrackerViewModel : ViewModel() {
             viewModelScope,
             object : AiDataSource {
                 override val history get() = workoutHistory.toList()
-                override val routineTemplates get() = routines.toList()
+                override val routineTemplates get() = routines.map(::currentPlan)
                 override val unit get() = weightUnit
                 override val bodyWeightKg get() = effectiveBodyWeightKg
                 override val bodyFatPercent get() = latestBodyFatPercent
@@ -813,19 +813,50 @@ class LiftTrackerViewModel : ViewModel() {
 
     /**
      * Starts each set from what was done last time (set by set), so a routine progresses with the
-     * lifter instead of resetting to the numbers saved in it. Sets with no history stay as they are.
+     * lifter instead of resetting to the numbers saved in it. Sets with no history stay as they are,
+     * and so do sets changed by hand in the routine since then.
      */
     private fun List<WorkoutSetEntry>.startingFromLastTime(
         exerciseId: String,
         exerciseTitle: String,
         measure: ExerciseMeasure
     ): List<WorkoutSetEntry> {
-        val last = lastPerformedSets(exerciseId, exerciseTitle)
-        if (last.isEmpty()) return this
-        return WorkoutMechanics.carryOverLastSets(this, last).map { (set, from) ->
-            if (from == null) set else set.fittedTo(measure).copy(previousText = setSummary(from, measure))
+        val last = WorkoutMechanics.lastPerformance(workoutHistory, exerciseFamily(exerciseId, exerciseTitle)) ?: return this
+        return zip(WorkoutMechanics.carryOverLastSets(this, last.sets)) { planned, (set, from) ->
+            when {
+                from == null -> planned
+                planned.setByHandAtEpochMs > last.atEpochMs -> planned.copy(previousText = setSummary(from, measure))
+                else -> set.fittedTo(measure).copy(previousText = setSummary(from, measure))
+            }
         }
     }
+
+    /** These planned sets with the weights a workout would start from now; reps stay as planned. */
+    private fun List<WorkoutSetEntry>.withLastUsedWeights(exerciseId: String, exerciseTitle: String, measure: ExerciseMeasure): List<WorkoutSetEntry> =
+        zip(startingFromLastTime(exerciseId, exerciseTitle, measure)) { planned, start -> planned.copy(weightKg = start.weightKg) }
+
+    /** A routine's exercise as it stands now: with the weights last used, unless changed by hand since. */
+    fun currentPlan(ex: RoutineTemplateExercise): RoutineTemplateExercise {
+        val sets = ex.plannedSets.withLastUsedWeights(ex.exerciseId, ex.exerciseTitle, ex.measure)
+        val main = sets.firstOrNull { it.setType != SetType.WARMUP } ?: sets.firstOrNull() ?: return ex
+        return ex.copy(sets = sets, targetWeightKg = main.weightKg, alternatives = ex.alternatives.map(::currentPlan))
+    }
+
+    /**
+     * [ex] as saved in the editor. A set added, removed or changed to a warm-up moves others to another
+     * place, where last time's weight may differ from the one on screen: those keep the one on screen.
+     */
+    private fun keepingShownWeights(ex: RoutineTemplateExercise): RoutineTemplateExercise {
+        val start = ex.sets.startingFromLastTime(ex.exerciseId, ex.exerciseTitle, ex.measure)
+        val now = System.currentTimeMillis()
+        return ex.copy(
+            sets = ex.sets.zip(start) { shown, next -> if (shown.weightKg == next.weightKg) shown else shown.copy(setByHandAtEpochMs = now) },
+            alternatives = ex.alternatives.map(::keepingShownWeights)
+        )
+    }
+
+    /** [routine] with every exercise as in [currentPlan]. */
+    fun currentPlan(routine: RoutineTemplate): RoutineTemplate = routine.copy(exercises = routine.exercises.map(::currentPlan))
 
     // --- Health Connect State ---
     var healthConnectSdkStatus by mutableIntStateOf(WorkoutMechanics.HEALTH_CONNECT_SDK_UNAVAILABLE)
@@ -1837,7 +1868,7 @@ class LiftTrackerViewModel : ViewModel() {
         routineEditorNotes = routine.notes
         routineEditorExercises.clear()
         val now = System.currentTimeMillis()
-        routine.exercises.forEachIndexed { idx, rEx ->
+        currentPlan(routine).exercises.forEachIndexed { idx, rEx ->
             val options = rEx.options.mapIndexed { option, ex ->
                 val key = if (option == 0) "$idx" else "${idx}a$option"
                 WorkoutExerciseEntry(
@@ -1902,7 +1933,8 @@ class LiftTrackerViewModel : ViewModel() {
                 exerciseTitle = exerciseDef.title,
                 notes = "",
                 restTimerSeconds = defaultRestTimerSeconds,
-                sets = (1..3).map { defaultSetFor(measure, "rt_draft_s_${now}_$it", it) },
+                sets = (1..3).map { defaultSetFor(measure, "rt_draft_s_${now}_$it", it) }
+                    .withLastUsedWeights(exerciseDef.id, exerciseDef.title, measure),
                 measure = measure
             )
         )
@@ -1924,12 +1956,14 @@ class LiftTrackerViewModel : ViewModel() {
         routineEditorExercises[exerciseIndex] = ex.copy(sets = ex.sets + newSet)
     }
 
-    /** Edits one set of a routine being edited (duration, distance, …). */
+    /** Edits the numbers of one set of a routine being edited; from then on they count over the last used ones. */
     fun updateRoutineDraftSet(exerciseIndex: Int, setIndex: Int, transform: (WorkoutSetEntry) -> WorkoutSetEntry) {
         val ex = routineEditorExercises.getOrNull(exerciseIndex) ?: return
-        if (setIndex !in ex.sets.indices) return
+        val current = ex.sets.getOrNull(setIndex) ?: return
+        val changed = transform(current)
+        if (changed == current) return
         val updatedSets = ex.sets.toMutableList()
-        updatedSets[setIndex] = transform(ex.sets[setIndex])
+        updatedSets[setIndex] = changed.copy(setByHandAtEpochMs = System.currentTimeMillis())
         routineEditorExercises[exerciseIndex] = ex.copy(sets = updatedSets)
     }
 
@@ -1966,50 +2000,23 @@ class LiftTrackerViewModel : ViewModel() {
         removeSetFromRoutineDraftExercise(exerciseIndex, routineEditorExercises[exerciseIndex].sets.lastIndex)
     }
 
-    fun adjustRoutineDraftWeight(exerciseIndex: Int, setIndex: Int, deltaKg: Double) {
-        if (exerciseIndex !in routineEditorExercises.indices) return
-        val ex = routineEditorExercises[exerciseIndex]
-        if (setIndex !in ex.sets.indices) return
-        val currentSet = ex.sets[setIndex]
-        val newWeight = (currentSet.weightKg + deltaKg).coerceAtLeast(0.0)
-        val updatedSets = ex.sets.toMutableList()
-        updatedSets[setIndex] = currentSet.copy(weightKg = newWeight)
-        routineEditorExercises[exerciseIndex] = ex.copy(sets = updatedSets)
-    }
+    fun adjustRoutineDraftWeight(exerciseIndex: Int, setIndex: Int, deltaKg: Double) =
+        updateRoutineDraftSet(exerciseIndex, setIndex) { it.copy(weightKg = (it.weightKg + deltaKg).coerceAtLeast(0.0)) }
 
-    fun adjustRoutineDraftReps(exerciseIndex: Int, setIndex: Int, deltaReps: Int) {
-        if (exerciseIndex !in routineEditorExercises.indices) return
-        val ex = routineEditorExercises[exerciseIndex]
-        if (setIndex !in ex.sets.indices) return
-        val currentSet = ex.sets[setIndex]
-        val newReps = (currentSet.reps + deltaReps).coerceAtLeast(1)
-        val updatedSets = ex.sets.toMutableList()
-        updatedSets[setIndex] = currentSet.copy(reps = newReps)
-        routineEditorExercises[exerciseIndex] = ex.copy(sets = updatedSets)
-    }
+    fun adjustRoutineDraftReps(exerciseIndex: Int, setIndex: Int, deltaReps: Int) =
+        updateRoutineDraftSet(exerciseIndex, setIndex) { it.copy(reps = (it.reps + deltaReps).coerceAtLeast(1)) }
 
     fun setRoutineDraftWeightInCurrentUnit(exerciseIndex: Int, setIndex: Int, inputWeight: Double) {
-        if (exerciseIndex !in routineEditorExercises.indices) return
-        val ex = routineEditorExercises[exerciseIndex]
-        if (setIndex !in ex.sets.indices) return
         val weightKg = if (weightUnit == WeightUnit.KG) {
             inputWeight.coerceAtLeast(0.0)
         } else {
             (inputWeight / WeightUnit.LBS.factorFromKg).coerceAtLeast(0.0)
         }
-        val updatedSets = ex.sets.toMutableList()
-        updatedSets[setIndex] = ex.sets[setIndex].copy(weightKg = weightKg)
-        routineEditorExercises[exerciseIndex] = ex.copy(sets = updatedSets)
+        updateRoutineDraftSet(exerciseIndex, setIndex) { it.copy(weightKg = weightKg) }
     }
 
-    fun setRoutineDraftReps(exerciseIndex: Int, setIndex: Int, inputReps: Int) {
-        if (exerciseIndex !in routineEditorExercises.indices) return
-        val ex = routineEditorExercises[exerciseIndex]
-        if (setIndex !in ex.sets.indices) return
-        val updatedSets = ex.sets.toMutableList()
-        updatedSets[setIndex] = ex.sets[setIndex].copy(reps = inputReps.coerceAtLeast(1))
-        routineEditorExercises[exerciseIndex] = ex.copy(sets = updatedSets)
-    }
+    fun setRoutineDraftReps(exerciseIndex: Int, setIndex: Int, inputReps: Int) =
+        updateRoutineDraftSet(exerciseIndex, setIndex) { it.copy(reps = inputReps.coerceAtLeast(1)) }
 
     fun updateRoutineDraftSetType(exerciseIndex: Int, setIndex: Int, newType: SetType) {
         if (exerciseIndex !in routineEditorExercises.indices) return
@@ -2045,7 +2052,7 @@ class LiftTrackerViewModel : ViewModel() {
     fun saveRoutineDraft(): Boolean {
         val cleanTitle = routineEditorTitle.trim()
         if (cleanTitle.isEmpty()) return false
-        val templateExercises = templateExercisesFrom(routineEditorExercises)
+        val templateExercises = templateExercisesFrom(routineEditorExercises).map(::keepingShownWeights)
         val cleanFolder = routineEditorFolder.trim()
         val existingId = editingRoutineId
         if (existingId != null) {
@@ -2558,7 +2565,8 @@ class LiftTrackerViewModel : ViewModel() {
             exerciseTitle = def.title,
             notes = "",
             measure = newMeasure,
-            sets = sets.map { it.fittedTo(newMeasure).copy(previousText = "—") }
+            // Numbers set by hand were meant for the old exercise.
+            sets = sets.map { it.fittedTo(newMeasure).copy(previousText = "—", setByHandAtEpochMs = 0L) }
         )
     }
 
@@ -2600,7 +2608,9 @@ class LiftTrackerViewModel : ViewModel() {
 
     fun replaceRoutineDraftExercise(exerciseIndex: Int, def: ExerciseDefinition) {
         val ex = routineEditorExercises.getOrNull(exerciseIndex) ?: return
-        routineEditorExercises[exerciseIndex] = ex.replacedWith(def)
+        val replaced = ex.replacedWith(def)
+        routineEditorExercises[exerciseIndex] =
+            replaced.copy(sets = replaced.sets.withLastUsedWeights(def.id, def.title, replaced.measure))
     }
 
     /** Shows option [option] of a routine's exercise in the running workout. Not once one of its sets is done. */
@@ -2800,17 +2810,20 @@ class LiftTrackerViewModel : ViewModel() {
                 )
             }
         }
+        val startingSets = sets.startingFromLastTime(rEx.exerciseId, rEx.exerciseTitle, rEx.measure)
+            .map { it.copy(setByHandAtEpochMs = 0L) }
+        val mainSet = startingSets.firstOrNull { it.setType != SetType.WARMUP } ?: startingSets.firstOrNull()
         return WorkoutExerciseEntry(
             id = "rt_we_$key",
             exerciseId = rEx.exerciseId,
             exerciseTitle = rEx.exerciseTitle,
             notes = if (rEx.measure == ExerciseMeasure.WEIGHT_REPS) {
-                str(R.string.target_2, rEx.targetSets, rEx.targetReps, WorkoutMechanics.formatWeight(rEx.targetWeightKg, weightUnit))
+                str(R.string.target_2, rEx.targetSets, rEx.targetReps, WorkoutMechanics.formatWeight(mainSet?.weightKg ?: rEx.targetWeightKg, weightUnit))
             } else {
                 ""
             },
             restTimerSeconds = rEx.restSeconds,
-            sets = sets.startingFromLastTime(rEx.exerciseId, rEx.exerciseTitle, rEx.measure),
+            sets = startingSets,
             measure = rEx.measure
         )
     }
@@ -3442,6 +3455,12 @@ class LiftTrackerViewModel : ViewModel() {
         onRoutinesChanged()
     }
 
+    private fun RoutineTemplate.withoutHandMarks(): RoutineTemplate {
+        fun unmarked(ex: RoutineTemplateExercise): RoutineTemplateExercise =
+            ex.copy(sets = ex.sets.map { it.copy(setByHandAtEpochMs = 0L) }, alternatives = ex.alternatives.map(::unmarked))
+        return copy(exercises = exercises.map(::unmarked))
+    }
+
     /** Adds the routines in [text] (routine JSON from a file, the clipboard or another app). Returns how many were added. */
     fun importRoutinesFromText(text: String): Int {
         val resolver = newImportResolver()
@@ -3450,7 +3469,8 @@ class LiftTrackerViewModel : ViewModel() {
                 routinesStatusMessage = str(R.string.import_failed, it.message ?: str(R.string.not_routine_json))
                 return 0
             }
-        val added = addParsedRoutines(parsed, resolver)
+        // Weights set by hand on another phone, or long ago, don't count over what was lifted here.
+        val added = addParsedRoutines(parsed.map { it.withoutHandMarks() }, resolver)
         val customCount = resolver.newCustomTitles.size
         routinesStatusMessage = str(R.string.imported_routine_s, added.size) +
             (if (customCount > 0) str(R.string.and_added_new_exercise_s_to_the_library, customCount) else ".")

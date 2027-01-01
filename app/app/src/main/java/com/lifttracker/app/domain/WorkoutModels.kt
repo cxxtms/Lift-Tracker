@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.lifttracker.app.R
 import com.lifttracker.app.l10n.str
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -134,15 +135,23 @@ object WorkoutMechanics {
     ): List<WorkoutSetEntry> = lastPerformedSets(history, ExerciseFamily(setOf(exerciseId), listOf(exerciseTitle)))
 
     /** [lastPerformedSets] for an exercise together with its aliases. */
-    fun lastPerformedSets(history: List<WorkoutSession>, family: ExerciseFamily): List<WorkoutSetEntry> = history
+    fun lastPerformedSets(history: List<WorkoutSession>, family: ExerciseFamily): List<WorkoutSetEntry> =
+        lastPerformance(history, family)?.sets.orEmpty()
+
+    /** [lastPerformedSets] with the time the last of them was done; null when there are none. */
+    fun lastPerformance(history: List<WorkoutSession>, family: ExerciseFamily): LastPerformance? = history
         .sortedByDescending { it.endTimeEpochSeconds }
         .firstNotNullOfOrNull { session ->
             session.exercises
                 .filter { family.matches(it) }
                 .flatMap { ex -> ex.sets.filter { it.completed } }
                 .takeIf { it.isNotEmpty() }
+                ?.let { sets ->
+                    // Sets logged before their times were recorded, or imported, go by the workout's end.
+                    val doneAt = sets.maxOf { it.completedAtEpochMs }.takeIf { it > 0L }
+                    LastPerformance(sets, doneAt ?: (session.endTimeEpochSeconds * 1000L))
+                }
         }
-        .orEmpty()
 
     /**
      * Pairs each planned set with the set it should start from: the set done last time at the same
@@ -376,8 +385,16 @@ data class WorkoutSetEntry(
     /** Used by [ExerciseMeasure.WEIGHT_DISTANCE] exercises (e.g. farmers walk). */
     val distanceMeters: Double = 0.0,
     /** When the set was ticked off (epoch ms); 0 when not completed or logged before this was recorded. */
-    val completedAtEpochMs: Long = 0L
+    val completedAtEpochMs: Long = 0L,
+    /**
+     * Only for a routine's set: when its numbers were last changed by hand (epoch ms), 0 when never.
+     * Until the exercise is done again they count instead of the ones used last time.
+     */
+    val setByHandAtEpochMs: Long = 0L
 )
+
+/** The sets done the last time an exercise was logged, and when that was (epoch ms). */
+data class LastPerformance(val sets: List<WorkoutSetEntry>, val atEpochMs: Long)
 
 data class WorkoutExerciseEntry(
     val id: String,
@@ -547,6 +564,33 @@ fun List<RoutineTemplateExercise>.keepingAlternativesOf(previous: List<RoutineTe
         })
     }
 }
+
+/**
+ * These exercises, proposed in place of [previous] and accepted by the user, with every set that is new
+ * or has other numbers marked as set by hand at [nowMs]: the user agreed to them, so they count over the
+ * ones used last time. The other sets keep the mark they had. Alternatives are left as they are.
+ */
+fun List<RoutineTemplateExercise>.markingChangedSets(previous: List<RoutineTemplateExercise>, nowMs: Long): List<RoutineTemplateExercise> {
+    // The main exercises first: an alternative only stands in for one that became the main exercise.
+    val left = (previous + previous.flatMap { it.alternatives }).toMutableList()
+    return map { ex ->
+        val before = left.firstOrNull { it.exerciseId == ex.exerciseId }?.also { left.remove(it) }
+        // Compared by place among the warm-ups or among the working sets.
+        val (oldWarmups, oldWorking) = before?.plannedSets.orEmpty().partition { it.setType == SetType.WARMUP }
+        val warmups = oldWarmups.iterator()
+        val working = oldWorking.iterator()
+        ex.copy(sets = ex.plannedSets.map { set ->
+            val places = if (set.setType == SetType.WARMUP) warmups else working
+            val old = if (places.hasNext()) places.next() else null
+            val same = old != null && abs(set.weightKg - old.weightKg) <= SAME_WEIGHT_KG && set.reps == old.reps &&
+                set.durationSeconds == old.durationSeconds && set.distanceMeters == old.distanceMeters
+            set.copy(setByHandAtEpochMs = if (same) old?.setByHandAtEpochMs ?: 0L else nowMs)
+        })
+    }
+}
+
+/** Weights closer than this are the same one, rounded for display in kg or lbs. */
+private const val SAME_WEIGHT_KG = 0.15
 
 data class RoutineTemplate(
     val id: String,

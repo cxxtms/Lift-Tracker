@@ -127,6 +127,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -5089,7 +5090,9 @@ private fun RoutineCard(
                     HorizontalDivider(color = CardElevated)
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    routine.exercises.forEach { rex ->
+                    // With the weights the next workout starts from.
+                    val plan by remember(routine) { derivedStateOf { viewModel.currentPlan(routine) } }
+                    plan.exercises.forEach { rex ->
                         val exDef = viewModel.findExercise(rex.exerciseId, rex.exerciseTitle)
                         Row(
                             modifier = Modifier
@@ -5403,6 +5406,19 @@ internal fun RoutineEditorLayerScreen(viewModel: LiftTrackerViewModel) {
                                 modifier = Modifier.padding(16.dp)
                             )
                         }
+                    }
+                }
+
+                if (viewModel.routineEditorExercises.any { it.measure.usesWeight }) {
+                    item(key = "weights_hint") {
+                        Text(
+                            text = str(R.string.routine_weights_hint),
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .testTag("routine_editor_weights_hint")
+                        )
                     }
                 }
 

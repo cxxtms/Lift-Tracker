@@ -511,6 +511,7 @@
     <string name="unarchived">已取消归档“%1$s”。</string>
     <string name="strength_session">力量训练</string>
     <string name="target_2">目标：%1$s×%2$s @ %3$s</string>
+    <string name="routine_weights_hint">训练默认使用上次的重量。在这里改过的组，下次训练会按改后的数值开始。</string>
     <string name="custom_routine_created_in_lift_tracker">在 Lift Tracker 中创建的自定义计划。</string>
     <string name="mmm_dd_yyyy">yyyy年M月d日</string>
     <string name="of_health_connect_permissions_granted">已授予 %2$s 项 Health Connect 权限中的 %1$s 项。</string>

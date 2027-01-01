@@ -52,6 +52,7 @@ object RoutineCodec {
                     put("reps", s.reps)
                     if (s.durationSeconds > 0) put("durationSeconds", s.durationSeconds)
                     if (s.distanceMeters > 0.0) put("distanceMeters", s.distanceMeters)
+                    if (s.setByHandAtEpochMs > 0L) put("setByHandAtEpochMs", s.setByHandAtEpochMs)
                 }
             )
         }
@@ -170,7 +171,8 @@ object RoutineCodec {
                     reps = s.optInt("reps", if (measure.usesReps) targetReps else 0).coerceAtLeast(0),
                     repType = enumOf<RepType>(s.optString("repType")) ?: exRepType,
                     durationSeconds = s.optInt("durationSeconds", 0).coerceAtLeast(0),
-                    distanceMeters = s.optDouble("distanceMeters", 0.0).coerceAtLeast(0.0)
+                    distanceMeters = s.optDouble("distanceMeters", 0.0).coerceAtLeast(0.0),
+                    setByHandAtEpochMs = s.optLong("setByHandAtEpochMs", 0L).coerceAtLeast(0L)
                 )
             }
         } else {

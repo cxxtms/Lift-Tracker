@@ -710,7 +710,7 @@ private fun WasText(before: String) {
 internal fun CoachChangeReviewLayerScreen(viewModel: LiftTrackerViewModel) {
     val assist = viewModel.assist
     val review = assist.coachReview ?: return
-    val routine = viewModel.routines.find { it.id == review.change.routineId }
+    val routine = viewModel.routines.find { it.id == review.change.routineId }?.let(viewModel::currentPlan)
 
     BackHandler(enabled = true) { assist.closeCoachChange() }
 
